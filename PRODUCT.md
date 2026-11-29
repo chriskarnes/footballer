@@ -1,7 +1,5 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
 ## Platform
 
 web
@@ -114,7 +112,7 @@ AI is a capability, not part of the pitch.
 
 - `public/site/session.mp4`: a working trainer's session. Waivers are signed and the footage is already public on that trainer's channels.
 - `public/site/goal.mp4`: the owner's child. Cleared.
-- `public/site/match.mp4`: the homepage hero. No rights note on file.
+- `public/site/match.mp4`: the homepage hero. Cleared (owner confirmed 2026-11-28).
 
 **Other material:**
 
