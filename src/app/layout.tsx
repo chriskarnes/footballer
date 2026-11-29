@@ -115,7 +115,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   if ((await headers()).get('x-site')) {
     return (
       // Always the light scheme at the root: the site sets its own dark parts
-      // (.site-dark), so a dark-mode phone sees the same green-to-paper page.
+      // (.site-dark), so a dark-mode phone sees the same navy-to-paper page.
       <html lang="en" data-theme="light">
         <body className="min-h-dvh bg-site-paper antialiased"><SiteChrome>{children}</SiteChrome></body>
       </html>

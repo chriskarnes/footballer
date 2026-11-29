@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SectionHead } from '@/components/site/SiteChrome';
-import { DarkCta, Lime, SiteHero } from '@/components/site/Photo';
+import { DarkCta, Accent, SiteHero } from '@/components/site/Photo';
 
 export const metadata = {
   title: 'For trainers · Train.futbol',
@@ -21,14 +21,14 @@ export default function TrainersPage() {
                 cards={[{ kind: 'player', title: 'Liam Carter', sub: 'On track · 2 of 3 this week', at: { top: 40, right: -12 } }]}>
         <span className="marker">For private soccer trainers</span>
         <h1 className="site-wide mt-5 max-w-[14ch] text-[38px] uppercase leading-[.94] text-white sm:text-[60px]">
-          Your players, training <Lime>between sessions.</Lime>
+          Your players, training <Accent>between sessions.</Accent>
         </h1>
-        <p className="mt-6 max-w-[32rem] text-[17px] leading-relaxed text-site-mint sm:text-[19px]">
+        <p className="mt-6 max-w-[32rem] text-[17px] leading-relaxed text-site-pale sm:text-[19px]">
           You see each player about once a week. The ones who improve are the ones who get touches on the other days.
           Give them drills to do at home, see who did them, and stay in touch until the next session.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/start" className="btn-lime">Get started</Link>
+          <Link href="/start" className="btn-accent">Get started</Link>
           <a href="#pricing" className="btn-ghost pressable">See pricing</a>
         </div>
       </SiteHero>

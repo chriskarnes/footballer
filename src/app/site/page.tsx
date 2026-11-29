@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SectionHead, Step } from '@/components/site/SiteChrome';
-import { DarkCta, Lime, PhotoBand, SiteHero } from '@/components/site/Photo';
+import { DarkCta, Accent, PhotoBand, SiteHero } from '@/components/site/Photo';
 import strike from '@/assets/site/strike.jpg';
 import teams from '@/assets/site/teams.jpg';
 
@@ -23,9 +23,9 @@ export default function SiteHome() {
                 cards={[{ kind: 'done', title: 'Touch and pass', sub: 'Tuesday · 15 min · done', at: { top: 40, right: -12 } }]}>
         <span className="marker">For private soccer trainers</span>
         <h1 className="site-wide mt-5 max-w-[15ch] text-[40px] uppercase leading-[.94] text-white sm:text-[64px]">
-          One session a week. <Lime>Training all week.</Lime>
+          One session a week. <Accent>Training all week.</Accent>
         </h1>
-        <p className="mt-6 max-w-[31rem] text-[17px] leading-relaxed text-site-mint sm:text-[19px]">
+        <p className="mt-6 max-w-[31rem] text-[17px] leading-relaxed text-site-pale sm:text-[19px]">
           Most players see their private trainer once a week. Train.futbol is for the other six days.
           You pick drills for your players to do at home, and you see who did them.
         </p>
@@ -86,10 +86,10 @@ export default function SiteHome() {
 function Door({ href, eyebrow, title, body, cta, dark }: { href: string; eyebrow: string; title: string; body: string; cta: string; dark?: boolean }) {
   return (
     <Link href={href} className={`pressable group relative flex flex-col overflow-hidden rounded-[26px] p-7 sm:p-9
-      shadow-[0_8px_24px_-16px_rgba(7,29,23,.3)] ${dark ? 'bg-site-pitch text-white ring-1 ring-white/10' : 'bg-site-lime text-site-ink'}`}>
-      <span className={`text-[11.5px] font-extrabold uppercase tracking-[.16em] ${dark ? 'text-site-lime' : 'text-site-ink/70'}`}>{eyebrow}</span>
+      shadow-[0_8px_24px_-16px_rgb(var(--site-ink-rgb)/.3)] ${dark ? 'bg-site-deep text-white ring-1 ring-white/10' : 'bg-site-accent text-site-ink'}`}>
+      <span className={`text-[11.5px] font-extrabold uppercase tracking-[.16em] ${dark ? 'text-site-accent' : 'text-site-ink/70'}`}>{eyebrow}</span>
       <span className="site-wide mt-3 text-[26px] uppercase leading-[1] sm:text-[30px]">{title}</span>
-      <span className={`mt-3 text-[15px] leading-relaxed ${dark ? 'text-site-mint' : 'text-site-ink/80'}`}>{body}</span>
+      <span className={`mt-3 text-[15px] leading-relaxed ${dark ? 'text-site-pale' : 'text-site-ink/80'}`}>{body}</span>
       <span className={`mt-7 inline-flex min-h-[44px] items-center self-start rounded-full border px-5 text-[14px] font-bold transition-colors
         ${dark ? 'border-white/45 text-white group-hover:bg-white/10' : 'border-site-ink text-site-ink group-hover:bg-site-ink/[.08]'}`}>{cta}</span>
     </Link>

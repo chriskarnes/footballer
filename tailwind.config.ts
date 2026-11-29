@@ -30,10 +30,16 @@ const config: Config = {
       },
       colors: {
         /* The marketing site's fixed palette: see the MARKETING SITE block in globals.css. */
-        // Hex, not var(): Tailwind can only apply /opacity (border-site-ink/45) to
-        // literal colours. Keep in step with the --site-* variables in globals.css.
-        site: { ink: '#071D17', pitch: '#0D3026', moss: '#3D6B58',
-                mint: '#CFE8D9', paper: '#F2F7F3', lime: '#C8F03C' },
+        // Bare channels plus <alpha-value>, so /opacity (border-site-ink/45) still
+        // works while the colours themselves live only in globals.css.
+        site: {
+          ink:   'rgb(var(--site-ink-rgb) / <alpha-value>)',
+          deep:  'rgb(var(--site-deep-rgb) / <alpha-value>)',
+          mid:   'rgb(var(--site-mid-rgb) / <alpha-value>)',
+          pale:  'rgb(var(--site-pale-rgb) / <alpha-value>)',
+          paper: 'rgb(var(--site-paper-rgb) / <alpha-value>)',
+          accent: 'rgb(var(--site-accent-rgb) / <alpha-value>)',
+        },
         surface:                     'var(--md-sys-color-surface)',
         primary:                     'var(--md-sys-color-primary)',
         'on-primary':                'var(--md-sys-color-on-primary)',

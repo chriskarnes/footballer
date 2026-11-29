@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { SectionHead, Step } from '@/components/site/SiteChrome';
 import { FindTrainer } from '@/components/site/FindTrainer';
-import { Lime, SiteHero } from '@/components/site/Photo';
+import { Accent, SiteHero } from '@/components/site/Photo';
 import { selfServeHref } from '@/lib/root-link';
 
 export const metadata = {
@@ -23,9 +23,9 @@ export default async function PlayersPage() {
                 cards={[{ kind: 'done', title: 'Both feet', sub: 'Wed · 24 min · U12 Tuesday', at: { top: 40, right: -12 } }]}>
         <span className="marker">For players and parents</span>
         <h1 className="site-wide mt-5 max-w-[12ch] text-[40px] uppercase leading-[.94] text-white sm:text-[64px]">
-          Find your <Lime>trainer.</Lime>
+          Find your <Accent>trainer.</Accent>
         </h1>
-        <p className="mt-6 max-w-[32rem] text-[17px] leading-relaxed text-site-mint sm:text-[19px]">
+        <p className="mt-6 max-w-[32rem] text-[17px] leading-relaxed text-site-pale sm:text-[19px]">
           Train.futbol is where your private trainer gives you drills to do at home between sessions.
           Find their page and ask to join. Once they accept, your sessions show up.
         </p>
