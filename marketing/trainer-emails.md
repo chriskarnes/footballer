@@ -38,7 +38,7 @@ Players join from a link, with no app to download.
 It's $10 a player a month, or $5 a player if you'd rather charge your players your
 own way. I'm setting up the first 3 trainers myself, and their first 3 months are
 free. Could I show you in 15 minutes this week? Or look at what a player sees here:
-demo.train.futbol
+kestrel.train.futbol
 
 Thanks,
 Christian
