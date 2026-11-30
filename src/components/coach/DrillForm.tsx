@@ -62,7 +62,7 @@ export function DrillForm({ drill, back, onSaved, onCancel, others }: {
       <Field label="How much" hint="Sets, reps or time.">
         <input name="amount" maxLength={80} defaultValue={drill?.amount ?? ''} placeholder="3 × 50 each foot" />
       </Field>
-      <Field label="Video link" hint="A YouTube link (unlisted is fine), or any https link. Optional.">
+      <Field label="Video link" hint="A YouTube link (unlisted is fine), or any https link. Optional. To start partway in, use YouTube's Share → Start at.">
         <input name="video_url" inputMode="url" maxLength={300} value={video} onChange={(e) => setVideo(e.target.value)}
                placeholder="https://youtu.be/…" />
       </Field>

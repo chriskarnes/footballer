@@ -9,7 +9,7 @@ import { PENDING_FLUSH, PENDING_SENT, pendingFinish, pendingWorkout } from '@/li
 import { lastUser, ownerOf, whoIsHere } from '@/lib/phone-session';
 import { newId } from '@/lib/new-id';
 import { EFFORT } from '@/lib/speed-guide';
-import { isYoutubeShort, youtubeId } from '@/lib/video';
+import { isYoutubeShort, youtubeId, youtubeStart } from '@/lib/video';
 import { amountLabel, plainAmount } from '@/lib/drill-copy';
 import { Avatar } from './Avatar';
 import { BackLink } from './BackLink';
@@ -593,7 +593,7 @@ export function Runner({
                     second way to tick; the circle is the tick. */}
                 {open && opens && (
                   <div className="hint-in pb-4">
-                    {yt && <div className="px-4"><Video id={yt} upright={isYoutubeShort(d.video_url)} title={d.name} href={d.video_url!} /></div>}
+                    {yt && <div className="px-4"><Video id={yt} start={youtubeStart(d.video_url)} upright={isYoutubeShort(d.video_url)} title={d.name} href={d.video_url!} /></div>}
                     <div className="pl-[76px] pr-4">
                       {steps && (
                         <ol className="space-y-2.5">
@@ -673,9 +673,10 @@ function Circle({ on, here, locked, name, onTick }: {
  * mid-session, and no recommendations queued up after it. The privacy-
  * enhanced host, since the players are children. Shorts were filmed upright
  * and get an upright frame. Some videos can't be embedded, so the way out to
- * YouTube stays underneath, small.
+ * YouTube stays underneath, small. A start time in the link carries over, so
+ * a drill can point at its part of a longer video.
  */
-function Video({ id, upright, title, href }: { id: string; upright: boolean; title: string; href: string }) {
+function Video({ id, start, upright, title, href }: { id: string; start: number | null; upright: boolean; title: string; href: string }) {
   // The video's own picture and a play button until it's asked for: an empty
   // black box was what a drill opened on, and it loaded YouTube's player for
   // every drill whether or not it was watched.
@@ -685,7 +686,7 @@ function Video({ id, upright, title, href }: { id: string; upright: boolean; tit
       <div className={`relative overflow-hidden rounded-medium bg-black ${upright ? 'mx-auto max-w-full' : 'w-full'}`}
            style={upright ? { aspectRatio: '9 / 16', height: 'min(56dvh, 460px)' } : { aspectRatio: '16 / 9' }}>
         {playing ? (
-          <iframe src={`https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&autoplay=1`}
+          <iframe src={`https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&autoplay=1${start ? `&start=${start}` : ''}`}
                   title={`${title}: video`} className="h-full w-full"
                   allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                   allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
