@@ -5,9 +5,14 @@ import { saveSession, deleteSession, saveLibrarySession, deleteLibrarySession } 
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useRouter } from 'next/navigation';
 import { useToast } from './Toast';
-import type { DrillRow } from '@/lib/academy-week';
+import { drillTags, type DrillRow } from '@/lib/academy-week';
+import { fillSession, joinTags } from '@/lib/session-fill';
+import { DEFAULT_TARGET, MINUTE_CHOICES } from '@/lib/week-builder';
+import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
+import { Chip } from '@/components/Chip';
 import { Field, FormError } from './Field';
 import { DrillForm } from './DrillForm';
+import { Disclose } from './Disclose';
 
 /**
  * A session: a name and drills in order. Tap a drill to add it, use the
@@ -59,6 +64,13 @@ export function SessionEditor({ target, session, drills: given, lastNote }: {
   return (
     <div className="space-y-6">
       <Field label="Session name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Wall work" /></Field>
+
+      {drills.length > 1 && (
+        <Disclose label="Fill it for me" startOpen={!session?.drill_ids.length}>
+          <FillPanel drills={drills} ids={ids} name={name}
+                     onFill={(next, nextName) => { setIds(next); if (nextName !== null) setName(nextName); }} />
+        </Disclose>
+      )}
 
       <section>
         <div className="mb-2 flex items-baseline justify-between">
@@ -208,6 +220,90 @@ export function SessionEditor({ target, session, drills: given, lastNote }: {
           </>
         );
       })()}
+    </div>
+  );
+}
+
+/** `xs` without one of each of `drop`: a drill put in twice by hand keeps its other copy. */
+function without(xs: string[], drop: string[]) {
+  const left = [...drop];
+  return xs.filter((x) => { const k = left.indexOf(x); if (k < 0) return true; left.splice(k, 1); return false; });
+}
+
+/**
+ * Fill it for me: a length and what it works on, and the session fills from
+ * the trainer's own drills by rules (lib/session-fill.ts). Drills put in by
+ * hand stay; filling again, or Another mix, swaps only what the last fill put
+ * in. After that it's the same editor: reorder, remove, add.
+ */
+function FillPanel({ drills, ids, name, onFill }: {
+  drills: DrillRow[]; ids: string[]; name: string;
+  /** The session's drills, and its name when the fill names it (null: leave it). */
+  onFill: (ids: string[], name: string | null) => void;
+}) {
+  const [minutes, setMinutes] = useState(DEFAULT_TARGET.minutes);
+  const [focus, setFocus] = useState<FocusArea[]>([]);
+  // The last fill: what it put in, what it named the session, every drill
+  // mixed in since the last plain Fill, and how many mixes.
+  const [last, setLast] = useState<{ added: string[]; name: string; tried: string[]; mix: number } | null>(null);
+  const [said, setSaid] = useState('');
+  // Only tags some drill has: picking one with no drills would fill nothing.
+  const inUse = useMemo(() => (Object.keys(FOCUS_LABELS) as FocusArea[])
+    .filter((t) => drills.some((d) => drillTags(d).includes(t))), [drills]);
+  const base = last ? without(ids, last.added) : ids;
+  const stillIn = !!last && last.added.some((id) => ids.includes(id));
+  const toggle = (t: FocusArea) => {
+    setSaid('');
+    setFocus((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : ts.length < 3 ? [...ts, t] : ts));
+  };
+
+  const fill = (again: boolean) => {
+    const mix = again && last ? last.mix + 1 : 0;
+    const tried = again && last ? [...new Set([...last.tried, ...last.added])] : [];
+    const r = fillSession({ drills, minutes, focus, have: base, avoid: tried, seed: `mix:${mix}` });
+    const named = !!r.name && (!name.trim() || name === last?.name);
+    onFill(r.drill_ids, named ? r.name : null);
+    setLast({ added: r.added, name: named ? r.name : (last?.name ?? ''), tried, mix });
+    const leans = focus.filter((t) => !r.missing.includes(t));
+    const from = leans.length ? `your ${joinTags(leans)} drills` : 'your drills';
+    setSaid([
+      r.missing.length ? `None of your drills work on ${joinTags(r.missing)} yet.` : '',
+      !r.added.length
+        ? (r.minutes >= minutes - 2 ? `It’s already ${r.minutes} min.` : leans.length || !focus.length ? `None of ${from} fit the time left.` : '')
+        : r.minutes < minutes - 5
+          ? `That’s all of ${from} that fit: ${r.minutes} of ${minutes} min. ${focus.length ? 'Tag more drills with what they work on, or add some below.' : 'Write a new drill below for the rest.'}`
+          : `Put in ${r.added.length} ${r.added.length === 1 ? 'drill' : 'drills'}. Change anything below.`,
+    ].filter(Boolean).join(' '));
+  };
+
+  return (
+    <div className="rounded-large-increased bg-surface-container-low p-4">
+      <p className="text-body-sm text-on-surface-variant">Picks from your drills by what they work on. Change anything after.</p>
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Length">
+        {MINUTE_CHOICES.map((m) => <Chip key={m} on={minutes === m} onClick={() => { setMinutes(m); setSaid(''); }}>{m} min</Chip>)}
+      </div>
+      {inUse.length ? (
+        <fieldset className="mt-4">
+          <legend className="mb-1.5 text-body font-semibold text-on-surface-variant">Works on</legend>
+          <div className="flex flex-wrap gap-2">
+            {inUse.map((t) => (
+              <span key={t} className={!focus.includes(t) && focus.length >= 3 ? 'opacity-40' : ''}>
+                <Chip on={focus.includes(t)} onClick={() => toggle(t)}>{FOCUS_LABELS[t]}</Chip>
+              </span>
+            ))}
+          </div>
+          <p className="mt-1.5 text-body-sm text-on-surface-variant">Up to three. None picked: any of your drills.</p>
+        </fieldset>
+      ) : (
+        <p className="mt-4 text-body-sm leading-snug text-on-surface-variant">
+          None of your drills say what they work on yet, so it picks from all of them. Set Works on in each drill to fill by focus.
+        </p>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2.5">
+        <button type="button" onClick={() => fill(false)} className="btn-primary btn-sm pressable">{base.length ? 'Fill the rest' : 'Fill it'}</button>
+        {stillIn && <button type="button" onClick={() => fill(true)} className="btn-ghost btn-sm pressable">Another mix</button>}
+      </div>
+      <div aria-live="polite">{said && <p className="mt-2.5 text-body-sm leading-snug text-on-surface">{said}</p>}</div>
     </div>
   );
 }

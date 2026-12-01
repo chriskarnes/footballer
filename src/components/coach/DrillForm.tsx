@@ -22,10 +22,11 @@ const DEFAULT_MINUTES = 5;
  * in their head and none filmed.
  *
  * What a drill needs to be run comes first: its name, how much, a video and
- * how to do it. Minutes, what it works on and the drill after it are under
- * More, which is shut on a new drill (five minutes is right for most) and
- * open on a drill that has any of them set. Shut, they're still in the form
- * and still sent.
+ * how to do it. Then what it works on, out in the open: weeks and Fill it
+ * for me pick drills by it, and a drill without it rarely gets picked.
+ * Minutes and the drill after it are under More, which is shut on a new
+ * drill (five minutes is right for most) and open on a drill that has
+ * either set. Shut, they're still in the form and still sent.
  */
 export function DrillForm({ drill, back, onSaved, onCancel, others }: {
   drill?: DrillRow; back: string;
@@ -74,9 +75,6 @@ export function DrillForm({ drill, back, onSaved, onCancel, others }: {
         <textarea name="how" rows={4} maxLength={1000} defaultValue={drill?.how ?? ''}
                   placeholder={'Stand 6 feet from a wall.\nPass with the inside of the foot.\nControl, then pass back.'} />
       </Field>
-      <Disclose label="More" startOpen={!!drill && (drill.minutes !== DEFAULT_MINUTES || tags.length > 0 || !!drill.harder_id)}>
-      <div className="space-y-5">
-      <Field label="Minutes"><input name="minutes" type="number" inputMode="numeric" min={1} max={120} defaultValue={drill?.minutes ?? DEFAULT_MINUTES} /></Field>
       <fieldset>
         <legend className="mb-1.5 text-body font-semibold text-on-surface-variant">Works on</legend>
         <div className="flex flex-wrap gap-2">
@@ -90,9 +88,12 @@ export function DrillForm({ drill, back, onSaved, onCancel, others }: {
         <p className="mt-1.5 text-body-sm text-on-surface-variant">
           {tags.length >= MAX_TAGS ? `That’s three. Main focus: ${FOCUS_LABELS[tags[0]]}, the first you picked.`
             : tags.length > 1 ? `Main focus: ${FOCUS_LABELS[tags[0]]}, the first you picked.`
-            : 'Up to three. The first you pick is its main focus.'}
+            : 'Up to three. The first you pick is its main focus. Sessions and weeks are filled by these.'}
         </p>
       </fieldset>
+      <Disclose label="More" startOpen={!!drill && (drill.minutes !== DEFAULT_MINUTES || !!drill.harder_id)}>
+      <div className="space-y-5">
+      <Field label="Minutes"><input name="minutes" type="number" inputMode="numeric" min={1} max={120} defaultValue={drill?.minutes ?? DEFAULT_MINUTES} /></Field>
       {others && others.length > 0 && (
         <Field label="Next drill" hint="Once a player has leveled this drill all the way up, custom weeks move them on to this one. Optional.">
           <input type="hidden" name="has_harder" value="1" />

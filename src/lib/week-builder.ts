@@ -62,7 +62,7 @@ export type DrillWithHarder = DrillRow;
 const label = (t: string) => FOCUS_LABELS[t as FocusArea] ?? t;
 
 /** A small stable number from a string, for tie-breaks that vary by player and week. */
-function hash(s: string) {
+export function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0) / 4294967296;
