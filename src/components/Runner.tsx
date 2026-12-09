@@ -12,7 +12,7 @@ import { EFFORT } from '@/lib/speed-guide';
 import { isYoutubeShort, youtubeId, youtubeStart } from '@/lib/video';
 import { amountLabel, plainAmount } from '@/lib/drill-copy';
 import { Avatar } from './Avatar';
-import { BackLink } from './BackLink';
+import { BackButton, BackLink } from './BackLink';
 import { Tick, TickMark } from './TickMark';
 
 type Phase = 'running' | 'confirm-end' | 'finished';
@@ -66,10 +66,13 @@ function glide(el: () => Element | null | undefined, block: ScrollLogicalPositio
 
 export function Runner({
   title, note, drills, workoutId, sessionRef, back, doneHref, rounds = 1, source,
-  completedDay = null, completedAt, trainer, spec, owner, preview = false,
+  completedDay = null, completedAt, trainer, spec, owner, preview = false, onBack,
 }: {
   /** A trainer looking at their own session as a player would: nothing is saved. */
   preview?: boolean;
+  /** Shown in a dialog over the page it came from: every way out closes it
+   *  (this) instead of going to `back` or `doneHref`. */
+  onBack?: () => void;
   title: string; drills: Exercise[];
   /** One line under the title, when there's something to say: the trainer's
    *  note on this session or on a drill set just for them, or how many rounds.
@@ -374,6 +377,11 @@ export function Runner({
     keepTicks(new Set());
   }
 
+  // The way back at the top: a link to where it came from, or, in a dialog, closing it.
+  const backControl = back && (onBack
+    ? <BackButton onClick={onBack} label={back.label} destination={back.label} />
+    : <BackLink href={back.href} label={back.label} />);
+
   // Their trainer, by name where it's known: "Mike will see this".
   const face = !!trainer && (!!trainer.name || !!trainer.photo);
   const who = trainer?.name ?? 'your trainer';
@@ -449,11 +457,18 @@ export function Runner({
 
         {/* Held while it saves: leaving straight away showed Train without it,
             and the player did the session again. */}
+        {onBack ? (
+          <button type="button" onClick={() => { if (save !== 'saving') onBack(); }} aria-disabled={save === 'saving' || undefined}
+                  className={`btn-primary btn-big pressable mt-7 w-full ${save === 'saving' ? 'opacity-60' : ''}`}>
+            {save === 'saving' ? 'Saving…' : save === 'error' ? 'Leave without saving' : 'Done'}
+          </button>
+        ) : (
         <Link href={doneHref ?? back?.href ?? '/'} aria-disabled={save === 'saving' || undefined}
               onClick={(e) => { if (save === 'saving') e.preventDefault(); }}
               className={`btn-primary btn-big pressable mt-7 w-full ${save === 'saving' ? 'opacity-60' : ''}`}>
           {save === 'saving' ? 'Saving…' : save === 'error' ? 'Leave without saving' : !doneHref && back?.label ? `Back to ${back.label}` : 'Done'}
         </Link>
+        )}
       </div>
     );
   }
@@ -463,22 +478,26 @@ export function Runner({
   if (!drills.length) {
     return (
       <div className="animate-pop">
-        {back && <BackLink href={back.href} label={back.label} />}
+        {backControl}
         <h1 className="h-page">{title}</h1>
         <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">
           The drills in this session aren&rsquo;t there any more{trainer ? `. ${who.replace(/^your/, 'Your')} may be changing it` : ''}.
           Pick another session for now.
         </p>
+        {onBack ? (
+          <button type="button" onClick={onBack} className="btn-primary btn-big pressable mt-6 w-full">Close</button>
+        ) : (
         <Link href={back?.href ?? '/'} className="btn-primary btn-big pressable mt-6 w-full">
           {back?.label ? `Back to ${back.label}` : 'Back to Train'}
         </Link>
+        )}
       </div>
     );
   }
 
   return (
     <div className="animate-pop">
-      {back && <BackLink href={back.href} label={back.label} />}
+      {backControl}
       <h1 className="h-page">{title}</h1>
       {/* The trainer once, here, with what they said about it; not on every drill. */}
       {face ? (

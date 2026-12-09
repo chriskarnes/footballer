@@ -1181,6 +1181,39 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 }
 @media (prefers-reduced-motion: reduce) { .note-panel { animation: none; } }
 
+/* The preview dialog — <PreviewDialog />. A session as the player gets it,
+   over the trainer's page: a tall sheet on a phone, a phone-wide panel in
+   the middle of a laptop screen. The bar with the way out stays at the top
+   while the drills scroll under it. */
+.preview-dialog {
+  margin: auto auto 0; width: 100%; max-width: none; max-height: none;
+  border: 0; background: transparent; color: inherit; padding: 0;
+}
+.preview-dialog::backdrop { background: color-mix(in srgb, #000 32%, transparent); }
+.preview-panel {
+  display: flex; flex-direction: column; max-height: 94dvh; overflow: hidden;
+  border-radius: 28px 28px 0 0;
+  background: var(--md-sys-color-surface);
+  box-shadow: var(--md-sys-elevation-level3);
+  animation: noteUp var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate) both;
+}
+.preview-bar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 20px; background: var(--md-sys-color-surface-container-high);
+}
+/* Only the session scrolls: the runner's progress card sticks just under the bar. */
+.preview-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px 20px max(24px, env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  .preview-dialog { margin: auto; max-width: 34rem; padding: 24px; }
+  .preview-panel { max-height: min(92dvh, 60rem); border-radius: 28px; animation-name: sheetIn; animation-duration: var(--md-sys-motion-duration-medium2); }
+  .preview-bar { padding: 10px 24px; }
+  .preview-body { padding: 8px 24px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { .preview-panel { animation: none; } }
+
 /* Rises into place. Shared with the install sheet, whose class pointed at
    nothing until now. */
 @keyframes sheetIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }

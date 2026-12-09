@@ -3,13 +3,14 @@ import { offline } from '@/lib/plain-error';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { buildWeeksFor, saveBuiltSession, savePlan, setMode } from '@/app/coach/plan-actions';
+import { addLibrarySession, buildWeeksFor, removeBuiltSession, saveBuiltSession, savePlan, setMode, swapLibrarySession } from '@/app/coach/plan-actions';
 import { removeAddon } from '@/app/coach/content-actions';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from './Toast';
 import { StatusTag } from './StatusTag';
-import { drillTags, setItems, type CustomRow, type DrillRow, type TeamDays, type WeekItem } from '@/lib/academy-week';
+import { PreviewDialog, type PreviewAsk } from './PreviewDialog';
+import { drillTags, setItems, type CustomRow, type DrillRow, type LibrarySession, type TeamDays, type WeekItem } from '@/lib/academy-week';
 import { MINUTE_CHOICES, progressAmount, swapFor, type Target } from '@/lib/week-builder';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 
@@ -28,7 +29,9 @@ type Result = { ok: boolean; error?: string; why?: string };
  *   - This week, day by day: every session on its day, done, missed or to
  *     do, with their soccer beside it. Extras and what they added themselves
  *     sit on their day too, so nothing is listed twice. A session built for
- *     them opens to move its day or change its drills; an extra can go.
+ *     them opens to move its day, change its drills or swap it for one from
+ *     the Library; an extra can go. A built week takes a Library session on
+ *     top. Tapping a session's name opens it as they'd get it, in a dialog.
  *   - Their plan, in a line: what their sessions come from, with Change
  *     plan. That opens the two ways a week is set (a program, or weeks built
  *     for them) worded as choices, with each one's controls under it.
@@ -38,7 +41,7 @@ type Result = { ok: boolean; error?: string; why?: string };
  */
 export function PlayerPlan({ userId, first, mode, fallback = null, planLine = null, programSetup, addExtra, week, monday, summary,
   target, defaults, own, ownSessions = own, ownMinutes = own, focus: savedFocus, progress: savedProgress, ownProgress,
-  drills, thisWeek, nextWeek, busy, runs = {}, todayWeekday = 0 }: {
+  drills, library = [], thisWeek, nextWeek, busy, runs = {}, todayWeekday = 0 }: {
   userId: string; first: string;
   mode: Mode;
   /** What they get in a week not built: their group's or own program, by name. Null: nothing. */
@@ -62,6 +65,8 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   /** Whether their custom weeks level up, and their own setting (null: the academy's). */
   progress: boolean; ownProgress: boolean | null;
   drills: DrillRow[];
+  /** The trainer's Library sessions: what a built session can be swapped for, or added from. */
+  library?: LibrarySession[];
   thisWeek: CustomRow[]; nextWeek: CustomRow[];
   /** Today, 0 = Monday: this week's days before it can't take a session. */
   todayWeekday?: number;
@@ -95,6 +100,16 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   const toast = useToast();
   // Drills swapped out, per session, so tapping Swap again moves on.
   const [tried, setTried] = useState<Record<string, string[]>>({});
+  // The Library session picked to swap in for the one open (one open at a time).
+  const [swapTo, setSwapTo] = useState('');
+  // Adding a Library session to a built week: which week, what, which day.
+  const [adding, setAdding] = useState<'this' | 'next' | null>(null);
+  const [addPick, setAddPick] = useState('');
+  const [addDay, setAddDay] = useState(0);
+  // What's open in the preview dialog.
+  const [peeking, setPeeking] = useState<PreviewAsk | null>(null);
+  // A built session being taken out of its week: asked first.
+  const [removing, setRemoving] = useState<CustomRow | null>(null);
   const dirty = sessions !== target.sessions || minutes !== target.minutes || focus.join() !== savedFocus.join() || progress !== savedProgress;
   const ownSettings = own || ownProgress !== null;
   const byId = useMemo(() => new Map(drills.map((d) => [d.id, d])), [drills]);
@@ -102,6 +117,15 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   // A session or drill as the player gets it (their level included), and back here.
   const previewHref = (kind: 'session' | 'custom' | 'addon' | 'drill', id: string, step = 0) =>
     `/coach/preview/${kind}/${id}?back=${encodeURIComponent(`/coach/players/${userId}`)}&label=${encodeURIComponent(first)}${step ? `&step=${step}` : ''}`;
+  // A plain tap opens it in the dialog, over this page; a tap that asks for
+  // a new tab (cmd, ctrl, middle button) still gets the page at the link.
+  const peek = (kind: PreviewAsk['kind'], id: string) => (e: React.MouseEvent) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setPeeking({ kind, id });
+  };
+  const minutesOf = (ids: string[]) => ids.reduce((a, id) => a + (byId.get(id)?.minutes ?? 0), 0);
+  const libLabel = (l: LibrarySession) => `${l.name} · ${minutesOf(l.drill_ids)} min`;
 
   // Only tags some drill works on: a focus with nothing behind it builds nothing.
   const tags = useMemo(() => {
@@ -194,7 +218,10 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
               );
             })}
           </ol>
-          <div className="border-t border-outline-variant px-4 py-3">{addExtra}</div>
+          <div className="space-y-3 border-t border-outline-variant px-4 py-3">
+            {custom && thisWeek.length > 0 && addSession('this')}
+            {addExtra}
+          </div>
         </div>
       </section>
 
@@ -237,6 +264,11 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
         body={`${first}’s sessions for this week and next are built again from their settings. Any drills you changed by hand are replaced; sessions they’ve done stay done.`}
         onCancel={() => setRebuild(false)}
         onConfirm={() => run(() => buildWeeksFor(userId), undefined, 'Weeks rebuilt.', () => setRebuild(false), 'weeks')} />
+      <ConfirmSheet open={!!removing} title={`Take ${removing?.name ?? 'this session'} out?`} confirmLabel="Take it out" busy={pending}
+        body={`It comes out of ${first}’s week. The rest of the week stays as it is.`}
+        onCancel={() => setRemoving(null)}
+        onConfirm={() => removing && run(() => removeBuiltSession(removing.id), () => setEditing(null), 'Taken out.', () => setRemoving(null), removing.id)} />
+      <PreviewDialog ask={peeking} who={first} onClose={() => setPeeking(null)} />
     </div>
   );
 
@@ -256,7 +288,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
       <div key={it.key}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 pt-0.5">
-            <Link href={previewHref(it.kind, it.ref)} className={`text-body-lg font-semibold leading-snug ${LINK} ${it.done ? 'text-on-surface-variant' : 'text-on-surface'}`}>{it.title}</Link>
+            <Link href={previewHref(it.kind, it.ref)} onClick={peek(it.kind, it.ref)} className={`text-body-lg font-semibold leading-snug ${LINK} ${it.done ? 'text-on-surface-variant' : 'text-on-surface'}`}>{it.title}</Link>
             <div className="text-body-sm text-on-surface-variant">{meta}</div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -264,7 +296,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
               : missed ? <StatusTag status="bad">Missed</StatusTag>
               : <span className="text-body-sm text-on-surface-variant">{late ? 'Not done' : 'To do'}</span>}
             {row && !it.done && (
-              <button type="button" aria-expanded={open} onClick={() => setEditing(open ? null : it.ref)}
+              <button type="button" aria-expanded={open} onClick={() => { setEditing(open ? null : it.ref); setSwapTo(''); }}
                       className="btn-ghost btn-sm pressable">{open ? 'Done' : 'Edit'}</button>
             )}
             {it.kind === 'addon' && !it.done && (
@@ -299,10 +331,113 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
             ))}
           </select>
         </label>
+        {swapRow(s)}
         <ul className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
           {s.drill_ids.map((id, i) => drillRow(s, sorted, id, i, byId.get(id)))}
         </ul>
+        {/* Not the last one: a week with nothing built goes back to their program. */}
+        {sorted.length > 1 && (
+          <div className="border-t border-outline-variant py-2.5">
+            <button type="button" disabled={pending} onClick={() => setRemoving(s)}
+                    className="text-body-sm font-semibold text-on-surface underline underline-offset-4">Take it out of the week</button>
+          </div>
+        )}
         {err && errAt === s.id && <p role="alert" className="mb-2.5 text-body font-semibold text-on-surface">{err}</p>}
+      </div>
+    );
+  }
+
+  // The whole session swapped for one from the Library: picked, then Swap,
+  // since it replaces every drill in it. Same day; the player's levels carry on.
+  function swapRow(s: CustomRow) {
+    const pick = library.find((l) => l.id === swapTo);
+    return (
+      <div className="mt-3">
+        <label className="flex items-center justify-between gap-3 text-body font-semibold text-on-surface">
+          Session
+          {library.length ? (
+            <select aria-label={`Swap ${s.name} for a session from your Library`} value={swapTo} disabled={pending}
+                    onChange={(e) => setSwapTo(e.target.value)}
+                    className="h-10 min-w-0 max-w-[15rem] truncate rounded-full border border-outline bg-surface pl-3.5 pr-2 text-body font-semibold">
+              <option value="">Swap for one of yours</option>
+              {library.map((l) => <option key={l.id} value={l.id}>{libLabel(l)}</option>)}
+            </select>
+          ) : (
+            <span className="text-right text-body-sm font-normal text-on-surface-variant">
+              Make sessions under <Link href="/coach/sessions" className="font-semibold text-on-surface underline underline-offset-4">Library</Link> to swap one in.
+            </span>
+          )}
+        </label>
+        {pick && (
+          <div className="mt-2.5 flex items-center justify-end gap-2">
+            <button type="button" disabled={pending} onClick={() => setSwapTo('')} className="btn-ghost btn-sm pressable">Cancel</button>
+            <button type="button" disabled={pending} className="btn-primary btn-sm pressable"
+                    onClick={() => {
+                      if (runs?.[s.id]) { fault('They’ve done this session, so it stays as it was.', s.id); return; }
+                      run(() => swapLibrarySession(s.id, pick.id), () => setSwapTo(''), `Swapped for ${pick.name}.`, undefined, s.id);
+                    }}>
+              {pending ? 'Swapping…' : `Swap in ${pick.name}`}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // A Library session on top of a built week, on a day picked here.
+  function addSession(which: 'this' | 'next') {
+    const from = which === 'this' ? todayWeekday : 0;
+    const taken = which === 'this' ? week.filter((it) => !it.extra && it.kind !== 'addon').map((it) => it.weekday) : nextWeek.map((r) => r.weekday);
+    const open = () => {
+      setErr(''); setAdding(which); setAddPick('');
+      // The first day still to come with nothing on it and no game; else the first day left.
+      const free = DAYS.map((_, d) => d).find((d) => d >= from && !taken.includes(d) && !busy.games.includes(d));
+      setAddDay(free ?? from);
+    };
+    const close = () => { setAdding(null); setAddPick(''); if (errAt === `add:${which}`) setErr(''); };
+    if (adding !== which) return (
+      <button type="button" onClick={open} className="flex items-center gap-1.5 text-body font-bold text-on-surface">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
+        Add a session to {which === 'this' ? 'this' : 'next'} week
+      </button>
+    );
+    if (!library.length) return (
+      <div className="space-y-3 py-1">
+        <p className="text-body text-on-surface-variant">
+          Sessions you add come from your Library. Make one under <Link href="/coach/sessions" className="font-semibold text-on-surface underline underline-offset-4">Library</Link>, then add it here.
+        </p>
+        <button type="button" className="btn-ghost btn-sm pressable" onClick={close}>Close</button>
+      </div>
+    );
+    const pick = library.find((l) => l.id === addPick);
+    return (
+      <div className="space-y-4 py-1">
+        <p className="text-body font-bold text-on-surface">A session from your Library, on top of {first}&rsquo;s week</p>
+        <label className="text-field">
+          <span>Session</span>
+          <select value={addPick} onChange={(e) => setAddPick(e.target.value)}>
+            <option value="">Choose a session</option>
+            {library.map((l) => <option key={l.id} value={l.id}>{libLabel(l)}</option>)}
+          </select>
+        </label>
+        <label className="text-field">
+          <span>Day</span>
+          <select value={addDay} onChange={(e) => setAddDay(Number(e.target.value))}>
+            {DAYS.map((d, i) => (
+              <option key={d} value={i} disabled={i < from}>
+                {d}{busy.games.includes(i) ? ' (game)' : taken.includes(i) ? ' (has a session)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="grid grid-cols-2 gap-2.5">
+          <button type="button" className="btn-ghost btn-sm pressable" onClick={close}>Cancel</button>
+          <button type="button" disabled={pending || !pick} className="btn-primary btn-sm pressable"
+                  onClick={() => pick && run(() => addLibrarySession(userId, pick.id, which, addDay), close, `${pick.name} added to ${DAYS[addDay]}.`, undefined, `add:${which}`)}>
+            {pending ? 'Adding…' : 'Add to week'}
+          </button>
+        </div>
+        {err && errAt === `add:${which}` && <p role="alert" className="text-body font-semibold text-on-surface">{err}</p>}
       </div>
     );
   }
@@ -374,16 +509,17 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
                 <li key={s.id} className="rounded-large border border-outline-variant px-3.5 py-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <span className="min-w-0">
-                      <Link href={previewHref('custom', s.id)} className={`block truncate text-body font-semibold text-on-surface ${LINK}`}>{DAYS[s.weekday]} · {s.name}</Link>
+                      <Link href={previewHref('custom', s.id)} onClick={peek('custom', s.id)} className={`block truncate text-body font-semibold text-on-surface ${LINK}`}>{DAYS[s.weekday]} · {s.name}</Link>
                       <span className="text-body-sm text-on-surface-variant">{total} min</span>
                     </span>
-                    <button type="button" aria-expanded={open} onClick={() => setEditing(open ? null : s.id)}
+                    <button type="button" aria-expanded={open} onClick={() => { setEditing(open ? null : s.id); setSwapTo(''); }}
                             className="btn-ghost btn-sm pressable shrink-0">{open ? 'Done' : 'Edit'}</button>
                   </div>
                   {open && editor(s, 'next')}
                 </li>
               );
             })}
+            <li className="px-1 pt-1.5">{addSession('next')}</li>
           </ul>
         )}
       </div>

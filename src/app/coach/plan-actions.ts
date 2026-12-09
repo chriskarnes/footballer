@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { getViewer } from '@/lib/viewer';
-import { localDate, mondayOf, weekdayOf } from '@/lib/progress';
+import { addDays, localDate, mondayOf, weekdayOf } from '@/lib/progress';
 import { loadCompletions, loadDefaults } from '@/lib/academy-data';
 import { MAX_MINUTES, MIN_MINUTES } from '@/lib/week-builder';
 import { buildWeek } from '@/lib/academy-week';
@@ -179,12 +179,22 @@ export async function buildWeeksFor(userId: string, which: ('this' | 'next')[] =
 }
 
 
-/** One session of a built week: its drills, its day. Marked as changed by hand. */
-export async function saveBuiltSession(id: string, change: { drill_ids?: string[]; steps?: number[]; changes?: string[]; weekday?: number }): Promise<Result> {
+/**
+ * One session of a built week: its drills, its day. Marked as changed by
+ * hand. With `name`, the whole session is another one (swapLibrarySession):
+ * its name too, and the note written for the old drills goes.
+ */
+export async function saveBuiltSession(id: string, change: { drill_ids?: string[]; steps?: number[]; changes?: string[]; weekday?: number; name?: string }): Promise<Result> {
   try {
     const v = await staff();
     // "Trainer" only when the drills change: a day moved keeps an AI week's tag.
     const row: Record<string, unknown> = {};
+    if (change.name !== undefined) {
+      const name = change.name.trim().slice(0, 60);
+      if (!name) return { ok: false, error: 'A session needs a name.' };
+      row.name = name;
+      row.note = null;
+    }
     if (change.drill_ids) {
       row.made_by = 'trainer';
       if (!change.drill_ids.length) return { ok: false, error: 'A session needs at least one drill.' };
@@ -219,9 +229,9 @@ export async function saveBuiltSession(id: string, change: { drill_ids?: string[
     if (!Object.keys(row).length) return { ok: true };
     // A player's own extra is theirs: the trainer's editor never sends one, and this keeps it so.
     let { data: hit, error } = await v.db.from('player_week_sessions').update(row).eq('id', id).eq('academy_id', v.academy.id).or('made_by.is.null,made_by.neq.player').select('id');
-    // Before 0012: just the drills and the day.
-    if (error && /steps|changes/.test(error.message)) {
-      delete row.steps; delete row.changes;
+    // Before 0012 (steps, changes) or 0011 (note): just the name, drills and day.
+    if (error && /steps|changes|note/.test(error.message)) {
+      delete row.steps; delete row.changes; delete row.note;
       ({ data: hit, error } = await v.db.from('player_week_sessions').update(row).eq('id', id).eq('academy_id', v.academy.id).or('made_by.is.null,made_by.neq.player').select('id'));
     }
     if (error) return { ok: false, error: missing(error.message) };
@@ -230,6 +240,121 @@ export async function saveBuiltSession(id: string, change: { drill_ids?: string[
     // The trainer's day wins over a move the player made: otherwise "Saved"
     // and the player still sees it on their day (staff may clear it, 0027).
     if (change.weekday !== undefined) await v.db.from('session_moves').delete().eq('academy_id', v.academy.id).eq('item_key', `c:${id}`);
+    done(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/** A session from the trainer's Library: its name, and its drills still in the academy, in order. */
+async function librarySession(v: Awaited<ReturnType<typeof staff>>, libraryId: string) {
+  const { data: l, error } = await v.db.from('library_sessions').select('id, name, drill_ids').eq('id', libraryId).eq('academy_id', v.academy.id).maybeSingle();
+  if (error) throw error;
+  if (!l) throw new Said('That session isn’t in your Library any more. Reload and try again.');
+  const ids = ((l.drill_ids ?? []) as string[]);
+  const { data: have, error: de } = ids.length
+    ? await v.db.from('drills').select('id').eq('academy_id', v.academy.id).in('id', ids)
+    : { data: [], error: null };
+  if (de) throw de;
+  const there = new Set(((have ?? []) as { id: string }[]).map((d) => d.id));
+  const drill_ids = ids.filter((id) => there.has(id)).slice(0, 20);
+  if (!drill_ids.length) throw new Said(`${l.name} has no drills in it. Add some under Library first.`);
+  return { name: l.name as string, drill_ids };
+}
+
+/**
+ * Each drill's level for this player, as their built weeks last had it:
+ * the latest week up to `upTo` first. A session from the Library put into
+ * their week carries on from there, so next week's level-up doesn't start
+ * a drill they've been stepping up back at its own amount. None known
+ * (or before 0012, no levels): its own amount.
+ */
+async function levelsOf(v: Awaited<ReturnType<typeof staff>>, userId: string, upTo: string, drillIds: string[]) {
+  const { data, error } = await v.db.from('player_week_sessions').select('drill_ids, steps, week_of')
+    .eq('academy_id', v.academy.id).eq('user_id', userId).lte('week_of', upTo).neq('made_by', 'player')
+    .order('week_of', { ascending: false }).limit(60);
+  const known = new Map<string, number>();
+  if (!error) for (const r of (data ?? []) as { drill_ids: string[]; steps?: number[] | null }[]) {
+    r.drill_ids.forEach((id, k) => { if (!known.has(id)) known.set(id, r.steps?.[k] ?? 0); });
+  }
+  return {
+    steps: drillIds.map((id) => known.get(id) ?? 0),
+    changes: drillIds.map((id) => (known.has(id) ? 'same' : 'new')),
+  };
+}
+
+/**
+ * Swaps a whole session of a built week for one of the trainer's Library
+ * sessions: same day, its name and drills, at the player's levels.
+ */
+export async function swapLibrarySession(id: string, libraryId: string): Promise<Result> {
+  try {
+    const v = await staff();
+    const { data: cur, error } = await v.db.from('player_week_sessions').select('user_id, week_of, made_by').eq('id', id).eq('academy_id', v.academy.id).maybeSingle();
+    if (error) return { ok: false, error: missing(error.message) };
+    if (!cur || cur.made_by === 'player') return { ok: false, error: 'That session isn’t in their week any more. Reload and try again.' };
+    const lib = await librarySession(v, libraryId);
+    const lv = await levelsOf(v, cur.user_id as string, cur.week_of as string, lib.drill_ids);
+    return saveBuiltSession(id, { name: lib.name, drill_ids: lib.drill_ids, ...lv });
+  } catch (e) { return fail(e); }
+}
+
+/**
+ * Adds one of the trainer's Library sessions to a week already built for
+ * the player, on a day of the trainer's choosing, at the player's levels.
+ * Only a built week: one that isn't is their program's, and a session put
+ * in it would take the program's place. Rebuilding the week replaces it,
+ * like any session changed by hand.
+ */
+export async function addLibrarySession(userId: string, libraryId: string, which: 'this' | 'next', weekday: number): Promise<Result> {
+  try {
+    const v = await staff();
+    await ownPlayer(v, userId);
+    const today = localDate(new Date(), v.academy.timeZone);
+    const week_of = which === 'next' ? addDays(mondayOf(today), 7) : mondayOf(today);
+    const day = clamp(weekday, 0, 6) ?? 0;
+    if (which === 'this' && day < weekdayOf(today)) return { ok: false, error: 'That day has gone. Pick today or a day still to come.' };
+    const { data: plan } = await v.db.from('player_plans').select('mode').eq('academy_id', v.academy.id).eq('user_id', userId).maybeSingle();
+    if (plan?.mode === 'program') return { ok: false, error: 'They’re on a program, so their week is the program’s. Build their weeks to add sessions.' };
+    const { data: rows, error } = await v.db.from('player_week_sessions').select('position, made_by').eq('academy_id', v.academy.id).eq('user_id', userId).eq('week_of', week_of);
+    if (error) return { ok: false, error: missing(error.message) };
+    const all = (rows ?? []) as { position: number; made_by: string | null }[];
+    const built = all.filter((r) => r.made_by !== 'player');
+    if (!built.length) return { ok: false, error: `Build ${which === 'this' ? 'this' : 'next'} week first, then add to it.` };
+    if (built.length >= 7) return { ok: false, error: 'That week has seven sessions already.' };
+    const lib = await librarySession(v, libraryId);
+    const lv = await levelsOf(v, userId, week_of, lib.drill_ids);
+    const base = {
+      academy_id: v.academy.id, user_id: userId, week_of, weekday: day, made_by: 'trainer',
+      position: all.length ? Math.max(...all.map((r) => r.position)) + 1 : 0,
+      name: lib.name.slice(0, 60), drill_ids: lib.drill_ids,
+    };
+    let { error: ins } = await v.db.from('player_week_sessions').insert({ ...base, ...lv });
+    // Before 0012: without levels.
+    if (ins && /steps|changes/.test(ins.message)) ({ error: ins } = await v.db.from('player_week_sessions').insert(base));
+    if (ins) return { ok: false, error: missing(ins.message) };
+    done(); return { ok: true };
+  } catch (e) { return fail(e); }
+}
+
+/**
+ * Takes one session out of a built week: one added by mistake, or one too
+ * many. Not one they've done (that's their history), and not the last one:
+ * a week with nothing built goes back to their program, which isn't what
+ * taking out one session means. Swap it, or rebuild, instead.
+ */
+export async function removeBuiltSession(id: string): Promise<Result> {
+  try {
+    const v = await staff();
+    const { data: cur, error } = await v.db.from('player_week_sessions').select('user_id, week_of, made_by').eq('id', id).eq('academy_id', v.academy.id).maybeSingle();
+    if (error) return { ok: false, error: missing(error.message) };
+    if (!cur || cur.made_by === 'player') return { ok: false, error: 'That session isn’t in their week any more. Reload and try again.' };
+    const runs = await loadCompletions(v.db, v.academy.id, zoneMidnight(cur.week_of as string, v.academy.timeZone), cur.user_id as string);
+    if (runs.error) return { ok: false, error: plain(runs.error, 'Couldn’t check what they’ve done this week. Try again.') };
+    if (runs.data.some((r) => r.source_ref === id)) return { ok: false, error: 'They’ve done this session, so it stays in their week.' };
+    const { count } = await v.db.from('player_week_sessions').select('id', { count: 'exact', head: true })
+      .eq('academy_id', v.academy.id).eq('user_id', cur.user_id).eq('week_of', cur.week_of).neq('made_by', 'player');
+    if ((count ?? 0) <= 1) return { ok: false, error: 'It’s the only session that week. Swap it for another instead.' };
+    const del = await v.db.from('player_week_sessions').delete().eq('id', id).eq('academy_id', v.academy.id).neq('made_by', 'player');
+    if (del.error) return { ok: false, error: missing(del.error.message) };
     done(); return { ok: true };
   } catch (e) { return fail(e); }
 }

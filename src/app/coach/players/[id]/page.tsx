@@ -143,7 +143,7 @@ export default async function PlayerPage({ params }: {
               }
               addExtra={<AddExtra userId={p.user_id} first={p.first} drills={content.drills} />}
               target={t} defaults={content.defaults} own={t.own} ownSessions={t.ownSessions} ownMinutes={t.ownMinutes} focus={t.focus} progress={t.progress} ownProgress={t.ownProgress}
-              drills={content.drills} thisWeek={thisWeek} todayWeekday={weekdayOf(localDate(new Date(), tz))} nextWeek={nextWeek} runs={runs}
+              drills={content.drills} library={content.libraryReady ? content.library : []} thisWeek={thisWeek} todayWeekday={weekdayOf(localDate(new Date(), tz))} nextWeek={nextWeek} runs={runs}
               busy={{ ...teamDays(soccer),
                 meets: content.groups.filter((g) => !g.archived && g.meets_weekday !== null
                   && content.memberships.some((m) => m.group_id === g.id && m.user_id === p.user_id)).map((g) => g.meets_weekday as number) }} />
