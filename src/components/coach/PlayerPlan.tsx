@@ -1,24 +1,23 @@
 'use client';
 import { offline } from '@/lib/plain-error';
 import { useMemo, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { buildWeekFor, saveBuiltSession, savePlan, setMode } from '@/app/coach/plan-actions';
+import { buildWeeksFor, saveBuiltSession, savePlan, setMode } from '@/app/coach/plan-actions';
 import { removeAddon } from '@/app/coach/content-actions';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from './Toast';
 import { StatusTag } from './StatusTag';
 import { drillTags, setItems, type CustomRow, type DrillRow, type TeamDays, type WeekItem } from '@/lib/academy-week';
-import { MAX_STEP, MINUTE_CHOICES, progressAmount, swapFor, type Target } from '@/lib/week-builder';
+import { MINUTE_CHOICES, progressAmount, swapFor, type Target } from '@/lib/week-builder';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const label = (t: string) => FOCUS_LABELS[t as FocusArea] ?? t;
 const FEEL = { easy: 'felt too easy', right: 'felt about right', hard: 'felt too hard' } as const;
-/** What happened to a drill against last week. */
-const CHANGE: Record<string, string> = { up: 'Level up', harder: 'Next drill', hold: 'Same level' };
-/** Levels past the first a trainer can set by hand. */
-const TOP_STEP = MAX_STEP + 3;
+/** A name that opens the player's view of it: underlined lightly, so it reads as tappable without shouting. */
+const LINK = 'underline decoration-outline underline-offset-4 hover:decoration-current';
 
 type Mode = 'program' | 'custom' | 'auto';
 type Result = { ok: boolean; error?: string; why?: string };
@@ -84,8 +83,8 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   const [focus, setFocus] = useState(savedFocus);
   const [progress, setProgress] = useState(savedProgress);
   const [confirm, setConfirm] = useState(false);
-  // Rebuilding replaces the week, including anything changed by hand: asked first.
-  const [rebuild, setRebuild] = useState<'this' | 'next' | null>(null);
+  // Rebuilding replaces both weeks, including anything changed by hand: asked first.
+  const [rebuild, setRebuild] = useState(false);
   // The built session open for editing, by id.
   const [editing, setEditing] = useState<string | null>(null);
   // The plan's choices, open under Change plan; and which one is being looked at.
@@ -100,6 +99,9 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   const ownSettings = own || ownProgress !== null;
   const byId = useMemo(() => new Map(drills.map((d) => [d.id, d])), [drills]);
   const built = useMemo(() => new Map([...thisWeek, ...nextWeek].map((r) => [r.id, r])), [thisWeek, nextWeek]);
+  // A session or drill as the player gets it (their level included), and back here.
+  const previewHref = (kind: 'session' | 'custom' | 'addon' | 'drill', id: string, step = 0) =>
+    `/coach/preview/${kind}/${id}?back=${encodeURIComponent(`/coach/players/${userId}`)}&label=${encodeURIComponent(first)}${step ? `&step=${step}` : ''}`;
 
   // Only tags some drill works on: a focus with nothing behind it builds nothing.
   const tags = useMemo(() => {
@@ -142,13 +144,13 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     if (thisWeek.length || nextWeek.length) { setConfirm(true); return; }
     run(() => setMode(userId, 'program'), () => setChanging(false), 'Back on their program.', undefined, 'settings');
   };
-  // Built weeks from now on: their settings, then this week built from them,
-  // so the switch shows up in the week above straight away.
+  // Built weeks from now on: their settings, then this week and next built
+  // from them, so the switch shows up in the week above straight away.
   const toCustom = () => run(async () => {
     if (dirty) { const r = await planned(); if (!r.ok) return r; }
     const m = await setMode(userId, 'custom');
     if (!m.ok) return m;
-    return buildWeekFor(userId, 'this');
+    return buildWeeksFor(userId);
   }, () => setChanging(false), `${first}’s weeks are built for them now.`, undefined, 'settings');
 
   const sunday = new Date(Date.parse(monday) + 6 * 86400000);
@@ -167,6 +169,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
           <h2 className="h-card text-display-sm">This week</h2>
           <p className="text-body text-on-surface-variant">{range} · {summary}</p>
         </div>
+        {week.length > 0 && <p className="mt-1 text-body-sm text-on-surface-variant">Tap a session to see it the way {first} will.</p>}
         <div className="card mt-4 overflow-hidden">
           <ol className="divide-y divide-outline-variant">
             {DAYS.map((name, d) => {
@@ -214,10 +217,13 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
         </div>
 
         {changing ? choices() : custom && (
-          <div className="mt-4 divide-y divide-outline-variant border-t border-outline-variant">
-            {weekRow('this')}
-            {weekRow('next')}
-          </div>
+          <>
+            <div className="mt-4 divide-y divide-outline-variant border-t border-outline-variant">
+              {weekRow('this')}
+              {weekRow('next')}
+            </div>
+            {buildButton()}
+          </>
         )}
         {why && <p role="status" className="mt-3 text-body-sm text-on-surface-variant">{why}.</p>}
         {err && !errAt && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
@@ -227,10 +233,10 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
         body={`${first}’s built weeks from this week on are taken away, and their program is their week again. What they’ve done stays in their history.`}
         onCancel={() => setConfirm(false)}
         onConfirm={() => run(() => setMode(userId, 'program'), () => setChanging(false), 'Back on their program.', () => setConfirm(false))} />
-      <ConfirmSheet open={!!rebuild} title={`Rebuild ${rebuild === 'next' ? 'next' : 'this'} week?`} confirmLabel="Rebuild" busy={pending}
-        body={`${first}’s sessions for that week are built again from their settings. Any drills you changed by hand are replaced; sessions they’ve done stay done.`}
-        onCancel={() => setRebuild(null)}
-        onConfirm={() => rebuild && run(() => buildWeekFor(userId, rebuild), undefined, 'Week rebuilt.', () => setRebuild(null), `week:${rebuild}`)} />
+      <ConfirmSheet open={rebuild} title="Rebuild both weeks?" confirmLabel="Rebuild" busy={pending}
+        body={`${first}’s sessions for this week and next are built again from their settings. Any drills you changed by hand are replaced; sessions they’ve done stay done.`}
+        onCancel={() => setRebuild(false)}
+        onConfirm={() => run(() => buildWeeksFor(userId), undefined, 'Weeks rebuilt.', () => setRebuild(false), 'weeks')} />
     </div>
   );
 
@@ -250,7 +256,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
       <div key={it.key}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 pt-0.5">
-            <div className={`text-body-lg font-semibold leading-snug ${it.done ? 'text-on-surface-variant' : 'text-on-surface'}`}>{it.title}</div>
+            <Link href={previewHref(it.kind, it.ref)} className={`text-body-lg font-semibold leading-snug ${LINK} ${it.done ? 'text-on-surface-variant' : 'text-on-surface'}`}>{it.title}</Link>
             <div className="text-body-sm text-on-surface-variant">{meta}</div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -274,11 +280,13 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     );
   }
 
-  // A built session, open: its day, and each drill's level, swap and remove.
+  // A built session, open, kept simple: its day, then each drill with its
+  // amount, Swap and remove. Levels go up on their own week to week; what
+  // it looks like to the player is the session's name, above.
   function editor(s: CustomRow, which: 'this' | 'next', day = s.weekday) {
     const sorted = (which === 'this' ? thisWeek : nextWeek);
     return (
-      <div className="mt-2.5 rounded-large border border-outline-variant p-3.5">
+      <div className="mt-2.5 rounded-large border border-outline-variant px-3.5 pb-1 pt-3">
         <label className="flex items-center justify-between gap-3 text-body font-semibold text-on-surface">
           Day
           <select aria-label={`Day for ${s.name}`} value={day} disabled={pending}
@@ -291,20 +299,17 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
             ))}
           </select>
         </label>
-        <p className="mt-3 text-body-sm font-semibold text-on-surface-variant">Drills</p>
-        <ul className="mt-1 divide-y divide-outline-variant">
+        <ul className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
           {s.drill_ids.map((id, i) => drillRow(s, sorted, id, i, byId.get(id)))}
         </ul>
-        {err && errAt === s.id && <p role="alert" className="mt-2.5 text-body font-semibold text-on-surface">{err}</p>}
+        {err && errAt === s.id && <p role="alert" className="mb-2.5 text-body font-semibold text-on-surface">{err}</p>}
       </div>
     );
   }
 
-  // One drill in a built session, with its controls in view: the session is
-  // already open for editing, so there's no second fold to find them behind.
+  // One drill in a built session: what it is and how much, then Swap and remove.
   function drillRow(s: CustomRow, sorted: CustomRow[], id: string, i: number, d: DrillRow | undefined) {
     const step = s.steps?.[i] ?? 0;
-    const change = CHANGE[s.changes?.[i] ?? ''];
     const save = (drill_ids: string[], steps: number[], changes: string[]) => {
       // Done already: what they did stays as it was.
       if (runs?.[s.id]) { fault('They’ve done this session, so its drills stay as they were.', s.id); return; }
@@ -312,44 +317,26 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     };
     const steps = s.drill_ids.map((_, k) => s.steps?.[k] ?? 0);
     const changes = s.drill_ids.map((_, k) => s.changes?.[k] ?? 'new');
-    // Set by hand: the trainer's level, no label.
-    const setLevel = (n: number) => save(s.drill_ids, steps.map((x, k) => k === i ? n : x), changes.map((c, k) => k === i ? 'same' : c));
-
+    const swap = () => {
+      const gone = [...(tried[s.id] ?? []), id];
+      const alt = swapFor(drills, s.drill_ids, id, focus, [...gone, ...sorted.flatMap((x) => x.drill_ids)]);
+      if (!alt) { fault('No other drill to swap in.', s.id); return; }
+      setTried({ ...tried, [s.id]: gone });
+      save(s.drill_ids.map((x, k) => k === i ? alt.id : x), steps.map((x, k) => k === i ? 0 : x), changes.map((c, k) => k === i ? 'new' : c));
+    };
     return (
-      <li key={`${id}-${i}`} className="py-2.5">
-        <div className="flex items-center gap-2">
-          <span className="truncate text-body font-semibold text-on-surface">{d?.name ?? 'Deleted drill'}</span>
-          {change && (
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-label-sm font-bold
-              ${s.changes![i] === 'hold' ? 'bg-surface-container-highest text-on-surface-variant' : 'bg-on-surface text-surface'}`}>{change}</span>
-          )}
-        </div>
-        {d && <div className="truncate text-caption text-on-surface-variant">
-          {[progressAmount(d.amount, step), `${d.minutes} min`, drillTags(d).map(label).join(', ')].filter(Boolean).join(' · ')}
-        </div>}
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {d?.amount && (
-            <span className="flex items-center gap-1.5 text-body-sm text-on-surface-variant">
-              <button type="button" className="icon-btn" aria-label={`Level down ${d.name}`}
-                      disabled={pending || step <= 0} onClick={() => setLevel(step - 1)}>−</button>
-              <span className="min-w-[3.5rem] text-center font-semibold text-on-surface">Level {step + 1}</span>
-              <button type="button" className="icon-btn" aria-label={`Level up ${d.name}`}
-                      disabled={pending || step >= TOP_STEP} onClick={() => setLevel(step + 1)}>+</button>
-            </span>
-          )}
-          <button type="button" disabled={pending} className="text-body-sm font-semibold underline underline-offset-4"
-                  onClick={() => {
-                    const gone = [...(tried[s.id] ?? []), id];
-                    const alt = swapFor(drills, s.drill_ids, id, focus, [...gone, ...sorted.flatMap((x) => x.drill_ids)]);
-                    if (!alt) { fault('No other drill to swap in.', s.id); return; }
-                    setTried({ ...tried, [s.id]: gone });
-                    save(s.drill_ids.map((x, k) => k === i ? alt.id : x), steps.map((x, k) => k === i ? 0 : x), changes.map((c, k) => k === i ? 'new' : c));
-                  }}>Swap</button>
+      <li key={`${id}-${i}`} className="flex items-center justify-between gap-3 py-2.5">
+        <span className="min-w-0">
+          <span className="block truncate text-body font-semibold text-on-surface">{d?.name ?? 'Deleted drill'}</span>
+          {d && <span className="block truncate text-body-sm text-on-surface-variant">{progressAmount(d.amount, step) ?? `${d.minutes} min`}</span>}
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <button type="button" disabled={pending} onClick={swap} className="btn-ghost btn-sm pressable">Swap</button>
           {s.drill_ids.length > 1 && (
-            <button type="button" disabled={pending} className="text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
-                    onClick={() => save(s.drill_ids.filter((_, k) => k !== i), steps.filter((_, k) => k !== i), changes.filter((_, k) => k !== i))}>Remove</button>
+            <button type="button" disabled={pending} className="icon-btn" aria-label={`Remove ${d?.name ?? 'this drill'}`}
+                    onClick={() => save(s.drill_ids.filter((_, k) => k !== i), steps.filter((_, k) => k !== i), changes.filter((_, k) => k !== i))}>×</button>
           )}
-        </div>
+        </span>
       </li>
     );
   }
@@ -364,23 +351,19 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     const line = rows.length
       ? which === 'this' ? `${rows.length} ${rows.length === 1 ? 'session' : 'sessions'}, shown above${how ? ` · ${how}` : ''}`
         : `${rows.length} ${rows.length === 1 ? 'session' : 'sessions'} · ${sorted.map((r) => DAYS[r.weekday]).join(', ')}${how ? ` · ${how}` : ''}`
-      : fallback ? `Not built, so ${first} gets ${fallback}${which === 'next' ? ' unless you build it' : ''}.`
-      : `Not built, so ${first} has nothing set${which === 'next' ? ' unless you build it' : ''}.`;
+      // The daily job builds a missing week (cron/daily, builtWeeks): this
+      // one on its next run, next week on its Monday.
+      : which === 'next' ? 'Builds itself on Monday. Build it now to see it first.'
+      : 'Not built yet. It builds itself by tomorrow, or build it now.';
     return (
       <div key={which} className="py-3.5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-body font-bold text-on-surface">{name}</div>
-            <div className="text-body-sm leading-snug text-on-surface-variant">{line}</div>
-            {which === 'next' && !!rows.length && (
-              <button type="button" aria-expanded={showNext} onClick={() => setShowNext(!showNext)}
-                      className="mt-1 text-body-sm font-semibold text-on-surface underline underline-offset-4">{showNext ? 'Hide its sessions' : 'See its sessions'}</button>
-            )}
-          </div>
-          <button type="button" disabled={pending} className="btn-ghost btn-sm pressable shrink-0"
-                  onClick={() => rows.length ? setRebuild(which) : run(() => buildWeekFor(userId, which), undefined, 'Week built.', undefined, `week:${which}`)}>
-            {rows.length ? 'Rebuild' : pending ? 'Building…' : 'Build'}
-          </button>
+        <div className="min-w-0">
+          <div className="text-body font-bold text-on-surface">{name}</div>
+          <div className="text-body-sm leading-snug text-on-surface-variant">{line}</div>
+          {which === 'next' && !!rows.length && (
+            <button type="button" aria-expanded={showNext} onClick={() => setShowNext(!showNext)}
+                    className="mt-1 text-body-sm font-semibold text-on-surface underline underline-offset-4">{showNext ? 'Hide its sessions' : 'See its sessions'}</button>
+          )}
         </div>
         {which === 'next' && showNext && !!rows.length && (
           <ul className="mt-3 space-y-2">
@@ -391,7 +374,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
                 <li key={s.id} className="rounded-large border border-outline-variant px-3.5 py-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <span className="min-w-0">
-                      <span className="block truncate text-body font-semibold text-on-surface">{DAYS[s.weekday]} · {s.name}</span>
+                      <Link href={previewHref('custom', s.id)} className={`block truncate text-body font-semibold text-on-surface ${LINK}`}>{DAYS[s.weekday]} · {s.name}</Link>
                       <span className="text-body-sm text-on-surface-variant">{total} min</span>
                     </span>
                     <button type="button" aria-expanded={open} onClick={() => setEditing(open ? null : s.id)}
@@ -403,7 +386,27 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
             })}
           </ul>
         )}
-        {err && errAt === `week:${which}` && <p role="alert" className="mt-2.5 text-body font-semibold text-on-surface">{err}</p>}
+      </div>
+    );
+  }
+
+  // One button for both weeks: builds what isn't built, or, with both
+  // built, rebuilds both (asked first). This week first: next levels up from it.
+  function buildButton() {
+    const missing = (['this', 'next'] as const).filter((w) => !(w === 'this' ? thisWeek : nextWeek).length);
+    const label = !missing.length ? 'Rebuild weeks'
+      : missing.length === 2 ? 'Build weeks' : missing[0] === 'this' ? 'Build this week' : 'Build next week';
+    return (
+      <div className="border-t border-outline-variant pt-3.5">
+        <div className="flex justify-end">
+          <button type="button" disabled={pending} className={`${missing.length ? 'btn-primary' : 'btn-ghost'} btn-sm pressable`}
+                  onClick={() => missing.length
+                    ? run(() => buildWeeksFor(userId, [...missing]), undefined, missing.length === 2 ? 'Weeks built.' : 'Week built.', undefined, 'weeks')
+                    : setRebuild(true)}>
+            {pending && missing.length ? 'Building…' : label}
+          </button>
+        </div>
+        {err && errAt === 'weeks' && <p role="alert" className="mt-2.5 text-body font-semibold text-on-surface">{err}</p>}
       </div>
     );
   }

@@ -6,6 +6,9 @@ import { CONTACT_EMAIL } from '@/lib/legal';
 import { serviceDb, notMadeYet } from '@/lib/service-db';
 import { ROOT_DOMAIN } from '@/lib/tenant';
 import { billingOn, playerSubscriptions, stopSubscriptions } from '@/lib/billing-server';
+import { buildPlayerWeekFor } from '@/lib/build-week';
+import { rosterMarks } from '@/lib/membership-server';
+import { localDate, mondayOf } from '@/lib/progress';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const runtime = 'nodejs';
@@ -15,6 +18,8 @@ export const maxDuration = 60;
 const DAY = 86_400_000;
 /** At most this many accounts deleted for each reason in one run: a mistake stays small. */
 const MAX_DELETES = 25;
+/** No new week started past this, so the run ends inside maxDuration. The rest are built tomorrow. */
+const WEEKS_BUDGET_MS = 35_000;
 
 /**
  * Once a day (vercel.json), what the privacy policy promises happens on its
@@ -25,6 +30,8 @@ const MAX_DELETES = 25;
  *      agreement and isn't counted yet.
  *   3. Players under 13 nobody agreed for within 30 days: deleted.
  *   4. Players' accounts unused for a year: deleted.
+ * And one for trainers:
+ *   5. Built weeks build themselves (builtWeeks).
  * Never a trainer's or an admin's account, never one still paying, never a
  * sample account. Anything it can't read, it holds back rather than guess:
  * a deleted account can't come back. Vercel calls it with CRON_SECRET;
@@ -36,7 +43,8 @@ export async function GET(req: Request) {
   const db = serviceDb();
   if (!db) return NextResponse.json({ error: 'not set up' }, { status: 503 });
 
-  const done = { confirmed: 0, counting: 0, unagreedDeleted: 0, inactiveDeleted: 0, held: [] as string[], errors: [] as string[] };
+  const started = Date.now();
+  const done = { confirmed: 0, counting: 0, unagreedDeleted: 0, inactiveDeleted: 0, weeksBuilt: 0, held: [] as string[], errors: [] as string[] };
   const step = async (name: string, fn: () => Promise<void>) => {
     try { await fn(); } catch (e) { console.error(`cron daily: ${name}`, e); done.errors.push(name); }
   };
@@ -45,12 +53,13 @@ export async function GET(req: Request) {
   await step('count', () => startCounting(db, done));
   await step('unagreed', () => deleteUnagreed(db, done));
   await step('inactive', () => deleteInactive(db, done));
+  await step('weeks', () => builtWeeks(db, done, started));
 
   console.log('cron daily', JSON.stringify(done));
   return NextResponse.json(done, { status: done.errors.length ? 500 : 200 });
 }
 
-type Done = { confirmed: number; counting: number; unagreedDeleted: number; inactiveDeleted: number; held: string[]; errors: string[] };
+type Done = { confirmed: number; counting: number; unagreedDeleted: number; inactiveDeleted: number; weeksBuilt: number; held: string[]; errors: string[] };
 
 /**
  * The first name, the account's email, and whether it's staff anywhere or a
@@ -184,5 +193,47 @@ async function deleteInactive(db: SupabaseClient, done: Done) {
     await each(id, 'unused for a year', done, async () => {
       if (await remove(db, id, 'unused for a year', done)) done.inactiveDeleted++;
     });
+  }
+}
+
+/**
+ * A player whose trainer builds their weeks (player_plans.mode custom or
+ * auto, 0014) and has nothing built for this week gets it built: on Monday
+ * where their academy is, or the first run after, for the days left. By the
+ * rules only (no AI: quick, and nothing to spend), the same as Build weeks
+ * otherwise. A week the trainer built ahead is theirs and isn't touched.
+ * Only players still in the academy who can train (not switched off, not
+ * locked out of a membership).
+ */
+async function builtWeeks(db: SupabaseClient, done: Done, started: number) {
+  const { data: plans, error } = await db.from('player_plans').select('academy_id, user_id').in('mode', ['custom', 'auto']);
+  if (error) { if (notMadeYet(error) || /mode/.test(error.message)) return; throw error; }
+  const byAcademy = new Map<string, string[]>();
+  for (const p of (plans ?? []) as { academy_id: string; user_id: string }[]) byAcademy.set(p.academy_id, [...(byAcademy.get(p.academy_id) ?? []), p.user_id]);
+  if (!byAcademy.size) return;
+  const { data: academies, error: ae } = await db.from('academies').select('id, time_zone').in('id', [...byAcademy.keys()]);
+  if (ae) throw ae;
+  for (const a of (academies ?? []) as { id: string; time_zone: string | null }[]) {
+    const ids = byAcademy.get(a.id) ?? [];
+    const timeZone = a.time_zone || 'UTC';
+    const monday = mondayOf(localDate(new Date(), timeZone));
+    const [members, built, { marks }] = await Promise.all([
+      db.from('academy_members').select('user_id').eq('academy_id', a.id).eq('role', 'player').in('user_id', ids),
+      db.from('player_week_sessions').select('user_id').eq('academy_id', a.id).eq('week_of', monday).neq('made_by', 'player').in('user_id', ids),
+      rosterMarks(db, a.id),
+    ]);
+    if (members.error) throw members.error;
+    if (built.error) throw built.error;
+    const still = new Set((members.data ?? []).map((m) => m.user_id as string));
+    const has = new Set((built.data ?? []).map((b) => b.user_id as string));
+    for (const id of ids) {
+      if (!still.has(id) || has.has(id) || marks.get(id)?.canTrain === false) continue;
+      if (Date.now() - started > WEEKS_BUDGET_MS) { done.held.push('weeks: out of time, the rest tomorrow'); return; }
+      await each(id, 'week', done, async () => {
+        const r = await buildPlayerWeekFor({ db, academyId: a.id, timeZone, actorId: null }, id, 'this');
+        if (r.ok) done.weeksBuilt++;
+        else done.held.push(`week: ${id} (${r.error})`);
+      });
+    }
   }
 }
