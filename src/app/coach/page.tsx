@@ -2,8 +2,8 @@ import { rosterMarks } from '@/lib/membership-server';
 import { billingOn } from '@/lib/billing-server';
 import { dollars, isLive, monthlyCents } from '@/lib/billing';
 import { Roster, type RosterRow } from '@/components/coach/Roster';
-import { NudgeAll } from '@/components/coach/NudgeAll';
 import Link from 'next/link';
+import { CheckIcon } from '@/components/Chip';
 import { GroupGone } from '@/components/coach/GroupGone';
 import { staffOnly } from '@/components/coach/Gate';
 import { InviteLink } from '@/components/coach/InviteLink';
@@ -12,10 +12,9 @@ import { loadContent } from '@/lib/academy-data';
 import { loadPlayers } from '@/lib/coach-data';
 import { ago } from '@/lib/notes';
 import { byAttention, detailOf, sinceLabel } from '@/lib/progress';
-import { PageHead } from '@/components/coach/PageHead';
-import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
+import { NoteProvider } from '@/components/coach/NoteDialog';
 import { nudgeDraft } from '@/lib/nudge';
-import { PLAYER_VIEWS, ViewTabs } from '@/components/coach/ViewTabs';
+import { PlayersHead } from '@/components/coach/PlayersHead';
 import { TickMark } from '@/components/TickMark';
 import { readSetup, setupSteps } from '@/lib/setup';
 import { YourName } from '@/components/coach/YourName';
@@ -71,7 +70,8 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     : all;
 
   // Switched off (0040): on the list, not training, so not behind either.
-  const isActive = (id: string) => marks.get(id)?.active !== false;
+  // Not paying (free days over, no card) counts as off too: they can't open their sessions either.
+  const isActive = (id: string) => marks.get(id)?.canTrain !== false;
   const training = players.filter((p) => isActive(p.user_id));
   const behind = training.filter((p) => p.progress.status !== 'good');
   // The owner is told when their card is due: free time over (or never
@@ -95,7 +95,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       id: p.user_id, name: p.name, groups: p.groups,
       status: p.progress.status, reason: p.progress.reason, detail: detailOf(p.progress),
       since: sinceLabel(p.progress.daysSince), daysSince: p.progress.daysSince, week: p.progress.week,
-      pay: m?.label ? { label: m.label, active: m.active, attention: m.attention } : m && !m.active ? { label: 'Inactive', active: false, attention: false } : null,
+      pay: m?.label ? { label: m.label, active: m.canTrain, attention: m.attention } : null,
     };
   });
 
@@ -111,6 +111,8 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   // A failed load isn't an empty academy: no "No players yet", no invite card.
   const headline = error ? 'Couldn’t load your players'
     : !players.length ? (inGroup ? `No one in ${inGroup.name} yet` : 'No players yet')
+    // All switched off or past their free days: "Everyone's on track, 0 of 0" said the opposite.
+    : !training.length ? 'No one can train right now'
     : needs ? `${needs} ${needs === 1 ? 'player needs' : 'players need'} a nudge`
     : behind.length ? `${behind.length} ${behind.length === 1 ? 'player is' : 'players are'} ${oneBehind ? 'a session' : 'a little'} behind`
     : 'Everyone’s on track';
@@ -118,20 +120,16 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   return (
     <NoteProvider players={notePlayers} groups={noteGroups}>
     <div className="animate-pop">
-      <ViewTabs tabs={PLAYER_VIEWS} on="/coach" query={inGroup ? `group=${inGroup.id}` : undefined} />
-      {/* Invite players is always here and always the filled button: inviting
-          is how an academy grows. On a phone the three don't fit on a line,
-          so it takes a row of its own and the other two share the next. */}
-      <PageHead title={headline} actionRow
-                action={<>
-                  <NudgeAll className="flex-1 lg:flex-none" people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))} />
-                  {!!players.length && (
-                    <NoteButton group={inGroup?.id} className="btn-ghost btn-sm pressable flex-1 lg:flex-none">Send a note</NoteButton>
-                  )}
-                  {!!all.length && <Link href="/coach/team#invite" className="btn-primary btn-sm pressable order-first w-full lg:order-none lg:w-auto">Invite players</Link>}
-                </>}>
-        {!!players.length && <><b className="font-semibold text-on-surface">{trained} of {training.length}</b> trained this week.</>}
-      </PageHead>
+      {/* The headline was the page's title; the title is "Players" on every
+          view now, and where things stand is the line under it, in bold. */}
+      <PlayersHead on="/coach" group={inGroup?.id} listed={!!players.length} anyone={!!all.length}
+                   behind={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))}>
+        <b className="font-semibold text-on-surface">{headline}.</b>
+        {!!players.length && (training.length
+          ? <> {trained} of {training.length} trained this week.</>
+          : <> {players.length === 1 ? 'Your one player is' : `All ${players.length} players are`} inactive.
+              {terms?.mode === 'players_pay' && <> <Link href="/coach/billing" className="font-semibold text-on-surface underline underline-offset-4">Billing</Link> shows who hasn&rsquo;t paid.</>}</>)}
+      </PlayersHead>
 
       {steps && (
         <section className="card mt-5 flex items-center gap-4 p-5 lg:max-w-xl">
@@ -172,9 +170,9 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
 
       {!!groups.length && (
         <nav className="scroll-x -mx-5 mt-6 flex gap-2 px-5 lg:mx-0 lg:flex-wrap lg:px-0" aria-label="Filter by group">
-          <Link href="/coach" className={`chip shrink-0 ${!inGroup ? 'chip-on' : ''}`}>Everyone</Link>
+          <Link href="/coach" aria-current={!inGroup ? 'page' : undefined} className={`chip shrink-0 ${!inGroup ? 'chip-on' : ''}`}><CheckIcon />Everyone</Link>
           {groups.map((g) => (
-            <Link key={g.id} href={`/coach?group=${g.id}`} className={`chip shrink-0 ${inGroup?.id === g.id ? 'chip-on' : ''}`}>{g.name}</Link>
+            <Link key={g.id} href={`/coach?group=${g.id}`} aria-current={inGroup?.id === g.id ? 'page' : undefined} className={`chip shrink-0 ${inGroup?.id === g.id ? 'chip-on' : ''}`}><CheckIcon />{g.name}</Link>
           ))}
         </nav>
       )}

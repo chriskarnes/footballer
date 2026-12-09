@@ -10,7 +10,8 @@ import { ToastProvider } from './Toast';
  * a bottom bar on a phone (where a trainer checks in and nudges).
  *
  * Lists get the full width on desktop; forms and editors keep a readable
- * column, since a 1200px-wide text field is harder to use, not easier.
+ * column, since a 1200px-wide text field is harder to use, not easier. Both
+ * start at the sidebar, so a page's title is in the same place on all of them.
  */
 const PLACES = [
   // Players holds the list and the calendar (Week); Library, programs and
@@ -28,7 +29,9 @@ const PLACES = [
 ] as const;
 
 // Pages that use the width: tables and two-column views.
-const WIDE = [/^\/coach$/, /^\/coach\/week$/, /^\/coach\/groups$/, /^\/coach\/content$/, /^\/coach\/drills$/, /^\/coach\/sessions$/, /^\/coach\/players\/[^/]+$/];
+const WIDE = [/^\/coach$/, /^\/coach\/week$/, /^\/coach\/groups$/, /^\/coach\/content$/, /^\/coach\/sessions$/, /^\/coach\/drills$/, /^\/coach\/players\/[^/]+$/,
+  // One group: its week beside its details, as a player's page is. Not /new, which is a form.
+  /^\/coach\/groups\/(?!new$)[^/]+$/];
 
 function isOn(path: string, match: readonly string[]) {
   return match.some((m) => m === '/coach' ? path === '/coach' : path === m || path.startsWith(`${m}/`));
@@ -69,7 +72,7 @@ export function CoachFrame({ brand, children }: { brand: React.ReactNode; childr
           <Link href="/" className="text-body font-semibold text-on-surface-variant underline underline-offset-4">Player view</Link>
         </header>
         <main id="main" tabIndex={-1} className={`outline-none safe-x mx-auto w-full max-w-lg px-5 pb-[calc(7.5rem+env(safe-area-inset-bottom))] pt-2
-                          lg:px-10 lg:pb-16 lg:pt-10 ${wide ? 'lg:max-w-6xl' : 'lg:max-w-2xl'}`}>
+                          lg:mx-0 lg:px-10 lg:pb-16 lg:pt-10 ${wide ? 'lg:max-w-6xl' : 'lg:max-w-2xl'}`}>
           {children}
         </main>
       </div>

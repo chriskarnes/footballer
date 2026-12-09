@@ -1,12 +1,7 @@
 'use client';
-import { offline } from '@/lib/plain-error';
-import { useState, useTransition } from 'react';
-import { useToast } from '@/components/coach/Toast';
-import { useRouter } from 'next/navigation';
-import { saveDefaults } from '@/app/coach/plan-actions';
 import { Chip } from '@/components/Chip';
 import { MINUTE_CHOICES } from '@/lib/week-builder';
-import type { Defaults } from '@/lib/academy-data';
+import { useSettings } from './SettingsForm';
 
 // How much of the month's AI has to be used before the meter shows.
 const AI_NEAR = 0.8;
@@ -15,23 +10,14 @@ const AI_NEAR = 0.8;
  * The academy's defaults for custom weeks: how much every player trains
  * unless set on their own page, and whether drills level up. How much AI
  * the academy has used this month shows only when it's nearly gone: before
- * that it's a number a trainer has nothing to do about.
+ * that it's a number a trainer has nothing to do about. Saved by the
+ * Settings page's one Save (<SettingsForm>).
  */
-export function BuildDefaults({ defaults, ai }: { defaults: Defaults; ai: { used: number; limit: number; on: boolean } | null }) {
-  const router = useRouter();
-  const toast = useToast();
-  const [pending, start] = useTransition();
-  const [err, setErr] = useState('');
-  const [sessions, setSessions] = useState(defaults.sessions);
-  const [minutes, setMinutes] = useState(defaults.minutes);
-  const [progress, setProgress] = useState(defaults.progress);
-  const dirty = sessions !== defaults.sessions || minutes !== defaults.minutes || progress !== defaults.progress;
-
-  const save = () => start(async () => {
-    setErr('');
-    const r = await saveDefaults(sessions, minutes, progress).catch(offline);
-    if (!r.ok) setErr(r.error); else { toast('Saved.'); router.refresh(); }
-  });
+export function BuildDefaults({ ai }: { ai: { used: number; limit: number; on: boolean } | null }) {
+  const { values: { sessions, minutes, progress }, set } = useSettings();
+  const setSessions = (n: number) => set({ sessions: n });
+  const setMinutes = (n: number) => set({ minutes: n });
+  const setProgress = (on: boolean) => set({ progress: on });
 
   return (
     <div className="card p-5">
@@ -65,11 +51,6 @@ export function BuildDefaults({ defaults, ai }: { defaults: Defaults; ai: { used
                onChange={(e) => setProgress(e.target.checked)} />
       </label>
 
-      {dirty && (
-        <button type="button" disabled={pending} onClick={save} className="btn-primary pressable mt-5 w-full">
-          {pending ? 'Saving…' : 'Save'}
-        </button>
-      )}
       {ai?.on && ai.limit > 0 && ai.used >= ai.limit * AI_NEAR && (
         <div className="mt-5 border-t border-outline-variant pt-4">
           <div className="flex items-baseline justify-between gap-3 text-body">
@@ -84,7 +65,6 @@ export function BuildDefaults({ defaults, ai }: { defaults: Defaults; ai: { used
           </p>
         </div>
       )}
-      {err && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
     </div>
   );
 }

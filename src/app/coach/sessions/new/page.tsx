@@ -4,7 +4,7 @@ import { SessionEditor } from '@/components/coach/SessionEditor';
 import { loadContent } from '@/lib/academy-data';
 import { PageHead } from '@/components/coach/PageHead';
 
-export const metadata = { title: 'New session', robots: { index: false } };
+export const metadata = { title: 'Add a session', robots: { index: false } };
 
 /** A new session in the library; it goes into a program from that program's week. */
 export default async function NewSessionPage({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
@@ -17,7 +17,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
   const setup = (await searchParams).back === '/coach/setup';
   return (
     <div className="animate-pop">
-      <PageHead back={setup ? { href: '/coach/setup', label: 'Setup' } : { href: '/coach/sessions', label: 'Sessions' }} title="New session" />
+      <PageHead back={setup ? { href: '/coach/setup', label: 'Setup' } : { href: '/coach/sessions', label: 'Sessions' }} title="Add a session" />
       <div className="mt-6" />
       <SessionEditor drills={c.drills} target={{ kind: 'library', usedIn: [], back: setup ? '/coach/setup' : undefined }} />
     </div>

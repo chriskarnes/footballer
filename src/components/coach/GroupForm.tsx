@@ -6,7 +6,6 @@ import { saveGroup } from '@/app/coach/content-actions';
 import { WEEKDAYS } from '@/lib/types';
 import { programWeek, type GroupRow } from '@/lib/academy-week';
 import { Field, FormError } from './Field';
-import { Disclose } from './Disclose';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -14,9 +13,9 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
  * A group: what it's called, when it meets (optional), and the program its
  * players do at home. The start date is week 1.
  *
- * A new group asks for a name and a program. When it meets and when it
- * starts (today, unless changed) are under More: shut for a new group, open
- * when editing one. Shut, they're still in the form and still sent.
+ * Four things, all in view: a fold called More hid when it meets and when
+ * it starts behind a button that read as a dropdown. The start date is
+ * today unless changed.
  */
 export function GroupForm({ group, programs, today }: {
   group?: GroupRow; programs: { id: string; name: string; weeks: number }[]; today: string;
@@ -56,22 +55,18 @@ export function GroupForm({ group, programs, today }: {
           {programs.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.weeks} {p.weeks === 1 ? 'week' : 'weeks'})</option>)}
         </select>
       </Field>
-      <Disclose label="More" startOpen={!!group}>
-        <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Meets on">
-              <select name="meets_weekday" defaultValue={group?.meets_weekday ?? ''}>
-                <option value="">No set day</option>
-                {WEEKDAYS.map((_, i) => <option key={i} value={i}>{DAY_NAMES[i]}</option>)}
-              </select>
-            </Field>
-            <Field label="At"><input name="meets_time" type="time" defaultValue={group?.meets_time ?? ''} /></Field>
-          </div>
-          <Field label="Starts" hint={group?.program_id ? "Week 1 is the week this date is in. A new program starts this week unless you change this too." : "Week 1 is the week this date is in."}>
-            <input name="starts_on" type="date" defaultValue={group?.starts_on ?? today} />
-          </Field>
-        </div>
-      </Disclose>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Meets on">
+          <select name="meets_weekday" defaultValue={group?.meets_weekday ?? ''}>
+            <option value="">No set day</option>
+            {WEEKDAYS.map((_, i) => <option key={i} value={i}>{DAY_NAMES[i]}</option>)}
+          </select>
+        </Field>
+        <Field label="At"><input name="meets_time" type="time" defaultValue={group?.meets_time ?? ''} /></Field>
+      </div>
+      <Field label="Starts" hint={group?.program_id ? "Week 1 is the week this date is in. A new program starts this week unless you change this too." : "Week 1 is the week this date is in."}>
+        <input name="starts_on" type="date" defaultValue={group?.starts_on ?? today} />
+      </Field>
       <FormError error={state && !state.ok ? state.error : null} />
       <button type="submit" disabled={pending} className="btn-primary pressable w-full">
         {pending ? 'Saving…' : 'Save'}

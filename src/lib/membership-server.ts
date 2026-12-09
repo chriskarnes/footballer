@@ -92,7 +92,15 @@ export const myMembership = cache(async (): Promise<Membership | null> => {
 
 export type RosterMark = {
   access: Access;
+  /** Their trainer's switch (0040): what the player menu turns on and off. */
   active: boolean;
+  /**
+   * Whether they can open their sessions: switched on, and not past their
+   * free days with nothing paying. The trainer's lists treat both kinds of
+   * "can't" as one, Inactive: out of nudges and "behind". Why is on the
+   * player's own page and on Billing.
+   */
+  canTrain: boolean;
   /** When their trainer noted they'd paid them (trainer-pays academies). */
   paidMarkedAt: string | null;
   /** Short words for the list, or '' for nothing worth saying. */
@@ -124,12 +132,13 @@ export async function rosterMarks(db: SupabaseClient, academyId: string): Promis
       const active = m.active !== false;
       const access = playerAccess(terms, m.joined_at, rows.get(m.user_id) ?? null, now, active, began.get(m.user_id));
       const paidMarkedAt = m.paid_marked_at ?? null;
-      const label = !active ? 'Inactive'
+      const canTrain = active && access.state !== 'locked';
+      const label = !canTrain ? 'Inactive'
         : terms.mode === 'players_pay' ? accessLabel(access)
         : terms.mode === 'trainer_pays' && usesMarks ? (paidMarkedAt ? 'Paid' : 'Not paid')
         : '';
-      marks.set(m.user_id, { access, active, paidMarkedAt, label,
-        attention: active && (access.state === 'locked' || access.state === 'past_due' || label === 'Not paid') });
+      marks.set(m.user_id, { access, active, canTrain, paidMarkedAt, label,
+        attention: canTrain && (access.state === 'past_due' || label === 'Not paid') });
     }
     return { terms, marks };
   } catch {

@@ -4,12 +4,13 @@ import Link from 'next/link';
 import { shortDate } from '@/lib/dates';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { addAddon, assignProgram, removeAddon, setMembership, unassignProgram } from '@/app/coach/content-actions';
+import { addAddon, assignProgram, setMembership, unassignProgram } from '@/app/coach/content-actions';
 import { suggestAddon } from '@/app/coach/suggest';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from './Toast';
-import type { DrillRow, WeekItem } from '@/lib/academy-week';
+import type { DrillRow, TeamDays } from '@/lib/academy-week';
+import { SoccerDays } from '@/components/SoccerDays';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -31,29 +32,6 @@ function useRun() {
 }
 
 const Err = ({ err }: { err: string }) => err ? <p role="alert" className="mt-2 text-body font-semibold text-on-surface">{err}</p> : null;
-
-/** This week exactly as the player sees it, extras included. */
-export function WeekList({ first, week }: { first: string; week: WeekItem[] }) {
-  return week.length ? (
-    <ul className="card divide-y divide-outline-variant">
-      {week.map((it) => (
-        <li key={it.key} className="flex items-center justify-between gap-3 px-4 py-3">
-          <span className="min-w-0">
-            <span className={`block truncate text-body-lg font-semibold ${it.done ? 'text-on-surface-variant line-through' : 'text-on-surface'}`}>{it.title}</span>
-            <span className="block truncate text-body-sm text-on-surface-variant">
-              {DAYS[it.weekday]}{it.practice && ' (practice day)'} · {it.kind === 'addon' ? 'Extra' : it.extra ? 'Added by them' : it.kind === 'custom' ? 'Custom week' : [it.groups.join(' & ') || 'Own program', it.from].join(' · ')}
-            </span>
-          </span>
-          <span className="shrink-0 text-body-sm font-semibold text-on-surface-variant">{it.done ? 'Done' : `${it.minutes} min`}</span>
-        </li>
-      ))}
-    </ul>
-  ) : (
-    <p className="card-flat px-4 py-3 text-body leading-relaxed text-on-surface-variant">
-      Nothing set this week. Put {first} in a group with a program, or give them their own below.
-    </p>
-  );
-}
 
 /** Where a program comes from: their groups (tap to change), and programs of their own. */
 export function ProgramSetup({ userId, first, groups, finished = 0, programs, own }: {
@@ -91,7 +69,7 @@ export function ProgramSetup({ userId, first, groups, finished = 0, programs, ow
       <section>
         <div className="mb-2 text-body font-bold text-on-surface">Own program</div>
         {!!own.length && (
-          <ul className="card mb-3 divide-y divide-outline-variant">
+          <ul className="mb-3 divide-y divide-outline-variant rounded-large border border-outline-variant">
             {own.map((o) => (
               <li key={o.program_id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">
@@ -125,16 +103,12 @@ export function ProgramSetup({ userId, first, groups, finished = 0, programs, ow
   );
 }
 
-/** Extras: a drill or two on top of this week, however the week is set. Suggest can pick one. */
-export function Extras({ userId, first, addons, drills, added = [], folded = false }: {
-  userId: string; first: string;
-  /** Under a button that already names it on a phone: its own heading is for xl up. */
-  folded?: boolean;
-  addons: { id: string; name: string; note: string | null }[];
-  /** Sessions the player added themselves this week. */
-  added?: { id: string; name: string; done: boolean; weekday: number }[];
-  drills: DrillRow[];
-}) {
+/**
+ * The foot of a player's week: a drill on top of it, however the week is
+ * set, with a note if you like. Suggest can pick one. What's been added sits
+ * on its day in the week above, with its own remove.
+ */
+export function AddExtra({ userId, first, drills }: { userId: string; first: string; drills: DrillRow[] }) {
   const { busy, start, err, setErr, run } = useRun();
   // Its own flag: "Thinking…" while Add to week is saving read as a second job.
   const [suggesting, setSuggesting] = useState(false);
@@ -144,75 +118,71 @@ export function Extras({ userId, first, addons, drills, added = [], folded = fal
   const [why, setWhy] = useState('');
   const reset = () => { setAdding(false); setDrill(''); setNote(''); setWhy(''); };
 
+  if (!drills.length) return (
+    <p className="text-body text-on-surface-variant">
+      Add drills under <Link href="/coach/drills" className="font-semibold text-on-surface underline underline-offset-4">Library</Link> to give {first} extras.
+    </p>
+  );
+  if (!adding) return (
+    <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-body font-bold text-on-surface">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
+      Add a drill to this week
+    </button>
+  );
   return (
-    <section>
-      <div className="mb-3 flex items-baseline justify-between">
-        <p className={`eyebrow ${folded ? 'hidden xl:block' : ''}`}>Extras this week</p>
-        {!adding && !!drills.length && (
-          <button type="button" className="text-body font-semibold text-on-surface underline underline-offset-4" onClick={() => setAdding(true)}>+ Add a drill</button>
-        )}
+    <div className="space-y-4 py-1">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-body font-bold text-on-surface">A drill on top of {first}&rsquo;s week</p>
+        <button type="button" disabled={busy} className="text-body-sm font-semibold text-on-surface underline underline-offset-4"
+                onClick={() => start(async () => {
+                  setErr(''); setSuggesting(true);
+                  const r = await suggestAddon(userId).catch(offline).finally(() => setSuggesting(false));
+                  if (!r.ok) { setErr(r.error); return; }
+                  setDrill(r.drillId); setNote(r.note); setWhy(`${r.by === 'ai' ? 'Suggested' : 'Picked'}: ${r.why}`);
+                })}>
+          {suggesting ? 'Thinking…' : 'Suggest one'}
+        </button>
       </div>
-      {!!addons.length && (
-        <ul className="card mb-3 divide-y divide-outline-variant">
-          {addons.map((a) => (
-            <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="min-w-0">
-                <span className="block truncate text-body-lg font-semibold text-on-surface">{a.name}</span>
-                {a.note && <span className="block text-body-sm leading-snug text-on-surface-variant">{a.note}</span>}
-              </span>
-              <button type="button" disabled={busy} className="icon-btn" aria-label={`Remove ${a.name}`} onClick={() => run(() => removeAddon(a.id), undefined, 'Removed.')}>×</button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!!added.length && (
-        <ul className="card mb-3 divide-y divide-outline-variant">
-          {added.map((a) => (
-            <li key={a.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="min-w-0">
-                <span className="block truncate text-body-lg font-semibold text-on-surface">{a.name}</span>
-                <span className="block text-body-sm text-on-surface-variant">Added by {first} · {DAYS[a.weekday]}</span>
-              </span>
-              <span className="shrink-0 text-body-sm font-semibold text-on-surface-variant">{a.done ? 'Done' : 'Not yet'}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {!addons.length && !added.length && !adding && !!drills.length && (
-        <p className="text-body text-on-surface-variant">A drill on top of {first}&rsquo;s week, with a note if you like.</p>
-      )}
-      {!drills.length && <p className="text-body text-on-surface-variant">Add drills under Library to give {first} extras.</p>}
-      {adding && (
-        <div className="card space-y-4 p-4">
-          <button type="button" disabled={busy} className="btn-ghost btn-sm pressable w-full"
-                  onClick={() => start(async () => {
-                    setErr(''); setSuggesting(true);
-                    const r = await suggestAddon(userId).catch(offline).finally(() => setSuggesting(false));
-                    if (!r.ok) { setErr(r.error); return; }
-                    setDrill(r.drillId); setNote(r.note); setWhy(`${r.by === 'ai' ? 'Suggested' : 'Picked'}: ${r.why}`);
-                  })}>
-            {suggesting ? 'Thinking…' : `Suggest one for ${first}`}
-          </button>
-          {why && <p className="text-body-sm font-semibold text-on-surface-variant">{why}</p>}
-          <label className="text-field">
-            <span>Drill</span>
-            <select value={drill} onChange={(e) => setDrill(e.target.value)}>
-              <option value="">Choose a drill</option>
-              {drills.map((d) => <option key={d.id} value={d.id}>{d.name}{d.amount ? ` · ${d.amount}` : ''}</option>)}
-            </select>
-          </label>
-          <label className="text-field">
-            <span>Note to {first} (optional)</span>
-            <textarea rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Left foot only this time." />
-          </label>
-          <div className="grid grid-cols-2 gap-2.5">
-            <button type="button" className="btn-ghost btn-sm pressable" onClick={reset}>Cancel</button>
-            <button type="button" disabled={busy || !drill} className="btn-primary btn-sm pressable"
-                    onClick={() => run(() => addAddon(userId, drill, note), reset)}>Add to week</button>
-          </div>
+      {why && <p className="text-body-sm font-semibold text-on-surface-variant">{why}</p>}
+      <label className="text-field">
+        <span>Drill</span>
+        <select value={drill} onChange={(e) => setDrill(e.target.value)}>
+          <option value="">Choose a drill</option>
+          {drills.map((d) => <option key={d.id} value={d.id}>{d.name}{d.amount ? ` · ${d.amount}` : ''}</option>)}
+        </select>
+      </label>
+      <label className="text-field">
+        <span>Note to {first} (optional)</span>
+        <textarea rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Left foot only this time." />
+      </label>
+      <div className="grid grid-cols-2 gap-2.5">
+        <button type="button" className="btn-ghost btn-sm pressable" onClick={reset}>Cancel</button>
+        <button type="button" disabled={busy || !drill} className="btn-primary btn-sm pressable"
+                onClick={() => run(() => addAddon(userId, drill, note), reset, 'Added to their week.')}>Add to week</button>
+      </div>
+      <Err err={err} />
+    </div>
+  );
+}
+
+/** Their soccer in a line, with the day picker one tap away. */
+export function SoccerRow({ userId, first, days, line }: { userId: string; first: string; days: TeamDays | null; line: string | null }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-body font-bold text-on-surface">Soccer</div>
+          <div className="text-body-sm leading-snug text-on-surface-variant">{days ? line ?? 'All days free' : `${first} hasn’t said yet`}</div>
+        </div>
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="btn-ghost btn-sm pressable shrink-0">{open ? 'Close' : 'Edit'}</button>
+      </div>
+      {open && (
+        <div className="mt-3">
+          <p className="mb-2 text-body-sm text-on-surface-variant">Sessions go on the free days.</p>
+          <SoccerDays days={days} userId={userId} />
         </div>
       )}
-      <Err err={err} />
-    </section>
+    </div>
   );
 }

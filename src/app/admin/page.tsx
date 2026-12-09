@@ -22,14 +22,28 @@ export default async function AdminOverview() {
   );
 }
 
+function Heads({ href, children }: { href?: string; children: React.ReactNode }) {
+  const dot = <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-status-warn" />;
+  return (
+    <li className="flex items-center gap-2.5">
+      {dot}
+      {href
+        ? <Link href={href} className="font-semibold text-on-surface underline underline-offset-4">{children}</Link>
+        : <span className="font-semibold text-on-surface">{children}</span>}
+    </li>
+  );
+}
+
 function Body({ o }: { o: Overview }) {
   return (
     <>
       {(o.requests_open > 0 || o.join_waiting > 0 || o.no_academy > 0) && (
-        <ul className="mt-5 flex flex-wrap gap-2 text-body-sm">
-          {o.requests_open > 0 && <li><Link href="/admin/requests" className="chip">{n(o.requests_open)} academy {o.requests_open === 1 ? 'request' : 'requests'} open</Link></li>}
-          {o.join_waiting > 0 && <li><span className="chip">{n(o.join_waiting)} waiting to be let into an academy</span></li>}
-          {o.no_academy > 0 && <li><Link href="/admin/users?in=none" className="chip">{n(o.no_academy)} {o.no_academy === 1 ? 'account' : 'accounts'} in no academy</Link></li>}
+        // Things to look at, not choices: a line each with a dot, not chips,
+        // which are what you pick from on a filter row.
+        <ul className="mt-5 space-y-1.5 text-body">
+          {o.requests_open > 0 && <Heads href="/admin/requests">{n(o.requests_open)} academy {o.requests_open === 1 ? 'request' : 'requests'} open</Heads>}
+          {o.join_waiting > 0 && <Heads>{n(o.join_waiting)} waiting to be let into an academy</Heads>}
+          {o.no_academy > 0 && <Heads href="/admin/users?in=none">{n(o.no_academy)} {o.no_academy === 1 ? 'account' : 'accounts'} in no academy</Heads>}
         </ul>
       )}
 

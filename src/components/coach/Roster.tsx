@@ -14,6 +14,8 @@ export type RosterRow = {
   week: Progress['week'];
   /** Where payment stands, or that they're switched off: null with nothing to say.
    *  Shown only when it's the trainer's to act on (`attention`) or they're off. */
+  /** `active` is whether they can train: switched on, and not past their
+   *  free days with nothing paying. Either "can't" reads Inactive. */
   pay: { label: string; active: boolean; attention: boolean } | null;
 };
 
@@ -138,9 +140,11 @@ function Th({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * A player's payment, only when it wants a look (not paid, a failed payment,
- * not paying), or that they're switched off (the one in rose). Paid and
- * paying say nothing: a tag on every row is a tag nobody reads.
+ * A player's payment, only when it wants a look (not paid, a failed
+ * payment), or that they're Inactive (the one in rose). Paid and
+ * paying say nothing: a tag on every row is a tag nobody reads. Not paying
+ * (free days over, no card) reads Inactive here: either way they can't
+ * train, and why is on the player's page and on Billing.
  */
 function PayTag({ pay }: { pay: RosterRow['pay'] }) {
   if (!pay?.label || (pay.active && !pay.attention)) return null;

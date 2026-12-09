@@ -343,9 +343,11 @@
    but every other control on the screen was already a pill (chips, the
    segmented switch, the coach box, the back link, the nav), so the rectangle
    made the buttons the one odd shape out rather than the one emphatic one.
-   What separates a button from a chip now is size and fill, not corner —
-   see SHAPE RULE at the controls section. corner-large is the selectable
-   tile; corner-small is the text field and the tag.
+   Size and fill alone didn't separate a button from a chip (an outlined
+   36px pill beside an outlined 40px one reads as two buttons), so the chip
+   is corner-small now, with a grey fill: see SHAPE RULE at the controls
+   section. corner-large is the selectable tile; corner-small is the chip,
+   the text field and the tag.
    ========================================================================== */
 :root {
   --md-sys-shape-corner-none:            0;
@@ -706,11 +708,11 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
 /* ==========================================================================
    CONTROLS
 
-   SHAPE RULE. Everything you press with a text label is a pill; everything
-   you press that is a box of content is a tile. Within the pills, size says
-   what kind of press it is:
+   SHAPE RULE. Something you DO is a pill; something you CHOOSE is a box.
+   Buttons are pills, and size says what kind of press it is; chips and
+   tiles are rounded boxes, and fill says whether they're chosen:
 
-     .chip          36px pill, 1px outline     ->  CHOOSE one of these
+     .chip          36px box, light outline    ->  CHOOSE one of these
      .btn-ghost     44px pill, 1px outline     ->  the lesser action
      .btn-primary   52px pill, filled          ->  DO the thing
      .btn-sm        40px, either button        ->  the same, inside a row
@@ -722,10 +724,17 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
 
    Before this, chips and ghost buttons were the same 44px outlined pill and
    only the text colour told them apart, so "Surprise me" looked like a
-   filter nobody had selected. The chip is now a size down, which is also
-   what M3 does (32dp chip against a 40dp button); 36 rather than 32 keeps
-   the label at 13px without crowding it, and the hit area is restored to
-   44 by a pseudo-element, which is M3's own mechanism for the same gap.
+   filter nobody had selected. Making the chip a size down (36px) wasn't
+   enough: on the trainer's Players page the group filters sat under Nudge
+   all and Send a note, and an outlined 36px pill beside an outlined 40px
+   pill is the same thing. So the chip left the pill: M3's outlined filter
+   chip, an 8dp-cornered white box with a hairline in outline-variant, where
+   a button has a full pill and the darker outline. The hit area is still 44,
+   by a pseudo-element, which is M3's own mechanism.
+
+   A grey fill was tried in between and read as disabled: grey-on-grey with
+   muted ink is what a switched-off control looks like. The label is full
+   on-surface ink so nothing about an unchosen chip says "unavailable".
 
    SELECTION CHANGED. Forge carried selection on border and ink alone, on the
    stated grounds that a filled chip becomes an illegible black slab. M3 fills
@@ -744,18 +753,22 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
    reads as the edge of the block rather than a ring around it. It stays 1px so
    nothing rewraps under your thumb on select.
 
+   NOW: a chosen chip is a pale wash of the brand with the brand's ring and a
+   tick, never a solid fill, because a solid dark fill is what a primary
+   button is. An unchosen one is a white box with a light hairline.
+
    ========================================================================== */
 .chip {
   position: relative;
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px;
   cursor: pointer; user-select: none;
-  border-radius: var(--md-sys-shape-corner-full);
-  border: 1px solid var(--md-sys-color-outline);
-  background: transparent;
-  padding: 0 14px;
+  border-radius: var(--md-sys-shape-corner-small);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-lowest);
+  padding: 0 12px;
   font-family: var(--md-sys-typescale-label-large-font);
   font-size: 13px; font-weight: 600;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--md-sys-color-on-surface);
 }
 /* The 44px touch target, 4px beyond the drawn 36px on every side. The chip
    rows are laid out with an 8px gap, so neighbouring targets meet but never
@@ -778,7 +791,7 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
 .chip-on, .chip-on:hover {
   border-color: transparent;
   box-shadow: inset 0 0 0 2px var(--md-sys-color-secondary-container);
-  background: transparent;
+  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 10%, var(--md-sys-color-surface-container-lowest));
   color: var(--md-sys-color-on-surface);
 }
 .chip-on .chip-check { display: block; color: var(--md-sys-color-secondary-container); }
@@ -800,7 +813,8 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
      filled primary        press this            .btn-primary, the nav's
                                                  current tab, .segment-on
      heavy ring, 2px       you chose this        .chip-on, .tile-on
-     light outline, 1px    a lesser action       .btn-ghost, an unchosen chip
+     light outline, 1px    a lesser action       .btn-ghost
+     hairline box          one of the choices    an unchosen chip
 
    The navigation bar is the reason it settles this way round. Its current tab
    has been a filled black pill since long before any of this, nobody has ever

@@ -105,7 +105,7 @@ export function ListedSwitch({ initial }: { initial: boolean }) {
   );
 }
 
-function Listing({ on, onChange, disabled }: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+export function Listing({ on, onChange, disabled }: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
       <input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)}

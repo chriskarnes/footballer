@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get faster: options</title>
+<style>
+  :root {
+    --ink: #1B1B1B; --muted: #5A5A5A; --line: #E3E3E0; --outline: #C7C7C2; --tint: #EEEEEB; --bg: #F5F5F2;
+    --band: #161616; --on-band: #FFFFFF; --on-band-2: #B9B9B9; --band-tile: rgba(255,255,255,.09);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #E7E7E2; color: var(--ink);
+         font-family: -apple-system, BlinkMacSystemFont, "Noto Sans", "Segoe UI", Roboto, sans-serif; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+  .page { max-width: 1720px; margin: 0 auto; padding: 32px 24px 72px; }
+  .page > h1 { font-size: 30px; margin: 0; letter-spacing: -.01em; }
+  .intro { max-width: 860px; font-size: 16px; line-height: 1.55; color: #333; margin: 10px 0 0; }
+  .intro b { color: var(--ink); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(395px, 1fr)); gap: 36px 28px; margin-top: 32px; }
+  .opt h2 { font-size: 21px; margin: 0; display: flex; align-items: center; gap: 10px; }
+  .opt h2 .k { display: inline-flex; width: 30px; height: 30px; border-radius: 9px; background: var(--ink); color: #fff;
+               align-items: center; justify-content: center; font-size: 15px; }
+  .opt h2 .pick { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+                  background: #1a7f37; color: #fff; border-radius: 999px; padding: 4px 10px; }
+  .opt .pitch { font-size: 15.5px; line-height: 1.45; color: #3c3c3c; margin: 8px 0 0; min-height: 68px; }
+  .opt.ref h2 .k { background: #8a8a85; }
+  .notes { font-size: 15px; line-height: 1.5; margin: 0; padding-left: 20px; color: #333; }
+  .notes li { margin: 4px 0; }
+  .notes .plus::marker { content: "+  "; color: #1a7f37; font-weight: 800; }
+  .notes .minus::marker { content: "–  "; color: #b3261e; font-weight: 800; }
+  .notes .bug::marker { content: "✕  "; color: #b3261e; font-weight: 800; }
+
+  /* The phone */
+  .phone { width: 375px; height: 740px; border-radius: 40px; background: var(--bg); position: relative; overflow: hidden;
+           box-shadow: 0 0 0 10px #161616, 0 24px 48px rgba(0,0,0,.22); margin: 22px auto 26px; }
+  .screen { height: 100%; overflow-y: auto; padding-bottom: 110px; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* Train's band */
+  .band { background: var(--band); color: var(--on-band); padding: 22px 16px 22px; }
+  .brand { font-size: 17px; font-weight: 800; }
+  .tag { display: inline-block; margin-top: 18px; background: #fff; color: var(--ink); border-radius: 8px; padding: 5px 9px;
+         font-size: 12.5px; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+  .btitle { margin: 12px 0 0; font-size: 34px; line-height: 1; font-weight: 900; letter-spacing: -.01em; text-transform: uppercase;
+            display: flex; align-items: center; gap: 12px; }
+  .btitle .tk { width: 32px; height: 32px; border-radius: 99px; background: #fff; color: var(--band); display: inline-flex;
+                align-items: center; justify-content: center; }
+  .btitle .tk svg { width: 16px; height: 16px; }
+  .binfo { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: var(--on-band-2); line-height: 1.4; }
+  .bbig { display: flex; align-items: center; justify-content: center; margin-top: 16px; width: 100%; min-height: 60px;
+          border-radius: 999px; background: #fff; color: var(--band); font-size: 18px; font-weight: 800; }
+  .bghost { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; width: 100%; min-height: 56px;
+            border-radius: 999px; border: 2px solid rgba(255,255,255,.55); color: #fff; font-size: 17px; font-weight: 800; }
+  .bghost svg, .bbig svg { width: 20px; height: 20px; }
+
+  /* The week, as it is now */
+  .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 20px 16px 12px; }
+  .sec h3 { margin: 0; font-size: 20px; font-weight: 850; letter-spacing: -.01em; }
+  .sec span { font-size: 15px; font-weight: 750; color: var(--muted); }
+  ul.week { list-style: none; margin: 0 16px; padding: 0; display: grid; gap: 12px; }
+  .card { background: #fff; border-radius: 22px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 3px 10px rgba(0,0,0,.04); }
+  .row { display: flex; align-items: center; gap: 6px; padding: 12px; }
+  .mark { width: 52px; height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .mark i { width: 44px; height: 44px; border-radius: 99px; background: var(--ink); color: #fff; display: flex;
+            align-items: center; justify-content: center; }
+  .mark svg { width: 20px; height: 20px; }
+  .rbody { flex: 1; min-width: 0; padding: 8px 4px 8px 6px; }
+  .rname { font-size: 17px; font-weight: 750; line-height: 1.3; }
+  .rdose { font-size: 16px; font-weight: 600; color: var(--muted); margin-top: 3px; }
+  .rday { font-size: 13px; font-weight: 750; color: var(--muted); padding-right: 8px; }
+
+  /* Tab bar */
+  .tabbar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px;
+            border-radius: 999px; background: rgba(255,255,255,.88); border: 1px solid var(--line); backdrop-filter: blur(16px);
+            box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+  .tab { min-width: 54px; min-height: 52px; padding: 4px 10px 0; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; font-size: 11.5px; font-weight: 750; color: #474747; }
+  .tab svg { width: 20px; height: 20px; }
+  .tab span { margin-top: 2px; }
+  .tab i { margin-top: 3px; width: 16px; height: 3px; border-radius: 9px; background: transparent; }
+  .tab.on { color: var(--ink); }
+  .tab.on i { background: var(--ink); }
+
+  /* Shared: the speed icon tile */
+  .sw { width: 48px; height: 48px; flex-shrink: 0; border-radius: 14px; background: var(--tint); display: flex;
+        align-items: center; justify-content: center; }
+  .sw svg { width: 26px; height: 26px; }
+  .kicker { font-size: 12.5px; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+
+  /* A: a card of its own, under the band */
+  .invite { margin: 16px 16px 0; padding: 18px; }
+  .invite .head { display: flex; gap: 14px; align-items: flex-start; }
+  .invite h4 { margin: 2px 0 0; font-size: 19px; font-weight: 850; letter-spacing: -.01em; }
+  .invite p { margin: 8px 0 0; font-size: 16px; line-height: 1.45; color: #3a3a3a; }
+  .outl { display: flex; align-items: center; justify-content: center; margin-top: 14px; width: 100%; min-height: 52px;
+          border-radius: 999px; border: 2px solid var(--ink); font-size: 16.5px; font-weight: 800; }
+
+  /* B: a smaller door inside the band */
+  .door { margin-top: 18px; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 12px; border-radius: 18px;
+          background: var(--band-tile); }
+  .door .sw { background: rgba(255,255,255,.12); color: #fff; width: 44px; height: 44px; border-radius: 12px; }
+  .door .sw svg { width: 24px; height: 24px; }
+  .door b { display: block; font-size: 16.5px; font-weight: 800; }
+  .door small { display: block; margin-top: 2px; font-size: 14.5px; font-weight: 600; color: var(--on-band-2); line-height: 1.35; }
+  .door .chev { width: 20px; height: 20px; flex-shrink: 0; color: var(--on-band-2); margin-left: auto; }
+
+  /* C: a proper introduction */
+  .promo { margin: 22px 16px 0; overflow: hidden; }
+  .promo .top { background: var(--band); color: #fff; padding: 18px 18px 16px; }
+  .promo .top .kicker { color: var(--on-band-2); }
+  .promo h4 { margin: 6px 0 0; font-size: 24px; font-weight: 900; letter-spacing: -.01em; text-transform: uppercase; }
+  .year { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 14px; }
+  .year div { height: 8px; border-radius: 9px; background: rgba(255,255,255,.22); }
+  .year div.here { background: #fff; }
+  .yearl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 6px; font-size: 11.5px; font-weight: 750;
+           color: var(--on-band-2); }
+  .yearl span:first-child { color: #fff; }
+  .promo .bot { padding: 16px 18px 18px; }
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .facts li { display: flex; gap: 10px; font-size: 16px; line-height: 1.4; }
+  .facts li svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+  .solid { display: flex; align-items: center; justify-content: center; margin-top: 16px; width: 100%; min-height: 56px;
+           border-radius: 999px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 800; }
+
+  /* D: ask first */
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.42); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 5; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 28px 28px 0 0; padding: 10px 20px 26px;
+           transform: translateY(105%); transition: transform .3s cubic-bezier(.2,.8,.2,1); z-index: 6; }
+  .phone.open .scrim { opacity: 1; pointer-events: auto; }
+  .phone.open .sheet { transform: none; }
+  .grab { width: 40px; height: 5px; border-radius: 9px; background: #D5D5D0; margin: 0 auto 16px; }
+  .sheet h4 { margin: 10px 0 0; font-size: 24px; font-weight: 900; letter-spacing: -.01em; }
+  .sheet .lead { margin: 6px 0 14px; font-size: 16px; line-height: 1.45; color: #3a3a3a; }
+  .later { display: flex; align-items: center; justify-content: center; margin-top: 6px; width: 100%; min-height: 48px;
+           font-size: 16px; font-weight: 750; color: var(--muted); }
+  .hint { text-align: center; font-size: 13px; color: #6a6a66; margin-top: -14px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>“Get faster”: four clearer ways</h1>
+  <p class="intro">
+    When Chris's week is done, Train's band shows a big white <b>Get faster</b> button, the same size and weight as
+    <b>Start</b>. It reads like the next thing Chris has set, and nothing says that Speed &amp; Stamina is <b>a separate,
+    year-long program</b> you start yourself. Each option below says what Speed is and that it's
+    <b>extra, on top of Chris's sessions</b>, and none of them looks like Chris's next session. Whichever you pick also replaces the
+    <b>Get faster</b> button on the “Nothing yet” screen. Option D's phone works: tap the button.
+  </p>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const I = {
+  tick: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  watch: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 2.5M10 2h4M19 5l1.5 1.5"/></svg>',
+  chev: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>',
+  cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v16H4zM16 3v4M8 3v4M4 11h16"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>',
+};
+
+const tabbar = `
+  <nav class="tabbar">
+    ${[['Train', 'M13 3 4 14h7l-1 7 9-11h-7l1-7Z', true], ['Library', 'M4 5h16M4 12h16M4 19h9'], ['Plan', 'M4 5h16v16H4zM16 3v4M8 3v4M4 11h16'],
+       ['Speed', 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM12 9v4l2.5 2.5M10 2h4M19 5l1.5 1.5'], ['Me', 'M4 21v-1a6 6 0 0 1 12 0v1M10 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z']]
+      .map(([l, d, on]) => `<span class="tab ${on ? 'on' : ''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${on ? 2.3 : 1.9}" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg><span>${l}</span><i></i></span>`).join('')}
+  </nav>`;
+
+const week = `
+  <div class="sec"><h3>My week</h3><span>3 of 3 done</span></div>
+  <ul class="week">
+    ${[['Ball mastery basics', '20 min', 'Mon'], ['First touch on the move', '25 min', 'Wed'], ['Weak foot finishing', '30 min', 'Fri']]
+      .map(([n, m, d]) => `<li class="card row"><span class="mark"><i>${I.tick}</i></span><span class="rbody"><span class="rname">${n}</span><span class="rdose" style="display:block">${m}</span></span><span class="rday">${d}</span></li>`).join('')}
+  </ul>`;
+
+const bandTop = (extra = '') => `
+  <div class="band">
+    <div class="brand">Forge</div>
+    <span class="tag">This week</span>
+    <h2 class="btitle">Week done! <span class="tk">${I.tick}</span></h2>
+    ${extra}
+  </div>`;
+
+const nextWeek = `<p class="binfo">Chris's next week starts Monday.</p>`;
+
+const OPTIONS = [
+  {
+    k: '0', ref: true, title: 'Today',
+    pitch: 'The big white button under “Week done!”, in the place Start sits on every other day.',
+    screen: bandTop(`<span class="bbig">Get faster</span>`) + week,
+    notes: [
+      ['bug', 'Same place, size and colour as Start, so it reads as Chris\'s next session.'],
+      ['bug', 'Doesn\'t say what Speed is, that it lasts a year, or that tapping it starts something new.'],
+      ['minus', '“Get faster” is a goal, not something the button does.'],
+    ],
+  },
+  {
+    k: 'A', pick: true, title: 'Its own card, under the band',
+    pitch: 'The band is only about Chris\'s week: done, and when the next one starts. Speed is offered in a card of its own underneath, with what it is in one sentence.',
+    screen: bandTop(nextWeek) + `
+      <div class="card invite">
+        <div class="head">
+          <span class="sw">${I.watch}</span>
+          <div>
+            <div class="kicker">Something extra</div>
+            <h4>Speed &amp; Stamina</h4>
+          </div>
+        </div>
+        <p>A program of its own to get faster: a year of short sessions, a few a week, on top of Chris's.</p>
+        <span class="outl">Take a look</span>
+      </div>` + week,
+    notes: [
+      ['plus', 'Keeping it out of the band separates it from Chris\'s sessions without needing to say so.'],
+      ['plus', 'An outlined button, so nothing on the page competes with Start on a normal day.'],
+      ['plus', 'The same card fits “Nothing yet” unchanged.'],
+      ['minus', 'Pushes My week down by about a card.'],
+    ],
+  },
+  {
+    k: 'B', title: 'A smaller door in the band',
+    pitch: 'It stays in the band, but as a row rather than a big button: an icon, what it is, and a chevron.',
+    screen: bandTop(nextWeek + `
+      <div class="door">
+        <span class="sw">${I.watch}</span>
+        <span style="min-width:0"><b>Want more? Speed &amp; Stamina</b><small>A separate year-long program to get faster</small></span>
+        ${I.chev}
+      </div>`) + week,
+    notes: [
+      ['plus', 'Shows when they finish the week, where they’re already looking.'],
+      ['plus', 'Plainly secondary: a row you can open, not a button.'],
+      ['minus', 'Still inside Chris\'s band, so less clearly separate than A.'],
+      ['minus', 'One line of explanation, so it has to be short.'],
+    ],
+  },
+  {
+    k: 'C', title: 'A proper introduction',
+    pitch: 'A bigger card under My week that introduces the program: the year in four phases, where they’d start, what a week involves, then Start.',
+    screen: bandTop(nextWeek) + week + `
+      <div class="card promo">
+        <div class="top">
+          <div class="kicker">New program</div>
+          <h4>Get faster this year</h4>
+          <div class="year"><div class="here"></div><div></div><div></div><div></div></div>
+          <div class="yearl"><span>Foundation</span><span>Build</span><span>Power</span><span>In-season</span></div>
+        </div>
+        <div class="bot">
+          <ul class="facts">
+            <li>${I.cal}<span>A year of sessions, a few a week, on top of Chris's</span></li>
+            <li>${I.clock}<span>15 to 35 minutes each</span></li>
+            <li>${I.flag}<span>A test day every four weeks to see your times drop</span></li>
+          </ul>
+          <span class="solid">Start Speed &amp; Stamina</span>
+        </div>
+      </div>`,
+    notes: [
+      ['plus', 'The clearest on what it is, how long it lasts and what it asks of them.'],
+      ['plus', 'The button says what it does: start the program.'],
+      ['minus', 'The biggest. On a phone it sits below the fold, under the week.'],
+      ['minus', 'Starting straight from Train skips the Speed page\'s other starting points (for the adult who wants one).'],
+    ],
+  },
+  {
+    k: 'D', title: 'Ask first, then start',
+    pitch: 'A quieter outlined button in the band, labelled as what it is. Tapping it opens a sheet that explains the program before anything starts.',
+    open: true,
+    screen: bandTop(nextWeek + `<button class="bghost" data-open>${I.watch} Try Speed &amp; Stamina</button>`) + week,
+    sheet: `
+      <div class="grab"></div>
+      <span class="sw">${I.watch}</span>
+      <h4>Speed &amp; Stamina is its own program</h4>
+      <p class="lead">It's extra, on top of Chris's sessions, not instead of them.</p>
+      <ul class="facts">
+        <li>${I.cal}<span>A year of short sessions, a few a week</span></li>
+        <li>${I.clock}<span>15 to 35 minutes each</span></li>
+        <li>${I.flag}<span>A test day every four weeks to see your times drop</span></li>
+      </ul>
+      <span class="solid">Start my speed program</span>
+      <button class="later" data-close>Not now</button>`,
+    notes: [
+      ['plus', 'Nothing starts by surprise: one tap explains, a second one starts.'],
+      ['plus', 'The band stays tidy, and the outline keeps it below Start.'],
+      ['minus', 'The explanation stays hidden until they tap.'],
+      ['minus', 'One more step, and a sheet for a ten-year-old to read.'],
+    ],
+  },
+];
+
+const grid = document.getElementById('grid');
+for (const o of OPTIONS) {
+  const el = document.createElement('section');
+  el.className = `opt ${o.ref ? 'ref' : ''}`;
+  el.innerHTML = `
+    <h2><span class="k">${o.k}</span>${o.title}${o.pick ? '<span class="pick">My pick</span>' : ''}</h2>
+    <p class="pitch">${o.pitch}</p>
+    <div class="phone"><div class="screen">${o.screen}</div>${tabbar}
+      ${o.sheet ? `<div class="scrim" data-close></div><div class="sheet">${o.sheet}</div>` : ''}</div>
+    ${o.open ? '<p class="hint">Tap “Try Speed &amp; Stamina” to see the sheet.</p>' : ''}
+    <ul class="notes">${o.notes.map(([k, t]) => `<li class="${k}">${t}</li>`).join('')}</ul>`;
+  const phone = el.querySelector('.phone');
+  el.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => phone.classList.add('open')));
+  el.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => phone.classList.remove('open')));
+  grid.appendChild(el);
+}
+</script>
+</body>
+</html>

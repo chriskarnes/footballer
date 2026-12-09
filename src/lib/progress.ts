@@ -18,6 +18,9 @@ export type Progress = {
   hasPlan: boolean;
   /** This week: sessions finished, sessions the plan asks for, and how many of those were due by today. */
   done: number; planned: number; due: number;
+  /** Set sessions not done over the last seven days, so Monday doesn't wipe
+   *  last week's: this week's shortfall plus `carried`. */
+  missed: number;
   daysSince: number | null;
   /** Weeks in a row, up to this one, with at least one session. */
   streak: number;
@@ -47,6 +50,9 @@ export const weekdayOf = (d: string) => (new Date(toUtc(d)).getUTCDay() + 6) % 7
 export const mondayOf = (d: string) => addDays(d, -weekdayOf(d));
 const daysBetween = (a: string, b: string) => Math.round((toUtc(b) - toUtc(a)) / 86400000);
 
+/** A week without any training: red on the trainer's lists, whatever the plan says. */
+export const QUIET_DAYS = 7;
+
 export function progress(input: {
   planDays: PlanDay[]; done: Done[]; lastDone: string | null; now?: Date; tz: string;
   /** This week's set sessions done, by the weekday each was done: the same
@@ -56,6 +62,9 @@ export function progress(input: {
   setCovered?: number[];
   /** Where `done` starts (YYYY-MM-DD), so a streak that reaches it reads "at least". */
   since?: string;
+  /** Last week's set sessions still inside the last seven days (the days
+   *  after today's weekday) and never done. */
+  carried?: number;
 }): Progress {
   const { tz } = input;
   const today = localDate(input.now ?? new Date(), tz);
@@ -102,7 +111,11 @@ export function progress(input: {
   const last = input.lastDone ? localDate(input.lastDone, tz) : null;
   const daysSince = last ? daysBetween(last, today) : null;
 
-  // Silence outranks the plan: a player who hasn't trained in ten days needs a
+  // Missed over the last seven days, not since Monday: a week skipped is
+  // still there on Monday, when it was wiped and read "On track".
+  const missed = Math.max(0, due - done) + (input.carried ?? 0);
+
+  // Silence outranks the plan: a player who hasn't trained in a week needs a
   // message whatever this week's arithmetic says.
   let status: Status; let reason: string;
   // The words are a trainer's, not a dashboard's: "Missed 2 sessions", not
@@ -110,16 +123,15 @@ export function progress(input: {
   // With no plan it's "Training", not "Active": Active is the word for a
   // player who is switched on (0040), and the two sat side by side.
   if (daysSince === null) { status = 'bad'; reason = 'Hasn’t started'; }
-  else if (daysSince >= 10) { status = 'bad'; reason = `No training in ${daysSince} days`; }
-  else if (hasPlan) {
-    const behind = due - done;
-    if (behind >= 2) { status = 'bad'; reason = `Missed ${behind} sessions`; }
-    else if (behind === 1) { status = 'warn'; reason = 'Missed 1 session'; }
+  else if (daysSince >= QUIET_DAYS) { status = 'bad'; reason = `No training in ${daysSince} days`; }
+  else if (hasPlan || missed) {
+    if (missed >= 2) { status = 'bad'; reason = `Missed ${missed} sessions`; }
+    else if (missed === 1) { status = 'warn'; reason = 'Missed 1 session'; }
     else { status = 'good'; reason = 'On track'; }
   } else if (daysSince <= 3) { status = 'good'; reason = 'Training'; }
   else { status = 'warn'; reason = `No training in ${daysSince} days`; }
 
-  return { status, reason, hasPlan, done, planned, due, daysSince, streak, streakAtLeast, week, weeks, minutesThisWeek };
+  return { status, reason, hasPlan, done, planned, due, missed, daysSince, streak, streakAtLeast, week, weeks, minutesThisWeek };
 }
 
 /** "today", "yesterday", "3 days ago", "never". */
@@ -144,7 +156,7 @@ export function byAttention<T extends { progress: Progress; name: string }>(a: T
  * days" needs nothing after it; "On track" needs the count.
  */
 export function detailOf(p: Progress): string | null {
-  if (p.daysSince === null || p.daysSince >= 10) return null;
+  if (p.daysSince === null || p.daysSince >= QUIET_DAYS) return null;
   if (p.hasPlan) return `${p.done} of ${p.planned} this week`;
   // No plan: the reason is the days since, unless they trained in the last three.
   return p.daysSince > 3 ? null : `last trained ${sinceLabel(p.daysSince)}`;

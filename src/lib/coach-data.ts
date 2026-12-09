@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Academy } from './branding-server';
-import { localDate, progress, type Done, type PlanDay, type Progress } from './progress';
+import { addDays, localDate, progress, weekdayOf, type Done, type PlanDay, type Progress } from './progress';
 import { loadCompletions, loadContent, type AcademyContent } from './academy-data';
 import { asPlanDays, buildWeek, setItems, type WeekItem } from './academy-week';
 import { plain } from '@/lib/plain-error';
@@ -33,19 +33,23 @@ export async function loadPlayers(db: any, academy: Academy, opts: { player?: st
   if (error) return { players: [] as Player[], error: plain(error, 'Couldn’t load your players.') };
   const today = localDate(new Date(), academy.timeZone);
   const ids = ((data ?? []) as Raw[]).map((r) => r.user_id);
-  // What each player finished from their trainer's week, to tick its items.
+  // What each player finished from their trainer's week, to tick its items:
+  // this week and last, which the last seven days reach into.
   const { data: ticks } = ids.length && content.ready
-    ? await loadCompletions(db, academy.id, new Date(Date.now() - 8 * 86400000).toISOString(), opts.player)
+    ? await loadCompletions(db, academy.id, new Date(Date.now() - 15 * 86400000).toISOString(), opts.player)
     : { data: [] };
   const players: Player[] = ((data ?? []) as Raw[]).map((r) => {
     const name = nameOf(r);
+    const completions = ((ticks ?? []) as { user_id: string; source: string; source_ref: string | null; completed_at: string | null }[])
+      .filter((t) => t.user_id === r.user_id);
     // The trainer's week (groups, own programs, add-ons) on top of any week
     // the player built themselves: both are what they're meant to do.
-    const week = buildWeek({
-      userId: r.user_id, today, tz: academy.timeZone, ...content,
-      completions: ((ticks ?? []) as { user_id: string; source: string; source_ref: string | null; completed_at: string | null }[])
-        .filter((t) => t.user_id === r.user_id),
-    });
+    const week = buildWeek({ userId: r.user_id, today, tz: academy.timeZone, ...content, completions });
+    // Last week, built the same way, for what was set on its days still
+    // inside the last seven (after today's weekday) and never done. Without
+    // it, Monday wiped a skipped week and the player read "On track".
+    const carried = setItems(buildWeek({ userId: r.user_id, today: addDays(today, -7), tz: academy.timeZone, ...content, completions }))
+      .filter((i) => !i.done && i.weekday > weekdayOf(today)).length;
     const groups = content.groups.filter((g) => !g.archived
       && content.memberships.some((m) => m.group_id === g.id && m.user_id === r.user_id)).map((g) => g.name);
     return {
@@ -61,6 +65,7 @@ export async function loadPlayers(db: any, academy: Academy, opts: { player?: st
           setCovered: setItems(week).filter((i) => i.done).map((i) => i.weekday),
         } : {}),
         since: localDate(since, academy.timeZone),
+        carried,
       }),
     };
   });

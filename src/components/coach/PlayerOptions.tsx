@@ -1,33 +1,18 @@
 'use client';
-import { offline } from '@/lib/plain-error';
-import { useState, useTransition } from 'react';
-import { useToast } from '@/components/coach/Toast';
-import { useRouter } from 'next/navigation';
-import { savePlayerOptions } from '@/app/coach/plan-actions';
 import { Chip } from '@/components/Chip';
+import { useSettings } from './SettingsForm';
 
 /**
  * What players may do on their own: browse the academy's library, add a
  * session when they have time (built by rules from their own settings), and
- * have Speed & Stamina, which is on unless the trainer turns it off.
+ * have Speed & Stamina, which is on unless the trainer turns it off. Saved
+ * by the Settings page's one Save (<SettingsForm>).
  */
-export function PlayerOptions({ library: savedLibrary, extras: savedExtras, speed: savedSpeed }: {
-  library: boolean; extras: number; speed: boolean;
-}) {
-  const router = useRouter();
-  const toast = useToast();
-  const [pending, start] = useTransition();
-  const [err, setErr] = useState('');
-  const [library, setLibrary] = useState(savedLibrary);
-  const [extras, setExtras] = useState(savedExtras);
-  const [speed, setSpeed] = useState(savedSpeed);
-  const dirty = library !== savedLibrary || extras !== savedExtras || speed !== savedSpeed;
-
-  const save = () => start(async () => {
-    setErr('');
-    const r = await savePlayerOptions(library, extras, speed).catch(offline);
-    if (!r.ok) setErr(r.error); else { toast('Saved.'); router.refresh(); }
-  });
+export function PlayerOptions() {
+  const { values: { library, extras, speed }, set } = useSettings();
+  const setLibrary = (on: boolean) => set({ library: on });
+  const setExtras = (n: number) => set({ extras: n });
+  const setSpeed = (on: boolean) => set({ speed: on });
 
   return (
     <div className="card p-5">
@@ -69,12 +54,6 @@ export function PlayerOptions({ library: savedLibrary, extras: savedExtras, spee
                onChange={(e) => setSpeed(e.target.checked)} />
       </label>
 
-      {dirty && (
-        <button type="button" disabled={pending} onClick={save} className="btn-primary pressable mt-5 w-full">
-          {pending ? 'Saving…' : 'Save'}
-        </button>
-      )}
-      {err && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
     </div>
   );
 }

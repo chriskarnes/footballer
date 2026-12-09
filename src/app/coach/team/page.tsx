@@ -4,12 +4,11 @@ import { staffOnly } from '@/components/coach/Gate';
 import { InviteLink } from '@/components/coach/InviteLink';
 import { ROOT_DOMAIN } from '@/lib/tenant';
 import { BuildDefaults } from '@/components/coach/BuildDefaults';
-import { Disclose } from '@/components/coach/Disclose';
 import { PlayerOptions } from '@/components/coach/PlayerOptions';
+import { ListedField, SaveSettings, SettingsBar, SettingsError, SettingsForm } from '@/components/coach/SettingsForm';
 import { loadDefaults } from '@/lib/academy-data';
 import { usage } from '@/lib/ai';
 import { readSetup } from '@/lib/setup';
-import { ListedSwitch } from '@/components/coach/Setup';
 import { RemoveTrainer } from '@/components/coach/RemovePlayer';
 import { billingOn } from '@/lib/billing-server';
 import { readTerms } from '@/lib/membership-server';
@@ -22,9 +21,13 @@ type Staff = { user_id: string; role: string; email: string | null; display_name
 /**
  * Settings (the address is still /coach/team): the academy itself. Who
  * trains here and the two invite links first, since those are what a trainer
- * comes for; the training defaults folded away under them, since they're set
- * once; and — for the owner — being found, billing and the brand. Every trainer sees every player, so there's nothing to
- * assign; adding a trainer is sending them a link.
+ * comes for; then the training defaults; and — for the owner — being found,
+ * billing and the brand. Every trainer sees every player, so there's nothing
+ * to assign; adding a trainer is sending them a link.
+ *
+ * One form with one Save, in the header and always there: off until
+ * something's changed, and the header stays at the top as you scroll, so it's
+ * in reach from the last switch on the page.
  */
 export default async function TeamPage() {
   const gate = await staffOnly('/coach/team');
@@ -42,11 +45,21 @@ export default async function TeamPage() {
   const owner = role === 'owner';
   const terms = owner ? await readTerms(db, academy.id) : null;
 
-  return (
-    <div className="animate-pop">
-      <PageHead title="Settings" eyebrow={academy.name}>{academy.slug}.{ROOT_DOMAIN}</PageHead>
+  const listed = owner && setup.ready && setup.done;
 
-      <section className="mt-8">
+  return (
+    <SettingsForm initial={{
+      sessions: defaults.sessions, minutes: defaults.minutes, progress: defaults.progress,
+      library: defaults.playerLibrary, extras: defaults.playerExtras, speed: defaults.playerSpeed,
+      listed: listed ? setup.listed : null,
+    }}>
+    <div className="animate-pop">
+      <SettingsBar>
+        <PageHead title="Settings" action={<SaveSettings />}>{academy.name} · {academy.slug}.{ROOT_DOMAIN}</PageHead>
+        <SettingsError />
+      </SettingsBar>
+
+      <section className="mt-5">
         <p className="eyebrow mb-3">Trainers</p>
         <ul className="card divide-y divide-outline-variant">
           {((staff ?? []) as Staff[]).map((s) => (
@@ -86,12 +99,11 @@ export default async function TeamPage() {
       </section>
 
       <section className="mt-9">
-        <Disclose label="Training defaults">
-          <div className="space-y-3">
-            <BuildDefaults defaults={defaults} ai={ai} />
-            <PlayerOptions library={defaults.playerLibrary} extras={defaults.playerExtras} speed={defaults.playerSpeed} />
-          </div>
-        </Disclose>
+        <p className="eyebrow mb-3">Training defaults</p>
+        <div className="space-y-3">
+          <BuildDefaults ai={ai} />
+          <PlayerOptions />
+        </div>
       </section>
 
       {owner && setup.ready && (
@@ -99,7 +111,7 @@ export default async function TeamPage() {
           <p className="eyebrow mb-3">Finding you</p>
           <div className="card p-5">
             {setup.done
-              ? <ListedSwitch initial={setup.listed} />
+              ? <ListedField />
               : <p className="text-body text-on-surface-variant">Players can find you by name once you finish setup.</p>}
           </div>
           {/* The checklist, any time: the way back to it once it's off the dashboard. */}
@@ -124,5 +136,6 @@ export default async function TeamPage() {
         </Link>
       )}
     </div>
+    </SettingsForm>
   );
 }

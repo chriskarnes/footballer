@@ -9,7 +9,9 @@
  * History is generated relative to today, so re-run it the morning of a demo
  * and "this week" is this week. Safe to re-run: it only ever touches its own
  * sample accounts (demo-*@train.futbol), replacing their plans, sessions and
- * notes each time. They can't sign in; nobody has their inboxes.
+ * notes each time. They can't sign in; nobody has their inboxes (locally,
+ * /dev signs in as them). Each is marked paying, with no Stripe ids, so where
+ * families pay they aren't all Inactive.
  */
 import { createClient } from '@supabase/supabase-js';
 
@@ -147,6 +149,17 @@ async function main() {
       academy_id: academy.id, user_id: id, role: 'player', joined_at: new Date(toUtc(addDays(today, -30))).toISOString(),
     }), 'member');
 
+    // Paying (0038). Where families pay, a sample past its free days would
+    // read Inactive on every trainer list. Stripe's word only, with no Stripe
+    // ids: there's no real subscription behind it, every call to Stripe skips
+    // a row without one, and that's how these are told from real payments.
+    const paying = await db.from('player_billing').upsert({
+      academy_id: academy.id, user_id: id, status: 'active', stripe_customer_id: null, stripe_subscription_id: null,
+      current_period_end: new Date(toUtc(addDays(today, 18))).toISOString(), trial_end: null, cancel_at_period_end: false,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'academy_id,user_id' });
+    if (paying.error && i === 0) console.log(`  (paying skipped: ${paying.error.message})`);
+
     // Start clean: this account's plans and sessions are all ours.
     await must(db.from('workouts').delete().eq('user_id', id), 'clear workouts');
     await must(db.from('plans').delete().eq('user_id', id), 'clear plans');
@@ -242,25 +255,36 @@ async function main() {
 
 const sample0 = (ids: Record<string, string>) => Object.values(ids);
 
-/** Drills, a program and two groups. Replaces its own by name each run. */
+/**
+ * Drills, a program and two groups. The program and groups are replaced by
+ * name each run; the drills are updated in place, keeping their ids. Sessions
+ * made in the app since (the library's, another program's) list drills by
+ * id, and replacing the drills left those sessions pointing at drills that
+ * were gone: "Deleted drill", three times over, on every one of them.
+ */
 async function seedGroups(academyId: string, ownerId: string | null, ids: Record<string, string>) {
   const probe = await db.from('academy_programs').select('id').limit(1);
   if (probe.error) { console.log('  (groups skipped: run migration 0007 first)'); return; }
 
   await must(db.from('groups').delete().eq('academy_id', academyId).in('name', GROUPS.map((g) => g.name)), 'clear groups');
   await must(db.from('academy_programs').delete().eq('academy_id', academyId).eq('name', PROGRAM.name), 'clear program');
-  await must(db.from('drills').delete().eq('academy_id', academyId).in('name', DRILLS.map((d) => d.name)), 'clear drills');
 
-  const drills = await must(db.from('drills').insert(DRILLS.map(({ key: _k, ...d }) => ({ ...d, academy_id: academyId, created_by: ownerId })))
-    .select('id, name'), 'drills');
-  const drillId = (key: string) => drills!.find((d) => d.name === DRILLS.find((x) => x.key === key)!.name)!.id;
+  const had = await must(db.from('drills').select('id, name').eq('academy_id', academyId).in('name', DRILLS.map((d) => d.name)), 'find drills');
+  const drills: { id: string; name: string }[] = [];
+  for (const { key: _k, ...d } of DRILLS) {
+    const old = had?.find((x) => x.name === d.name);
+    drills.push((await must(old
+      ? db.from('drills').update(d).eq('id', old.id).select('id, name').single()
+      : db.from('drills').insert({ ...d, academy_id: academyId, created_by: ownerId }).select('id, name').single(), 'drill'))!);
+  }
+  const drillId = (key: string) => drills.find((d) => d.name === DRILLS.find((x) => x.key === key)!.name)!.id;
 
   const program = await must(db.from('academy_programs').insert({
     academy_id: academyId, name: PROGRAM.name, weeks: PROGRAM.weeks, description: PROGRAM.description,
   }).select('id').single(), 'program');
   const sessions = await must(db.from('academy_sessions').insert(PROGRAM.sessions.map((x, i) => ({
     academy_id: academyId, program_id: program!.id, week: x.week, position: i % 2, name: x.name, drill_ids: x.drills.map(drillId),
-  }))).select('id, week, position'), 'sessions');
+  }))).select('id, week, position, name'), 'sessions');
 
   for (const g of GROUPS) {
     const startsOn = addDays(monday, -7 * (g.weeksIn - 1));
@@ -284,6 +308,24 @@ async function seedGroups(academyId: string, ownerId: string | null, ids: Record
     };
   }));
   if (rows.length) await must(db.from('workouts').insert(rows), 'group workouts');
+
+  // Last week's homework too, done by everyone in that group who has
+  // started. The trainer's list counts the last seven days, past Monday:
+  // without these, every one of last week's sessions read as skipped.
+  const g = GROUPS[0];
+  if (g.weeksIn >= 2) {
+    // The program's sessions for last week: the latest week set at or before it.
+    const n = Math.max(...sessions!.filter((x) => x.week <= g.weeksIn - 1).map((x) => x.week));
+    const prev = sessions!.filter((x) => x.week === n).sort((a, b) => a.position - b.position);
+    const earlier = g.members.filter((m) => !PLAYERS.find((p) => p.first === m)?.never).flatMap((first, i) => prev.map((s, k) => {
+      const at = evening(addDays(monday, -7 + 1 + k * 2), i * 17 + k);
+      return {
+        user_id: ids[first], title: s.name, source: 'academy', source_ref: s.id, planned_minutes: 15, actual_minutes: 15,
+        planned_touches: 0, actual_touches: 0, status: 'completed', completed_at: at, created_at: at,
+      };
+    }));
+    if (earlier.length) await must(db.from('workouts').insert(earlier), 'last week’s group workouts');
+  }
 
   // One "just for you" drill, so the dashboard shows what that looks like.
   await must(db.from('addons').insert({

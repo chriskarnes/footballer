@@ -1,27 +1,44 @@
+import { InactiveTag } from './StatusTag';
+
 /**
  * One player's standing, for their trainer (0040): on or off, and where
  * payment stands. Where families pay, that's Stripe's word. Where the
  * trainer collects their own way, it's the trainer's own note. Changing any
  * of it is in the menu beside the player's name.
  */
-export function PlayerStatus({ first, active, mode, paid, paidOn, line, label }: {
+export function PlayerStatus({ first, active, locked = false, mode, paid, paidOn, line, label, row = false }: {
   first: string; active: boolean;
+  /** A line in a list of their details, not a card: for an active player,
+   *  where membership is a footnote. */
+  row?: boolean;
+  /** Switched on, but free days over with nothing paying: Inactive too, with
+   *  `line` saying why rather than the switched-off words. */
+  locked?: boolean;
   mode: 'trainer_pays' | 'players_pay' | 'none';
   paid: boolean; paidOn: string | null;
   /** Where a family's payments stand, in a sentence. */
   line: string | null;
   label: string;
 }) {
-  return (
-    <section className="card mt-9 p-5 xl:mt-0">
+  const on = active && !locked;
+  if (row) return (
+    <div>
       <div className="flex items-baseline justify-between gap-3">
-        <div className="h-card">
-          {active ? 'Active' : (
-            // In colour, as on the player list: the one state that should catch the eye.
-            <span className="inline-block rounded-full border border-[#E8A0B4] bg-[#FCE4EC] px-3 py-0.5 text-[#9B1C45] dark:border-[#8E3A55] dark:bg-[#4A1F2D] dark:text-[#FFC2D4]">Inactive</span>
-          )}
-        </div>
-        {label && active && <div className="text-body font-semibold text-on-surface-variant">{label}</div>}
+        <div className="text-body font-bold text-on-surface">Membership</div>
+        <div className="text-body-sm font-semibold text-on-surface-variant">{label || 'Active'}</div>
+      </div>
+      <p className="text-body-sm leading-snug text-on-surface-variant">
+        {line ?? (mode === 'trainer_pays' ? `${first} counts toward what you pay.` : `${first} can open their training.`)}
+        {mode === 'trainer_pays' && <> {paid ? `Marked as paid${paidOn ? ` on ${paidOn}` : ''}. ` : ''}“Paid” is your own note; it doesn’t change what {first} can open.</>}
+      </p>
+    </div>
+  );
+  return (
+    <section className="card p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="h-card">Membership</h2>
+        {/* In colour, as on the player list: the one state that should catch the eye. */}
+        {on ? <span className="text-body font-semibold text-on-surface-variant">{label || 'Active'}</span> : <InactiveTag />}
       </div>
       <p className="mt-1 text-body leading-snug text-on-surface-variant">
         {active

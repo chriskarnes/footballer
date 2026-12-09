@@ -104,6 +104,20 @@ cp .env.example .env.local     # fill in the values below
 npm run dev                    # http://localhost:3000
 ```
 
+Every part of the app runs locally, each at its own address (no hosts file needed):
+
+| Live                          | Local                                  |
+| ----------------------------- | -------------------------------------- |
+| `train.futbol`                | `localhost:3000/site`                  |
+| `demo.train.futbol`           | `demo.localhost:3000`                  |
+| `demo.train.futbol/coach`     | `demo.localhost:3000/coach`            |
+| `train.futbol/admin`          | `localhost:3000/admin`                 |
+
+**`/dev`** at any of those addresses (dev only, a 404 anywhere else) lists every address
+and signs you in as anyone at that academy in one click, sample players included, with no
+email code. It needs `SUPABASE_SERVICE_ROLE_KEY`. Local dev uses the live database, so what
+you change there is real.
+
 The app runs **without Supabase configured** — the library falls back to the bundled
 `data/forge-library.json`, so you can develop the UI before touching a database.
 Sign-in, history and saving need Supabase.

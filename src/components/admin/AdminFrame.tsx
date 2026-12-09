@@ -48,12 +48,15 @@ export function AdminFrame({ brand, children }: { brand: React.ReactNode; childr
             {brand}
             <Link href="/me" className="text-body font-semibold text-on-surface-variant underline underline-offset-4">Back to the app</Link>
           </div>
-          <nav className="-mx-5 mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1" aria-label="Admin">
+          {/* Places, so tabs: chips are for picking from, and these were
+              chips that read as a row of buttons. */}
+          <nav className="scroll-x -mx-5 mt-3 flex gap-x-6 border-b border-outline-variant px-5" aria-label="Admin">
             {PLACES.map((p) => {
               const on = isOn(path, p.href);
               return (
                 <Link key={p.href} href={p.href} aria-current={on ? 'page' : undefined}
-                      className={`chip shrink-0 ${on ? 'chip-on' : ''}`}>
+                      className={`tab -mb-px shrink-0 whitespace-nowrap border-b-[3px] pb-2.5 pt-1 text-body font-semibold ${
+                        on ? 'border-on-surface text-on-surface' : 'border-transparent text-on-surface-variant'}`}>
                   {p.label}
                 </Link>
               );

@@ -4,7 +4,7 @@ import { loadContent } from '@/lib/academy-data';
 import { localDate } from '@/lib/progress';
 import { PageHead } from '@/components/coach/PageHead';
 
-export const metadata = { title: 'New group', robots: { index: false } };
+export const metadata = { title: 'Add a group', robots: { index: false } };
 
 export default async function NewGroupPage() {
   const gate = await staffOnly('/coach/groups/new');
@@ -13,7 +13,7 @@ export default async function NewGroupPage() {
   const c = await loadContent(db, academy.id);
   return (
     <div className="animate-pop">
-      <PageHead back={{ href: '/coach/groups', label: 'Groups' }} title="New group" />
+      <PageHead back={{ href: '/coach/groups', label: 'Groups' }} title="Add a group" />
       <div className="mt-6" />
       <GroupForm programs={c.programs} today={localDate(new Date(), academy.timeZone)} />
     </div>

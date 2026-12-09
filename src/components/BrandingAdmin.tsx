@@ -1,6 +1,7 @@
 'use client';
 import { Wordmark } from './Wordmark';
 import { BandTag } from './BandText';
+import { CheckIcon } from './Chip';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { brandCss, isHex } from '@/lib/brand-colors';
@@ -133,7 +134,7 @@ export function BrandingAdmin({ initial, academyName }: { initial: Branding | nu
       </section>
       <div className="mt-4 flex flex-wrap items-center gap-2" aria-hidden="true">
         <span className="btn-primary btn-sm">Build session</span>
-        <span className="chip chip-on">Dribbling</span>
+        <span className="chip chip-on"><CheckIcon />Dribbling</span>
         <span className="chip">Passing</span>
         <span className="text-body-sm font-semibold text-primary underline underline-offset-4">A link</span>
       </div>

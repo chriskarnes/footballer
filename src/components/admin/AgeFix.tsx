@@ -1,5 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
+import { CheckIcon } from '@/components/Chip';
 import { setAgeBand } from '@/app/admin/users/actions';
 import { AGE_BANDS, isUnder13 } from '@/lib/child';
 import { offline } from '@/lib/plain-error';
@@ -26,7 +27,7 @@ export function AgeFix({ id, band, label, consent }: { id: string; band: string 
         <div role="group" aria-label="Age" className="flex flex-wrap gap-2">
           {AGE_BANDS.map(([v, l]) => (
             <button key={v} type="button" aria-pressed={value === v} onClick={() => setValue(v)}
-                    className={`chip pressable ${value === v ? 'chip-on' : ''}`}>{l}</button>
+                    className={`chip pressable ${value === v ? 'chip-on' : ''}`}><CheckIcon />{l}</button>
           ))}
         </div>
         <p className="mt-4 text-body-sm leading-relaxed text-on-surface-variant">

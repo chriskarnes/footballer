@@ -2,7 +2,7 @@ import { staffOnly } from '@/components/coach/Gate';
 import { DrillForm } from '@/components/coach/DrillForm';
 import { PageHead } from '@/components/coach/PageHead';
 
-export const metadata = { title: 'New drill', robots: { index: false } };
+export const metadata = { title: 'Add a drill', robots: { index: false } };
 
 export default async function NewDrillPage({ searchParams }: { searchParams: Promise<{ back?: string }> }) {
   const gate = await staffOnly('/coach/drills/new');
@@ -12,7 +12,7 @@ export default async function NewDrillPage({ searchParams }: { searchParams: Pro
   const label = to === '/coach/drills' ? 'Drills' : to === '/coach/setup' ? 'Setup' : 'Back';
   return (
     <div className="animate-pop">
-      <PageHead back={{ href: to, label }} title="New drill" />
+      <PageHead back={{ href: to, label }} title="Add a drill" />
       <div className="mt-6" />
       <DrillForm back={to} />
     </div>

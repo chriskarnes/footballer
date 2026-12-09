@@ -1,0 +1,161 @@
+'use client';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import type { GroupRow } from '@/lib/academy-week';
+import { setMembership } from '@/app/coach/content-actions';
+import { offline } from '@/lib/plain-error';
+import { ConfirmSheet } from '@/components/ConfirmSheet';
+import { GroupForm } from './GroupForm';
+import { ArchiveGroup } from './ArchiveGroup';
+import { useToast } from './Toast';
+
+/**
+ * The foot of a group's week: add players by finding them. A search box,
+ * not a tick-list of the whole academy: at thirty players the list was a
+ * page of checkboxes to scroll. Players in no group come first, since
+ * they're the ones most likely to be wanted; each has its own Add. Who's in
+ * already is the list above, each with its own way out.
+ */
+export function AddPlayers({ groupId, groupName, people, startOpen = false }: {
+  groupId: string; groupName: string;
+  /** Open from the start: a group with no one in it is here to be filled. */
+  startOpen?: boolean;
+  /** Everyone not in the group, with where else they are. */
+  people: { userId: string; name: string; detail: string; free: boolean }[];
+}) {
+  const [open, setOpen] = useState(startOpen);
+  const [q, setQ] = useState('');
+  const [all, setAll] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState('');
+  const [, start] = useTransition();
+  const router = useRouter();
+  const toast = useToast();
+
+  if (!people.length) return <p className="text-body text-on-surface-variant">Everyone in the academy is in {groupName}.</p>;
+  if (!open) return (
+    <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-body font-bold text-on-surface">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
+      Add players
+    </button>
+  );
+
+  const words = q.trim().toLowerCase();
+  const sorted = [...people].sort((a, b) => Number(b.free) - Number(a.free) || a.name.localeCompare(b.name));
+  const found = words ? sorted.filter((p) => p.name.toLowerCase().includes(words)) : sorted;
+  const LIMIT = 8;
+  const shown = words || all ? found : found.slice(0, LIMIT);
+
+  const add = (p: { userId: string; name: string }) => start(async () => {
+    setErr(''); setBusy(p.userId);
+    const r = await setMembership(groupId, p.userId, true).catch(offline);
+    setBusy(null);
+    if (!r.ok) { setErr(r.error ?? 'That didn’t work.'); return; }
+    toast(`${p.name.split(' ')[0]} is in ${groupName}.`);
+    router.refresh();
+  });
+
+  return (
+    <div className="py-1">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-body font-bold text-on-surface">Add players to {groupName}</p>
+        <button type="button" onClick={() => { setOpen(false); setQ(''); setAll(false); }} className="btn-ghost btn-sm pressable">Done</button>
+      </div>
+      <label className="text-field mt-3">
+        <span className="sr-only">Find a player</span>
+        <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a player by name" autoComplete="off" />
+      </label>
+      {shown.length ? (
+        <ul className="mt-3 divide-y divide-outline-variant rounded-large border border-outline-variant">
+          {shown.map((p) => (
+            <li key={p.userId} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <span className="min-w-0">
+                <span className="block truncate text-body-lg font-semibold text-on-surface">{p.name}</span>
+                <span className="block truncate text-body-sm text-on-surface-variant">{p.detail}</span>
+              </span>
+              <button type="button" disabled={!!busy} onClick={() => add(p)} className="btn-ghost btn-sm pressable shrink-0">
+                {busy === p.userId ? 'Adding…' : 'Add'}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-body text-on-surface-variant">No one called &ldquo;{q.trim()}&rdquo; who isn&rsquo;t in it already.</p>
+      )}
+      {!words && !all && found.length > LIMIT && (
+        <button type="button" onClick={() => setAll(true)} className="mt-2.5 text-body-sm font-semibold text-on-surface underline underline-offset-4">
+          Show all {found.length}
+        </button>
+      )}
+      {err && <p role="alert" className="mt-2.5 text-body font-semibold text-on-surface">{err}</p>}
+    </div>
+  );
+}
+
+/** Take one player out of the group, from their row. It asks first: their sessions from it stop. */
+export function RemoveMember({ groupId, groupName, userId, name }: { groupId: string; groupName: string; userId: string; name: string }) {
+  const [asking, setAsking] = useState(false);
+  const [err, setErr] = useState('');
+  const [busy, start] = useTransition();
+  const router = useRouter();
+  const toast = useToast();
+  const first = name.split(' ')[0];
+  return (
+    <>
+      <button type="button" className="icon-btn shrink-0" aria-label={`Take ${first} out of ${groupName}`} title={`Take ${first} out`}
+              onClick={() => { setErr(''); setAsking(true); }}>×</button>
+      <ConfirmSheet open={asking} busy={busy} title={`Take ${first} out of ${groupName}?`} confirmLabel="Take out"
+        body={`${first} stops getting ${groupName}’s sessions. What they’ve done stays in their history, and you can add them back.${err ? ` ${err}` : ''}`}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => start(async () => {
+          const r = await setMembership(groupId, userId, false).catch(offline);
+          if (!r.ok) { setErr(r.error ?? 'That didn’t work.'); return; }
+          setAsking(false); toast(`${first} is out of ${groupName}.`); router.refresh();
+        })} />
+    </>
+  );
+}
+
+/**
+ * What the group is, a line each: its program, when it meets, when week 1
+ * was. Edit opens the form in place, with Finish this group at its foot.
+ * Keyed by the page on what's saved, so a save that changes anything shuts it.
+ */
+export function GroupDetails({ group, programs, today, lines }: {
+  group: GroupRow;
+  programs: { id: string; name: string; weeks: number }[];
+  today: string;
+  lines: { label: string; value: string }[];
+}) {
+  const [editing, setEditing] = useState(false);
+  return (
+    <section className="card p-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="h-card">Group details</h2>
+        {!group.archived && (
+          <button type="button" aria-expanded={editing} onClick={() => setEditing(!editing)} className="btn-ghost btn-sm pressable">
+            {editing ? 'Close' : 'Edit'}
+          </button>
+        )}
+      </div>
+      {editing ? (
+        <div className="mt-4">
+          <GroupForm group={group} programs={programs} today={today} />
+          <ArchiveGroup id={group.id} name={group.name} archived={false} />
+        </div>
+      ) : (
+        <>
+          <dl className="mt-2 divide-y divide-outline-variant">
+            {lines.map((l) => (
+              <div key={l.label} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className="text-body text-on-surface-variant">{l.label}</dt>
+                <dd className="text-right text-body font-semibold text-on-surface">{l.value}</dd>
+              </div>
+            ))}
+          </dl>
+          {group.archived && <ArchiveGroup id={group.id} name={group.name} archived />}
+        </>
+      )}
+    </section>
+  );
+}

@@ -11,6 +11,13 @@ export const STATUS_TONE: Record<Status, string> = {
   bad: 'bg-[#FCE4EC] text-[#9B1C45] dark:bg-[#4A1F2D] dark:text-[#FFC2D4]',
 };
 
+/** Can't train here: switched off, or free days over with nothing paying. The rose the player list uses. */
+export function InactiveTag() {
+  return (
+    <span className="inline-block whitespace-nowrap rounded-full border border-[#E8A0B4] bg-[#FCE4EC] px-2 py-0.5 text-caption font-semibold text-[#9B1C45] dark:border-[#8E3A55] dark:bg-[#4A1F2D] dark:text-[#FFC2D4]">Inactive</span>
+  );
+}
+
 export function StatusTag({ status, children }: { status: Status; children: React.ReactNode }) {
   return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption font-semibold ${STATUS_TONE[status]}`}>{children}</span>;
 }

@@ -107,7 +107,7 @@ export async function saveDrill(_: unknown, f: FormData): Promise<Result> {
     const back = str(f, 'back', 200);
     // A new drill from the Drills page goes to its own page, which offers to
     // put it in sessions.
-    if (!id && back === '/coach/drills' && data?.id) redirect(withSaved(`/coach/drills/${data.id}?new=1`));
+    if (!id && /^\/coach\/(drills|content#drills)$/.test(back) && data?.id) redirect(withSaved(`/coach/drills/${data.id}?new=1`));
     if (back.startsWith('/coach')) redirect(withSaved(back));
     // No back: saved from inside another editor, which takes the drill as is.
     return { ok: true, id: data?.id, drill: data?.id ? {
@@ -215,7 +215,7 @@ export async function saveSession(input: { id?: string; programId: string; week:
 }
 
 /** Where saving a session may send you back to: our own pages only. */
-const BACK = /^\/coach\/(sessions|setup|programs\/[\w-]+)(#[\w-]+)?$/;
+const BACK = /^\/coach\/(content|sessions|setup|programs\/[\w-]+)(#[\w-]+)?$/;
 
 /**
  * Save a session in the library (0017).
