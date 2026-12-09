@@ -1,6 +1,6 @@
 'use client';
 import { LegalLinks } from './LegalLinks';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { browserClient } from '@/lib/supabase/client';
 import { pendingPlan, pendingWorkout } from '@/lib/pending';
 import { safeNext } from '@/lib/safe-next';
@@ -16,6 +16,10 @@ import { CONTACT_EMAIL } from '@/lib/legal';
  * for — the join page uses it for "Join as a player".
  */
 const ASKED_FOR = 'signin-next';
+/** Digits in the emailed code: Supabase's "Email OTP length", 8 for this project. */
+const CODE_LENGTH = 8;
+/** Where a sign-in goes next: auth/land sends a trainer from a player tab on to the trainer area. */
+const landing = (next: string) => `/auth/land?next=${encodeURIComponent(safeNext(next, '/me'))}`;
 
 export function SignIn({ next: given = '/me', title, button = 'Email me a sign-in code', note, recall = false }: {
   next?: string; title?: string; button?: string; note?: string;
@@ -84,19 +88,31 @@ export function SignIn({ next: given = '/me', title, button = 'Email me a sign-i
   // The code in the same email signs in right here. The link can't always:
   // it opens in the mail app's browser, or Safari, never in the installed
   // app, which keeps its own sign-in apart from Safari's.
-  async function verify() {
-    const token = code.replace(/\D/g, '');
-    if (token.length < 6) return setErr('Type the code from the email.');
-    setErr(''); setBusy(true);
+  // The last digit sends the code by itself, and the button can too: one check at a time.
+  const verifying = useRef(false);
+  const codeInput = useRef<HTMLInputElement>(null);
+  async function verify(typed = code) {
+    if (verifying.current) return;
+    const token = typed.replace(/\D/g, '');
+    if (token.length < CODE_LENGTH) return setErr(`Type all ${CODE_LENGTH} digits from the email.`);
+    verifying.current = true; setErr(''); setBusy(true);
     try {
       const { error } = await browserClient().auth.verifyOtp({ email: email.trim(), token, type: 'email' });
-      // A team on one Wi-Fi checking codes together can hit the network's limit: not a wrong code.
-      if (error) { setErr(limitMessage(error) ?? 'That code didn’t work. Check it, or send a new one.'); setBusy(false); return; }
+      if (error) {
+        // A team on one Wi-Fi checking codes together can hit the network's limit: not a wrong code.
+        const limit = limitMessage(error);
+        setErr(limit ?? 'That code didn’t work. Type it again, or send a new one.');
+        // A wrong code is retyped from the first box; one held by a limit is kept to try again.
+        if (!limit) setCode('');
+        verifying.current = false; setBusy(false);
+        codeInput.current?.focus();
+        return;
+      }
       // A full load, so every page reads the new account from the start.
-      window.location.assign(safeNext(next, '/me'));
+      window.location.assign(landing(next));
     } catch {
       setErr('Couldn’t reach us. Check your signal and try again.');
-      setBusy(false);
+      verifying.current = false; setBusy(false);
     }
   }
 
@@ -113,12 +129,12 @@ export function SignIn({ next: given = '/me', title, button = 'Email me a sign-i
             : waiting ? <>{' '}That saves what&rsquo;s waiting.</> : null}
         </p>
       </div>
-      <label className="text-field mt-4">
-        <span>Code</span>
-        <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" autoComplete="one-time-code"
-               pattern="[0-9 ]*" maxLength={12} enterKeyHint="go" aria-invalid={err ? true : undefined}
-               aria-describedby={err ? 'signin-error' : undefined} />
-      </label>
+      <CodeBoxes value={code} inputRef={codeInput} busy={busy} invalid={!!err}
+                 onChange={(digits) => {
+                   setCode(digits);
+                   if (digits) setErr('');
+                   if (digits.length === CODE_LENGTH) verify(digits);
+                 }} />
       <button type="submit" disabled={busy} className="btn-primary pressable mt-3 w-full">
         {busy ? 'Signing in…' : 'Sign in'}
       </button>
@@ -126,7 +142,7 @@ export function SignIn({ next: given = '/me', title, button = 'Email me a sign-i
       {resent && !err && <p role="status" className="mt-3 text-body-sm font-semibold text-on-surface">New code sent. Use the newest email.</p>}
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
         {/* A wrong or old code: a new one to the same address, no retyping. */}
-        <button type="button" disabled={busy} onClick={() => { setCode(''); setResent(false); send().then(setResent); }}
+        <button type="button" disabled={busy} onClick={() => { setCode(''); setResent(false); codeInput.current?.focus(); send().then(setResent); }}
                 className="min-h-11 text-body-sm font-semibold text-on-surface-variant underline underline-offset-4">
           Send a new code
         </button>
@@ -163,5 +179,75 @@ export function SignIn({ next: given = '/me', title, button = 'Email me a sign-i
       {err && <p id="signin-error" role="alert" className="mt-3 text-body-sm font-semibold text-on-surface">{err}</p>}
       <LegalLinks />
     </form>
+  );
+}
+
+/**
+ * The code as a row of boxes, one digit each, drawn under one real input.
+ * Boxes are what people expect a code to look like; one input is what keeps
+ * the keyboard's "From Mail" suggestion and pasting working, which a separate
+ * input per box breaks in some browsers. The input lies over the whole row,
+ * invisible, so a tap anywhere on it types; its caret is held at the end, so
+ * the boxes fill left to right and Backspace empties the last one.
+ */
+function CodeBoxes({ value, onChange, inputRef, busy, invalid }: {
+  value: string; onChange: (digits: string) => void;
+  inputRef: RefObject<HTMLInputElement | null>; busy: boolean; invalid: boolean;
+}) {
+  const [focused, setFocused] = useState(false);
+  const set = (digits: string) => { if (digits !== value) onChange(digits); };
+  const toEnd = (el: HTMLInputElement) => {
+    const end = el.value.length;
+    if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end);
+  };
+  // In two halves, 1234 5678, so a code read off another screen is easy to keep your place in.
+  const half = CODE_LENGTH % 2 ? CODE_LENGTH : CODE_LENGTH / 2;
+  const at = Math.min(value.length, CODE_LENGTH - 1);
+  const box = (i: number) => {
+    const here = focused && i === at;
+    return (
+      <span key={i} className={`flex h-14 min-w-0 flex-1 items-center justify-center rounded-small border bg-surface-container-lowest font-brand text-display-sm font-bold tabular-nums text-on-surface transition-colors duration-short2 ${
+        here ? 'border-primary ring-1 ring-inset ring-primary' : 'border-outline'}`}>
+        {value[i] ?? (here && !busy ? <span className="h-6 w-0.5 animate-pulse bg-on-surface motion-reduce:animate-none" /> : null)}
+      </span>
+    );
+  };
+  const all = Array.from({ length: CODE_LENGTH }, (_, i) => i);
+  return (
+    <div className="relative mt-4">
+      <div aria-hidden="true" className="flex gap-3">
+        <div className="flex flex-1 gap-1.5">{all.slice(0, half).map(box)}</div>
+        {half < CODE_LENGTH && <div className="flex flex-1 gap-1.5">{all.slice(half).map(box)}</div>}
+      </div>
+      <input
+        ref={inputRef} value={value} readOnly={busy} autoFocus
+        type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" enterKeyHint="go"
+        autoCorrect="off" spellCheck={false}
+        aria-label={`Sign-in code, ${CODE_LENGTH} digits`} aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? 'signin-error' : undefined}
+        onChange={(e) => {
+          const digits = e.target.value.replace(/\D/g, '');
+          // A whole code arriving at once (the keyboard's suggestion) lands
+          // after anything typed: it's the newest digits that count. A digit
+          // typed past the end is dropped.
+          set(digits.length - value.length >= CODE_LENGTH ? digits.slice(-CODE_LENGTH) : digits.slice(0, CODE_LENGTH));
+        }}
+        onPaste={(e) => {
+          // A pasted code replaces what's there; a line of the email with
+          // the code in it pastes as just the code.
+          const text = e.clipboardData.getData('text');
+          const digits = text.match(new RegExp(`\\d{${CODE_LENGTH}}`))?.[0] ?? text.replace(/\D/g, '');
+          e.preventDefault();
+          if (busy || !digits) return;
+          set(digits.length >= CODE_LENGTH ? digits.slice(0, CODE_LENGTH) : (value + digits).slice(0, CODE_LENGTH));
+        }}
+        onFocus={(e) => { setFocused(true); toEnd(e.currentTarget); }}
+        onBlur={() => setFocused(false)}
+        onSelect={(e) => toEnd(e.currentTarget)}
+        // Invisible but there: transparent text and caret, no outline (the
+        // box being typed in shows where you are), and no autofill tint.
+        className="absolute inset-0 h-full w-full cursor-text bg-transparent text-title-sm text-transparent caret-transparent outline-none selection:bg-transparent autofill:[-webkit-text-fill-color:transparent] autofill:[transition:background-color_1000000s]"
+      />
+    </div>
   );
 }

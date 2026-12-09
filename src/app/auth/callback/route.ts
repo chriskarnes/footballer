@@ -11,7 +11,10 @@ export async function GET(request: Request) {
   if (code) {
     const db = await serverClient();
     const { error } = await db.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    // On by way of auth/land, a new request carrying the session just set,
+    // which sends a trainer signing in from a player tab to the trainer area.
+    // A relative Location, so the browser stays on the address it asked for.
+    if (!error) return new NextResponse(null, { status: 307, headers: { Location: `/auth/land?next=${encodeURIComponent(next)}` } });
   }
   // An expired or already-used link (or one opened in another browser):
   // Me says so and offers a fresh one, which lands where this one would have.
