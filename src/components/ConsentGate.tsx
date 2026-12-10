@@ -29,14 +29,16 @@ export function KeptList({ name, academy, privacy }: { name: string; academy: st
 /**
  * In place of training, for a player under 13 with no parent's or guardian's
  * agreement on file (0043). Two ways through: the parent is the one signed
- * in (they joined as a parent) and agrees here; or the player gives a
- * parent's email and the parent agrees from the link it gets.
+ * in (they joined as a parent, or the player joined with a parent's email
+ * and says so) and agrees here; or the player gives a parent's email and the
+ * parent agrees from the link it gets.
  */
 export function ConsentGate(p: ConsentGateProps) {
   return p.how === 'here' ? <AgreeHere {...p} /> : <AskByEmail {...p} />;
 }
 
-function AgreeHere({ name, academy, accountEmail, privacy }: ConsentGateProps) {
+/** `onBack`: opened from the ask screen ("that email is theirs"), which it goes back to. */
+function AgreeHere({ name, academy, accountEmail, privacy, onBack }: ConsentGateProps & { onBack?: () => void }) {
   const router = useRouter();
   const [ticked, setTicked] = useState(false);
   const [err, setErr] = useState('');
@@ -65,13 +67,19 @@ function AgreeHere({ name, academy, accountEmail, privacy }: ConsentGateProps) {
         We&rsquo;ll email {accountEmail ?? 'this account'} to confirm. You can change your mind any time: delete the account under Me, then My profile.
       </p>
       <p className="mt-6 text-body text-on-surface-variant">
-        Not {name}&rsquo;s parent or guardian? <SignOut to="/me" className="pressable font-semibold text-on-surface underline underline-offset-4" />
+        Not {name}&rsquo;s parent or guardian?{' '}
+        {onBack
+          ? <button type="button" onClick={onBack} className="pressable font-semibold text-on-surface underline underline-offset-4">Ask one by email instead</button>
+          : <SignOut to="/me" className="pressable font-semibold text-on-surface underline underline-offset-4" />}
       </p>
     </div>
   );
 }
 
-function AskByEmail({ name, sentTo, privacy, academy }: ConsentGateProps) {
+function AskByEmail(p: ConsentGateProps) {
+  const { name, sentTo, privacy, academy, accountEmail } = p;
+  // The account's own email is a parent's: they agree here, signed in as they are.
+  const [theirs, setTheirs] = useState(false);
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [editing, setEditing] = useState(!sentTo);
@@ -82,6 +90,7 @@ function AskByEmail({ name, sentTo, privacy, academy }: ConsentGateProps) {
     const r = await askParent(to).catch(offline);
     if (!r.ok) setErr(r.error); else { setEditing(false); router.refresh(); }
   });
+  if (theirs) return <AgreeHere {...p} onBack={() => setTheirs(false)} />;
   return (
     <div className="animate-pop pt-6">
       <h1 className="h-page">Ask a parent or guardian</h1>
@@ -108,6 +117,14 @@ function AskByEmail({ name, sentTo, privacy, academy }: ConsentGateProps) {
           </label>
           <button type="submit" disabled={busy || !email.trim()} className="btn-primary btn-big pressable mt-4 w-full">{busy ? 'Sending…' : 'Send'}</button>
         </form>
+      )}
+      {accountEmail && (
+        <div className="mt-5 border-t border-outline-variant pt-4">
+          <p className="text-body text-on-surface-variant">Signed up with a parent&rsquo;s or guardian&rsquo;s email?</p>
+          <button type="button" onClick={() => { setErr(''); setTheirs(true); }} className="btn-ghost pressable mt-2 w-full">
+            <span className="truncate">{accountEmail} is theirs</span>
+          </button>
+        </div>
       )}
       {err && <p role="alert" className="mt-3 text-body-sm font-semibold text-on-surface">{err}</p>}
       <KeptList name={name} academy={academy} privacy={privacy} />

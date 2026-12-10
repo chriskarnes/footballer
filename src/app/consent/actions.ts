@@ -20,14 +20,17 @@ const PER_DAY_ALL = 200;
 const FAILED = 'Couldn’t save that. Try again.';
 
 /**
- * A parent or guardian, signed in with their own email (they joined as a
- * parent), agrees for their player under 13 (0043). The confirmation email
- * follows a day later, from the daily clean-up.
+ * A parent or guardian, signed in with their own email, agrees for their
+ * player under 13 (0043): they joined as a parent, or the player joined with
+ * a parent's email and says so on the ask screen. Whoever is signed in has
+ * already shown that inbox is theirs with its code, so a link sent to it
+ * would show no more. The confirmation email goes to it a day later, from
+ * the daily clean-up.
  */
 export async function agreeHere(): Promise<Result> {
   const v = await getViewer();
   const gate = await myConsentGate();
-  if (!v.user || gate?.how !== 'here') return { ok: false, error: 'There’s nothing to agree to here.' };
+  if (!v.user || !gate) return { ok: false, error: 'There’s nothing to agree to here.' };
   const db = serviceDb();
   if (!db) return { ok: false, error: LATER };
   const { error } = await db.from('parent_consents').upsert({
@@ -50,7 +53,7 @@ export async function askParent(email: string): Promise<Result> {
   if (!v.user || gate?.how !== 'email') return { ok: false, error: 'There’s nothing to ask for here.' };
   const to = email.trim().toLowerCase();
   if (!looksLikeEmail(to)) return { ok: false, error: 'That doesn’t look like an email address.' };
-  if (to === (v.user.email ?? '').toLowerCase()) return { ok: false, error: 'Use a parent’s or guardian’s own email, not the one this account signs in with.' };
+  if (to === (v.user.email ?? '').toLowerCase()) return { ok: false, error: 'That’s the email this account signs in with. If it’s a parent’s or guardian’s, tap “is theirs” below.' };
   const db = serviceDb();
   if (!db) return { ok: false, error: LATER };
 
