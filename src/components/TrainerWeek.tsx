@@ -36,6 +36,11 @@ const Tick = ({ className }: { className: string }) => (
  * session if their trainer allows extras and there's one left, else Speed if
  * their trainer offers it. No week strip then; seven ticks would only say
  * "done" again. On a game day it's rest instead.
+ *
+ * With nothing left for today but more to come, it's "Done for today!" (or
+ * "Rest day", "Game day") and when the next one is, with no Start: a session
+ * headlined with a big Start read as "do this now", even with Thursday in
+ * small print above it. The week below still opens any of them.
  */
 export async function TrainerWeek({ week }: { week: MyWeek }) {
   const { items, today, schedule } = week;
@@ -49,26 +54,33 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
   // while a "Just for you" from Monday waits. Only the trainer's: an extra of
   // their own from an earlier day, never done, was theirs to skip, and the
   // week is done without it.
-  const next = set.find((i) => !i.done && i.weekday >= today) ?? set.find((i) => !i.done)
+  // With nothing of today's own left: a missed one to catch up on, as Extra
+  // session asks, unless they've trained today already (one a day is
+  // plenty); else a later day's, which the band says is for that day.
+  const doneToday = items.some((i) => i.done && (i.doneOn ?? i.weekday) === today);
+  const upcoming = set.find((i) => !i.done && i.weekday >= today);
+  const missed = set.find((i) => !i.done && i.weekday < today);
+  const next = (upcoming && (upcoming.weekday === today || doneToday || !missed) ? upcoming : missed ?? upcoming)
     ?? items.find((i) => !i.done && i.weekday >= today) ?? items.find((i) => !i.done && i.kind === 'addon') ?? null;
   // Only a set session is missed; an extra from an earlier day is just this week's.
   const extraLate = !!next && next.weekday < today && !set.includes(next);
-  const doneToday = items.some((i) => i.done && (i.doneOn ?? i.weekday) === today);
   const weekDone = !next && items.length > 0;
   const gameDay = !!schedule?.games.includes(today);
+  // Nothing left for today; the next one is on a later day.
+  const later = !!next && next.weekday > today;
+  const nextDay = next ? (next.weekday === today + 1 ? 'tomorrow' : DAYS[next.weekday]) : '';
 
   // One or two words on which day the headline is about.
   const when = !next || extraLate ? 'This week'
-    : next.weekday === today ? 'Today'
-    : next.weekday < today ? `Missed ${DAYS[next.weekday]}`
-    : doneToday ? `Today’s done · Next ${DAYS[next.weekday]}`
-    : `Next · ${DAYS[next.weekday]}`;
+    : next.weekday >= today ? 'Today'
+    : `Missed ${DAYS[next.weekday]}`;
 
   // The trainer's words for the band: a note they sent, newest unread first,
   // else what they said about this session. A note from another trainer
   // here gets that trainer's initial, not the owner's photo.
   const note = unread[0] ?? null;
-  const said = note ? note.body : next?.note ?? null;
+  // What they said about a later day's session waits for that day.
+  const said = note ? note.body : later ? null : next?.note ?? null;
   const author = note ? note.author : trainer?.name ?? null;
   const theirs = !note || (!!trainer?.name && note.author.split(' ')[0] === trainer.name);
   // When they next see their trainer, from their group's meeting day.
@@ -78,19 +90,14 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
     <section>
       <BrandBand compact>
         <BandTag>{when}</BandTag>
-        {weekDone ? (
-          <BandTitle>
-            <span className="flex items-center gap-3">
-              Week done!
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full accent-badge">
-                <Tick className="h-4 w-4" />
-              </span>
-            </span>
-          </BandTitle>
-        ) : (
-          <BandTitle>{next ? next.title : 'Nothing yet'}</BandTitle>
-        )}
-        {(!weekDone || gameDay) && (
+        {weekDone ? <DoneTitle>Week done!</DoneTitle>
+          : later ? (doneToday ? <DoneTitle>Done for today!</DoneTitle> : <BandTitle>{gameDay ? 'Game day' : 'Rest day'}</BandTitle>)
+          : <BandTitle>{next ? next.title : 'Nothing yet'}</BandTitle>}
+        {later && next ? (
+          <p className="mt-2 text-title-sm font-semibold text-on-surface-brand-variant">
+            {gameDay && !doneToday ? 'Rest up. ' : ''}Next up {nextDay}: {next.title}
+          </p>
+        ) : (!weekDone || gameDay) && (
           <p className="mt-2 text-title-sm font-semibold text-on-surface-brand-variant">
             {next ? `${next.minutes} min · ${next.drills} ${next.drills === 1 ? 'drill' : 'drills'}`
               : weekDone ? 'Game day. Rest up.' : 'Your trainer hasn’t set this week yet.'}
@@ -101,7 +108,7 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
           <TrainerSays href={note ? '/me/notes' : null} body={said}
                        name={author} photo={theirs ? trainer?.photo ?? null : null} more={note ? unread.length - 1 : 0} />
         )}
-        {next && (
+        {next && !later && (
           <StartLink href={`/train/${next.kind}/${next.ref}`} seen={note?.id}
                      className="btn-primary btn-on-brand btn-big pressable mt-4 w-full">
             Start
@@ -162,6 +169,24 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
         <div className="mt-4"><SoccerDaysPanel days={null} /></div>
       )}
     </section>
+  );
+}
+
+/** A band headline with the done badge beside it: the week, or today. */
+function DoneTitle({ children }: { children: string }) {
+  // In the line with the last word: beside the block, a wrapped "Done for
+  // today!" left the badge out at the far edge; loose, it wrapped alone.
+  const at = children.lastIndexOf(' ') + 1;
+  return (
+    <BandTitle>
+      {children.slice(0, at)}
+      <span className="whitespace-nowrap">
+        {children.slice(at)}
+        <span className="ml-3 inline-flex h-8 w-8 items-center justify-center rounded-full align-[0.1em] accent-badge">
+          <Tick className="h-4 w-4" />
+        </span>
+      </span>
+    </BandTitle>
   );
 }
 
