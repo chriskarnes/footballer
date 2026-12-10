@@ -215,10 +215,13 @@ export function buildWeek(input: {
     if (n === null) return;
     // Two groups on one program can be at different weeks: merge only when
     // they land on the same sessions.
+    // Put in its group after this week (last week, read for what was
+    // missed): none of it was theirs to do.
+    if (since > addDays(monday, 6)) return;
     const list = sessionsForWeek(input.sessions, programId, n);
     const sig = list.map((s) => s.id).join(',');
     if (!sig) return;
-    const from = since > monday && since <= addDays(monday, 6) ? weekdayOf(since) : 0;
+    const from = since > monday ? weekdayOf(since) : 0;
     if (seen.has(sig)) {
       const had = seen.get(sig)!;
       if (label) for (const it of had) if (!it.groups.includes(label)) it.groups.push(label);

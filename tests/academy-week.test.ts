@@ -27,6 +27,13 @@ test('a player added to a group on Thursday has no sessions on days already gone
   assert.ok(days(w).every((d) => d >= 3), `all from Thursday on, got ${days(w)}`);
 });
 
+// Read for last week's misses: put in the group this week, last week's
+// sessions were never theirs, and read as missed all of it.
+test('last week, for a player added to the group this week, is empty', () => {
+  const w = buildWeek({ ...base, today: '2026-11-05', groups: group('2026-10-26'), memberships: [{ group_id: 'g1', user_id: 'u1', added_at: '2026-11-10T15:00:00Z' }] });
+  assert.equal(w.length, 0);
+});
+
 test('a program started on Thursday starts on Thursday', () => {
   const w = buildWeek({ ...base, today: THU, groups: [], memberships: [], playerPrograms: [{ user_id: 'u1', program_id: 'p1', starts_on: THU }] });
   assert.ok(days(w).every((d) => d >= 3), `got ${days(w)}`);

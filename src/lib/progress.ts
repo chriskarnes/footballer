@@ -18,9 +18,12 @@ export type Progress = {
   hasPlan: boolean;
   /** This week: sessions finished, sessions the plan asks for, and how many of those were due by today. */
   done: number; planned: number; due: number;
-  /** Set sessions not done over the last seven days, so Monday doesn't wipe
-   *  last week's: this week's shortfall plus `carried`. */
+  /** Set sessions not done, this week's and last week's together, so Monday
+   *  doesn't wipe last week's. Nothing older counts. */
   missed: number;
+  /** The same, split: this week's from days already gone (today's is still
+   *  to do), and last week's (`carried`). */
+  missedThisWeek: number; missedLastWeek: number;
   daysSince: number | null;
   /** Weeks in a row, up to this one, with at least one session. */
   streak: number;
@@ -62,8 +65,7 @@ export function progress(input: {
   setCovered?: number[];
   /** Where `done` starts (YYYY-MM-DD), so a streak that reaches it reads "at least". */
   since?: string;
-  /** Last week's set sessions still inside the last seven days (the days
-   *  after today's weekday) and never done. */
+  /** Last week's set sessions never done, Monday to Sunday. */
   carried?: number;
 }): Progress {
   const { tz } = input;
@@ -111,9 +113,14 @@ export function progress(input: {
   const last = input.lastDone ? localDate(input.lastDone, tz) : null;
   const daysSince = last ? daysBetween(last, today) : null;
 
-  // Missed over the last seven days, not since Monday: a week skipped is
-  // still there on Monday, when it was wiped and read "On track".
-  const missed = Math.max(0, due - done) + (input.carried ?? 0);
+  // This week and last, not since Monday: a week skipped is still there on
+  // Monday, when it was wiped and read "On track". Each is named, so a
+  // trainer knows which week it was. This week's counts days already gone,
+  // as the week's list and dots do: today's session is "to do" until the day
+  // is over, not missed at breakfast. Done on another day still covers its own.
+  const missedThisWeek = week.filter((d) => !d.future && !d.today).reduce((a, d) => a + Math.max(0, d.planned - d.covered), 0);
+  const missedLastWeek = input.carried ?? 0;
+  const missed = missedThisWeek + missedLastWeek;
 
   // Silence outranks the plan: a player who hasn't trained in a week needs a
   // message whatever this week's arithmetic says.
@@ -125,13 +132,23 @@ export function progress(input: {
   if (daysSince === null) { status = 'bad'; reason = 'Hasn’t started'; }
   else if (daysSince >= QUIET_DAYS) { status = 'bad'; reason = `No training in ${daysSince} days`; }
   else if (hasPlan || missed) {
-    if (missed >= 2) { status = 'bad'; reason = `Missed ${missed} sessions`; }
-    else if (missed === 1) { status = 'warn'; reason = 'Missed 1 session'; }
+    if (missed) { status = missed >= 2 ? 'bad' : 'warn'; reason = missedLabel(missedThisWeek, missedLastWeek); }
     else { status = 'good'; reason = 'On track'; }
   } else if (daysSince <= 3) { status = 'good'; reason = 'Training'; }
   else { status = 'warn'; reason = `No training in ${daysSince} days`; }
 
-  return { status, reason, hasPlan, done, planned, due, missed, daysSince, streak, streakAtLeast, week, weeks, minutesThisWeek };
+  return { status, reason, hasPlan, done, planned, due, missed, missedThisWeek, missedLastWeek, daysSince, streak, streakAtLeast, week, weeks, minutesThisWeek };
+}
+
+/**
+ * "Missed 1 this week", "Missed 2 last week", or with both "Missed 1 this
+ * week, 2 last week": the week is the first thing a trainer asks about a
+ * miss. Short, to sit in a tag beside Nudge on a phone; the tag breaks a
+ * long one at its comma.
+ */
+export function missedLabel(thisWeek: number, lastWeek: number): string {
+  if (thisWeek && lastWeek) return `Missed ${thisWeek} this week, ${lastWeek} last week`;
+  return thisWeek ? `Missed ${thisWeek} this week` : `Missed ${lastWeek} last week`;
 }
 
 /** "today", "yesterday", "3 days ago", "never". */

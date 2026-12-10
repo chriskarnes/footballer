@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Status } from '@/lib/progress';
 
 /**
@@ -19,5 +20,10 @@ export function InactiveTag() {
 }
 
 export function StatusTag({ status, children }: { status: Status; children: React.ReactNode }) {
-  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-caption font-semibold ${STATUS_TONE[status]}`}>{children}</span>;
+  // Words break only at a comma: "Missed 1 this week, 2 last week" goes onto
+  // two lines on a narrow phone card, never mid-phrase, and never under Nudge.
+  const body = typeof children === 'string'
+    ? children.split(/(?<=,) /).map((part, i) => <Fragment key={i}>{i ? ' ' : ''}<span className="whitespace-nowrap">{part}</span></Fragment>)
+    : <span className="whitespace-nowrap">{children}</span>;
+  return <span className={`inline-block max-w-full rounded-large px-2.5 py-0.5 text-caption font-semibold ${STATUS_TONE[status]}`}>{body}</span>;
 }
