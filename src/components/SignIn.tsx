@@ -16,8 +16,8 @@ import { CONTACT_EMAIL } from '@/lib/legal';
  * for — the join page uses it for "Join as a player".
  */
 const ASKED_FOR = 'signin-next';
-/** Digits in the emailed code: Supabase's "Email OTP length", 8 for this project. */
-const CODE_LENGTH = 8;
+/** Digits in the emailed code. Must match Supabase's "Email OTP Length" (Auth → Providers → Email), 6 to 10; 6 is the shortest it allows. */
+const CODE_LENGTH = 6;
 /** Where a sign-in goes next: auth/land sends a trainer from a player tab on to the trainer area. */
 const landing = (next: string) => `/auth/land?next=${encodeURIComponent(safeNext(next, '/me'))}`;
 
@@ -200,7 +200,7 @@ function CodeBoxes({ value, onChange, inputRef, busy, invalid }: {
     const end = el.value.length;
     if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end);
   };
-  // In two halves, 1234 5678, so a code read off another screen is easy to keep your place in.
+  // In two halves, 123 456, so a code read off another screen is easy to keep your place in.
   const half = CODE_LENGTH % 2 ? CODE_LENGTH : CODE_LENGTH / 2;
   const at = Math.min(value.length, CODE_LENGTH - 1);
   const box = (i: number) => {
