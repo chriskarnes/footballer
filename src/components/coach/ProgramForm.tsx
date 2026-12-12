@@ -41,7 +41,7 @@ export function ProgramForm({ program, solo = 0 }: { program?: { id: string; nam
               setDeleting(true);
               const r = await deleteProgram(program.id).catch(offline);
               setDeleting(false); setConfirm(false);
-              if (r.ok) { toast('Program deleted.'); router.push('/coach/content'); router.refresh(); } else setGone(r.error);
+              if (r.ok) { toast('Program deleted.'); router.push('/coach/content'); } else setGone(r.error);
             }} />
           {gone && <p role="alert" className="text-center text-body font-semibold text-on-surface">{gone}</p>}
         </>

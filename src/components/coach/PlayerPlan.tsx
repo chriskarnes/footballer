@@ -2,7 +2,6 @@
 import { offline } from '@/lib/plain-error';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { addLibrarySession, buildWeeksFor, removeBuiltSession, saveBuiltSession, savePlan, setMode, swapLibrarySession } from '@/app/coach/plan-actions';
 import { removeAddon } from '@/app/coach/content-actions';
 import { Chip } from '@/components/Chip';
@@ -104,7 +103,6 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
   /** Sessions they've done, by the session's id, with how it felt. */
   runs?: Record<string, { feel: 'easy' | 'right' | 'hard' | null }>;
 }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState('');
   // Where the error belongs: a session's id, `week:this|next`, `settings`, or
@@ -178,7 +176,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     const r = await f().catch(offline);
     close?.();
     if (!r.ok) fault(r.error ?? 'That didn’t work.', at);
-    else { if ('why' in r) setWhy(r.why ?? ''); after?.(); toast(said); router.refresh(); }
+    else { if ('why' in r) setWhy(r.why ?? ''); after?.(); toast(said); }
   });
 
   // Leveling up isn't here: it's the academy's, from Settings, for everyone.

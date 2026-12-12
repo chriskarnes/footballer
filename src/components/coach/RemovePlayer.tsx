@@ -38,7 +38,6 @@ export function RemoveTrainer({ userId, name }: { userId: string; name: string }
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  const router = useRouter();
   const toast = useToast();
   return (
     <>
@@ -54,7 +53,7 @@ export function RemoveTrainer({ userId, name }: { userId: string; name: string }
           setBusy(true);
           const r = await removeMember(userId).catch(offline);
           setBusy(false); setOpen(false);
-          if (r.ok) { toast(`${name} removed.`); router.refresh(); } else setErr(r.error);
+          if (r.ok) { toast(`${name} removed.`); } else setErr(r.error);
         }} />
     </>
   );

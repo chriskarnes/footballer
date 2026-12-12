@@ -2,7 +2,6 @@
 import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
 import { useToast } from '@/components/coach/Toast';
-import { useRouter } from 'next/navigation';
 import { copyWeek } from '@/app/coach/content-actions';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 
@@ -17,14 +16,13 @@ import { ConfirmSheet } from '@/components/ConfirmSheet';
 export function CopyWeek({ programId, from, to, label, onNow = [] }: { programId: string; from: number; to: number; label?: string; onNow?: string[] }) {
   const [busy, start] = useTransition();
   const [err, setErr] = useState('');
-  const router = useRouter();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
   const go = () => start(async () => {
     setErr('');
     const r = await copyWeek(programId, from, to).catch(offline);
     setAsking(false);
-    if (r.ok) { toast(label ? `Week ${to} can now be changed.` : `Copied to week ${to}.`); router.refresh(); }
+    if (r.ok) { toast(label ? `Week ${to} can now be changed.` : `Copied to week ${to}.`); }
     else setErr(r.error);
   });
   return (

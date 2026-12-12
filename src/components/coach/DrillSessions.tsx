@@ -43,7 +43,7 @@ export function DrillSessions({ drillId, library = [], programs, fresh }: {
     if (!r.ok) { setError(r.error); router.refresh(); return; }
     setSaved(new Set(on));
     toast('Saved.');
-    if (fresh) router.push('/coach/drills'); else router.refresh();
+    if (fresh) router.push('/coach/drills');
   });
 
   if (!library.length && !programs.some((p) => p.weeks.length)) {

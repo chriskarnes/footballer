@@ -142,14 +142,22 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // The player tabs' settings, read on the trainer area too: this layout is
   // kept across client-side navigations, so a trainer who goes to Player
   // view gets the tab bar drawn from these.
-  const [lib, speed] = await Promise.all([
-    libraryFor().catch(() => ({ drills: true, own: false })),
-    speedAllowed().catch(() => true),
-  ]);
+  //
   // Families pay (0038): a player whose free days are over sees the way to
   // pay in place of their training. Read here, once per full page load; the
   // page they come back to from Stripe is one.
-  const m = await myMembership();
+  //
+  // A player under 13 with no parent's or guardian's agreement yet (0043):
+  // that comes first, in place of training and of any paywall.
+  //
+  // None of the four needs another's answer, so they're asked together: one
+  // after another, each waited on the database in turn, on every page.
+  const [lib, speed, m, gate] = await Promise.all([
+    libraryFor().catch(() => ({ drills: true, own: false })),
+    speedAllowed().catch(() => true),
+    myMembership(),
+    myConsentGate(),
+  ]);
   const membership = !m ? null : {
     lock: m.access.state === 'locked' || m.access.state === 'paused'
       ? { academy: m.academyName, price: dollars(m.terms.priceCents), line: membershipLine(m.terms, m.access, m.row), paused: m.access.state === 'paused',
@@ -159,9 +167,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         ? `${m.access.daysLeft} free ${m.access.daysLeft === 1 ? 'day' : 'days'} left, then ${dollars(m.terms.priceCents)} a month. Add a card.`
         : null,
   };
-  // A player under 13 with no parent's or guardian's agreement yet (0043):
-  // that comes first, in place of training and of any paywall.
-  const gate = await myConsentGate();
   const consent = gate && { ...gate, privacy: await rootHref('/privacy') };
   return (
     <html lang="en">

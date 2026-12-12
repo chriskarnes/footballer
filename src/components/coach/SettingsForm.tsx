@@ -67,7 +67,6 @@ export function SettingsForm({ initial, children }: { initial: SettingsValues; c
       setSaved((s) => ({ ...s, ...Object.fromEntries(keys.map((k) => [k, next[k]])) }));
     }
     toast('Saved.');
-    router.refresh();
   });
 
   return (

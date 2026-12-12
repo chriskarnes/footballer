@@ -25,7 +25,6 @@ export function ArchiveGroup({ id, name, archived }: { id: string; name: string;
     setAsking(false);
     toast(archived ? 'Group back in use.' : 'Group finished.');
     router.push(archived ? `/coach/groups/${id}` : '/coach/groups');
-    router.refresh();
   });
 
   return (

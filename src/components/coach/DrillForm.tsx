@@ -158,7 +158,7 @@ export function DeleteDrill({ id, back }: { id: string; back: string }) {
           const r = await deleteDrill(id).catch(offline);
           setDeleting(false); setConfirm(false);
           // In the app, not a reload, so the toast survives the move.
-          if (r.ok) { toast('Drill deleted.'); router.push(back || '/coach/drills'); router.refresh(); } else setGone(r.error);
+          if (r.ok) { toast('Drill deleted.'); router.push(back || '/coach/drills'); } else setGone(r.error);
         }} />
       {gone && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{gone}</p>}
     </div>

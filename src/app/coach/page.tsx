@@ -45,20 +45,23 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   if ('page' in gate) return gate.page;
   const { db, academy, role, user } = gate.viewer;
   const { group, ready, unset: unsetOnly } = await searchParams;
-  const [content, setup] = await Promise.all([loadContent(db, academy.id), readSetup(db, academy.id)]);
-  // A new academy's owner is led back to the checklist until it's done.
-  const steps = role === 'owner' && setup.ready && !setup.done ? setupSteps(setup, content) : null;
-
-  // Who's paying, who isn't, and who's switched off (0038, 0040).
-  const { terms, marks } = await rosterMarks(db, academy.id);
-  // Where the trainer pays (0037): the owner's own billing, to say when a card is due.
-  const billing = role === 'owner' && terms?.mode === 'trainer_pays' && billingOn()
-    ? await db.from('academy_billing').select('status, free_until').eq('academy_id', academy.id).maybeSingle()
-        .then((r: { data: { status: string | null; free_until: string | null } | null; error: unknown }) => (r.error ? null : r.data ?? { status: null, free_until: null }), () => null)
-    : null;
+  // Everything this page reads, asked at once: none of it needs another's
+  // answer. It used to be seven rounds to the database, one after another.
+  // The players are built from the content, so they're handed its promise.
   const today = localDate(new Date(), academy.timeZone);
-  const [{ players: all, error }, { data: invite }, { data: asking }, { data: me }, { data: nudges }] = await Promise.all([
-    loadPlayers(db, academy, { content }),
+  const contentP = loadContent(db, academy.id);
+  const [content, setup, { terms, marks }, billingRow, { players: all, error }, { data: invite }, { data: asking }, { data: me }, { data: nudges }] = await Promise.all([
+    contentP,
+    readSetup(db, academy.id),
+    // Who's paying, who isn't, and who's switched off (0038, 0040).
+    rosterMarks(db, academy.id),
+    // Where the trainer pays (0037): the owner's own billing, to say when a
+    // card is due. Read for any owner, kept below only when the trainer pays.
+    role === 'owner' && billingOn()
+      ? db.from('academy_billing').select('status, free_until').eq('academy_id', academy.id).maybeSingle()
+          .then((r: { data: { status: string | null; free_until: string | null } | null; error: unknown }) => (r.error ? null : r.data ?? { status: null, free_until: null }), () => null)
+      : Promise.resolve(null),
+    loadPlayers(db, academy, { content: contentP }),
     db.from('academy_invites').select('code').eq('academy_id', academy.id).eq('role', 'player').maybeSingle(),
     // Before 0006 runs the table isn't there; that's an error, read as none.
     db.from('join_requests').select('*').eq('academy_id', academy.id)
@@ -70,6 +73,9 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       .gte('notes.created_at', new Date(Date.now() - 15 * 86400000).toISOString())
       .then((r: { data: unknown }) => r, () => ({ data: null })),
   ]);
+  const billing = terms?.mode === 'trainer_pays' ? billingRow : null;
+  // A new academy's owner is led back to the checklist until it's done.
+  const steps = role === 'owner' && setup.ready && !setup.done ? setupSteps(setup, content) : null;
   const nudged = nudgedLines((nudges ?? []) as NudgeRow[], today, academy.timeZone);
   // A trainer invited in has no name yet; the owner gives theirs in setup.
   const askName = !steps && !me?.display_name;

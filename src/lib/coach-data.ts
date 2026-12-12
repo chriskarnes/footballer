@@ -1,7 +1,7 @@
 import 'server-only';
 import type { Academy } from './branding-server';
 import { addDays, localDate, progress, type Done, type PlanDay, type Progress } from './progress';
-import { loadCompletions, loadContent, type AcademyContent } from './academy-data';
+import { loadCompletions, loadContent, type AcademyContent, type CompletionRun } from './academy-data';
 import { asPlanDays, buildWeek, nothingSetIn, setItems, type WeekItem } from './academy-week';
 import { plain } from '@/lib/plain-error';
 
@@ -24,20 +24,23 @@ export function nameOf(r: { display_name: string | null; email: string | null })
  * all the dashboard draws; a single player's page asks for longer.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function loadPlayers(db: any, academy: Academy, opts: { player?: string; days?: number; content?: AcademyContent } = {}) {
+export async function loadPlayers(db: any, academy: Academy, opts: { player?: string; days?: number; content?: AcademyContent | Promise<AcademyContent> } = {}) {
   const since = new Date(Date.now() - (opts.days ?? 35) * 86400000).toISOString();
-  const [{ data, error }, content] = await Promise.all([
+  // All three at once: the completions used to wait for the players, only
+  // to learn there were some. A page that's loading the content itself can
+  // hand over the promise, so the two don't wait on each other either.
+  const [{ data, error }, content, all] = await Promise.all([
     db.rpc('academy_players', { p_academy: academy.id, p_since: since, p_player: opts.player ?? null }),
-    opts.content ? Promise.resolve(opts.content) : loadContent(db, academy.id),
+    opts.content ?? loadContent(db, academy.id),
+    // What each player finished from their trainer's week, to tick its
+    // items: this week and last, both counted for what was missed.
+    loadCompletions(db, academy.id, new Date(Date.now() - 15 * 86400000).toISOString(), opts.player)
+      .catch(() => ({ data: [] as CompletionRun[], error: null })),
   ]);
   if (error) return { players: [] as Player[], error: plain(error, 'Couldn’t load your players.') };
   const today = localDate(new Date(), academy.timeZone);
   const ids = ((data ?? []) as Raw[]).map((r) => r.user_id);
-  // What each player finished from their trainer's week, to tick its items:
-  // this week and last, both counted for what was missed.
-  const { data: ticks } = ids.length && content.ready
-    ? await loadCompletions(db, academy.id, new Date(Date.now() - 15 * 86400000).toISOString(), opts.player)
-    : { data: [] };
+  const ticks = ids.length && content.ready ? all.data : [];
   const players: Player[] = ((data ?? []) as Raw[]).map((r) => {
     const name = nameOf(r);
     const completions = ((ticks ?? []) as { user_id: string; source: string; source_ref: string | null; completed_at: string | null }[])

@@ -1,7 +1,6 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import { useToast } from '@/components/coach/Toast';
-import { useRouter } from 'next/navigation';
 import { saveSoccerDays } from '@/app/schedule-actions';
 import { NO_SIGNAL } from '@/lib/plain-error';
 import type { TeamDays } from '@/lib/academy-week';
@@ -84,7 +83,6 @@ export function SoccerDays({ days, userId }: { days: TeamDays | null; userId?: s
   const [week, setWeek] = useState<Kind[]>(saved);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const router = useRouter();
   // Only the trainer area has a toast; for a player this does nothing.
   const toast = useToast();
 
@@ -107,7 +105,6 @@ export function SoccerDays({ days, userId }: { days: TeamDays | null; userId?: s
     if (!r.ok) { setError(r.error); return; }
     setSaved(week);
     toast('Saved.');
-    router.refresh();
   });
 
   return (

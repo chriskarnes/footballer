@@ -1,7 +1,7 @@
 import 'server-only';
 import { cache } from 'react';
 import { getViewer } from './viewer';
-import { loadDefaults } from './academy-data';
+import { loadDefaultsOnce } from './academy-data';
 
 /**
  * Whether this viewer gets Speed & Stamina (0019). It's the trainer's choice
@@ -12,5 +12,5 @@ import { loadDefaults } from './academy-data';
 export const speedAllowed = cache(async (): Promise<boolean> => {
   const v = await getViewer();
   if (!v.academy || !v.user || !v.role || v.staff) return true;
-  return (await loadDefaults(v.db, v.academy.id)).playerSpeed;
+  return (await loadDefaultsOnce(v.db, v.academy.id)).playerSpeed;
 });

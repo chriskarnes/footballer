@@ -3,7 +3,6 @@ import { offline } from '@/lib/plain-error';
 import Link from 'next/link';
 import { shortDate } from '@/lib/dates';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { assignProgram, setMembership, unassignProgram } from '@/app/coach/content-actions';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
@@ -15,7 +14,6 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** Runs an action, shows its error, refreshes the page when it worked. */
 function useRun() {
-  const router = useRouter();
   const [busy, start] = useTransition();
   const [err, setErr] = useState('');
   const toast = useToast();
@@ -25,7 +23,7 @@ function useRun() {
     setErr('');
     const r = await f().catch(offline);
     close?.();
-    if (!r.ok) setErr(r.error ?? 'That didn’t work.'); else { after?.(); toast(said); router.refresh(); }
+    if (!r.ok) setErr(r.error ?? 'That didn’t work.'); else { after?.(); toast(said); }
   });
   return { busy, start, err, setErr, run };
 }

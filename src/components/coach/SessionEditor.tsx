@@ -385,7 +385,7 @@ function Remove({ label, title, body, confirm, run, then }: {
           setBusy(true);
           const r = await run().catch(offline);
           setBusy(false); setOpen(false);
-          if (r.ok) { toast(confirm === 'Delete' ? 'Session deleted.' : 'Removed.'); router.push(then); router.refresh(); }
+          if (r.ok) { toast(confirm === 'Delete' ? 'Session deleted.' : 'Removed.'); router.push(then); }
           else setErr(r.error ?? 'Couldn’t do that.');
         }} />
     </>

@@ -30,7 +30,7 @@ export function PlayerMenu({ userId, first, active, mode, paid }: {
     setAsk(null);
     if (!r.ok) { setErr(r.error); return; }
     toast(said);
-    if (then) then(); else router.refresh();
+    then?.();
   });
 
   const items: MenuItem[] = [

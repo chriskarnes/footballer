@@ -45,9 +45,10 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
   const { group } = await searchParams;
-  const content = await loadContent(db, academy.id);
-  const [{ players: all, error }, { marks }, { data: invite }] = await Promise.all([
-    loadPlayers(db, academy, { content }), rosterMarks(db, academy.id),
+  // One round: the players are handed the content's promise.
+  const contentP = loadContent(db, academy.id);
+  const [content, { players: all, error }, { marks }, { data: invite }] = await Promise.all([
+    contentP, loadPlayers(db, academy, { content: contentP }), rosterMarks(db, academy.id),
     db.from('academy_invites').select('code').eq('academy_id', academy.id).eq('role', 'player').maybeSingle(),
   ]);
   if (error) return <LoadFailed title="This week" path="/coach/week" />;

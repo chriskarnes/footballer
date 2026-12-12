@@ -2,7 +2,6 @@
 import { offline } from '@/lib/plain-error';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { addToGroupWeek, addToWeek, type AddPick } from '@/app/coach/plan-actions';
 import { useToast } from './Toast';
 import type { DrillRow, LibrarySession } from '@/lib/academy-week';
@@ -31,7 +30,6 @@ export function AddToThisWeek({ to, library, drills, today, day, games = [], tak
   /** For one player: their games, and the days that already have a session. */
   games?: number[]; taken?: number[];
 }) {
-  const router = useRouter();
   const toast = useToast();
   const [busy, start] = useTransition();
   const [open, setOpen] = useState(false);
@@ -74,7 +72,6 @@ export function AddToThisWeek({ to, library, drills, today, day, games = [], tak
       toast(`${chosen.name} added to ${LONG[on]}.`);
     }
     close();
-    router.refresh();
   });
 
   return (

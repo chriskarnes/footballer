@@ -1,6 +1,5 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import type { GroupRow } from '@/lib/academy-week';
 import { setMembership } from '@/app/coach/content-actions';
 import { removeFromGroup } from '@/app/coach/plan-actions';
@@ -81,7 +80,6 @@ function AddPlayers({ groupId, groupName, people, onDone }: {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState('');
   const [, start] = useTransition();
-  const router = useRouter();
   const toast = useToast();
 
   const words = q.trim().toLowerCase();
@@ -96,7 +94,6 @@ function AddPlayers({ groupId, groupName, people, onDone }: {
     setBusy(null);
     if (!r.ok) { setErr(r.error ?? 'That didn’t work.'); return; }
     toast(`${p.name.split(' ')[0]} is in ${groupName}.`);
-    router.refresh();
   });
 
   return (
@@ -141,7 +138,6 @@ function RemoveMember({ groupId, groupName, userId, name }: { groupId: string; g
   const [asking, setAsking] = useState(false);
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
-  const router = useRouter();
   const toast = useToast();
   const first = name.split(' ')[0];
   return (
@@ -154,7 +150,7 @@ function RemoveMember({ groupId, groupName, userId, name }: { groupId: string; g
         onConfirm={() => start(async () => {
           const r = await setMembership(groupId, userId, false).catch(offline);
           if (!r.ok) { setErr(r.error ?? 'That didn’t work.'); return; }
-          setAsking(false); toast(`${first} is out of ${groupName}.`); router.refresh();
+          setAsking(false); toast(`${first} is out of ${groupName}.`);
         })} />
     </>
   );
@@ -173,7 +169,6 @@ export function AddedThisWeek({ groupId, groupName, items }: {
   const [asking, setAsking] = useState<(typeof items)[number] | null>(null);
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
-  const router = useRouter();
   const toast = useToast();
   return (
     <div className="mt-4">
@@ -205,7 +200,6 @@ export function AddedThisWeek({ groupId, groupName, items }: {
           toast(r.removed
             ? `Taken out of ${r.removed} ${r.removed === 1 ? 'week' : 'weeks'}.${r.kept ? ` ${r.kept} already did it, so it stays in theirs.` : ''}`
             : 'They’ve all done it, so it stays in their weeks.');
-          router.refresh();
         })} />
     </div>
   );

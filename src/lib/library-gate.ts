@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { libraryAllowed as licensed } from './branding-server';
 import { getViewer } from './viewer';
-import { loadDefaults } from './academy-data';
+import { loadDefaultsOnce } from './academy-data';
 
 /**
  * Whether this viewer gets the libraries, as their trainer set it (0015).
@@ -25,7 +25,7 @@ export const libraryFor = cache(async (): Promise<{ drills: boolean; own: boolea
   // Visitors (signed out, or not in this academy) see it only on the demo,
   // which is the public showcase; the other licensed academies are private.
   if (!v.academy || !v.user || !v.role) return { drills: base && (!v.academy || v.academy.slug === 'demo'), own: false };
-  const browse = (await loadDefaults(v.db, v.academy.id)).playerLibrary;
+  const browse = (await loadDefaultsOnce(v.db, v.academy.id)).playerLibrary;
   if (base) return { drills: v.staff || browse, own: false };
   return { drills: false, own: browse };
 });

@@ -1,6 +1,5 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { moveItem } from '@/app/schedule-actions';
 import { NO_SIGNAL } from '@/lib/plain-error';
 
@@ -21,7 +20,6 @@ export function MoveDay({ itemKey, weekday, placed, title, today, games = [] }: 
   const [day, setDay] = useState(weekday);
   const [pending, start] = useTransition();
   const [err, setErr] = useState('');
-  const router = useRouter();
 
   const change = (to: number) => {
     const was = day;
@@ -31,7 +29,6 @@ export function MoveDay({ itemKey, weekday, placed, title, today, games = [] }: 
         .catch(() => ({ ok: false as const, error: NO_SIGNAL }));
       // A failed move snaps back, and says so under the picker.
       if (!r.ok) { setDay(was); setErr(r.error); return; }
-      router.refresh();
     });
   };
 

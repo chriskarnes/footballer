@@ -42,7 +42,17 @@ export default async function GroupPage({ params }: {
   const gate = await staffOnly(`/coach/groups/${id}`);
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const [c, { players, error }, { marks }] = await Promise.all([loadContent(db, academy.id), loadPlayers(db, academy), rosterMarks(db, academy.id)]);
+  // One round: loadPlayers is handed the content's promise (on its own it
+  // loaded a second copy), and this week's group pushes are read alongside.
+  const thisMonday = mondayOf(localDate(new Date(), academy.timeZone));
+  const contentP = loadContent(db, academy.id);
+  // What was added for the whole group this week (0045), one entry for each
+  // time it was added: one insert, so one created_at. Before 0045, none.
+  const [c, { players, error }, { marks }, { data: pushedRaw }] = await Promise.all([
+    contentP, loadPlayers(db, academy, { content: contentP }), rosterMarks(db, academy.id),
+    db.from('player_week_sessions').select('id, user_id, name, weekday, created_at')
+      .eq('academy_id', academy.id).eq('group_id', id).eq('made_by', 'added').eq('week_of', thisMonday).order('created_at'),
+  ]);
   const g = c.groups.find((x) => x.id === id);
   if (!g) notFound();
   if (error) return <LoadFailed title={g.name} path={`/coach/groups/${id}`} back={{ href: '/coach/groups', label: 'Groups' }} />;
@@ -94,10 +104,6 @@ export default async function GroupPage({ params }: {
   // A word, not a pill: a column of pills read as one more set of buttons.
   const NUDGE = 'inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm font-semibold text-on-surface underline underline-offset-4 hover:decoration-2';
 
-  // What was added for the whole group this week (0045), one entry for each
-  // time it was added: one insert, so one created_at. Before 0045, none.
-  const { data: pushedRaw } = await db.from('player_week_sessions').select('id, user_id, name, weekday, created_at')
-    .eq('academy_id', academy.id).eq('group_id', g.id).eq('made_by', 'added').eq('week_of', monday).order('created_at');
   const batches = new Map<string, { id: string; user_id: string; name: string; weekday: number }[]>();
   for (const r of (pushedRaw ?? []) as { id: string; user_id: string; name: string; weekday: number; created_at: string }[])
     batches.set(r.created_at, [...(batches.get(r.created_at) ?? []), r]);

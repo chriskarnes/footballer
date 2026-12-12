@@ -1,6 +1,5 @@
 'use client';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useBackdropClose } from '@/lib/use-backdrop-close';
 import { useToast } from './Toast';
 import { NoteComposer, type NoteGroup, type NotePlayer, type NoteTo } from './NoteComposer';
@@ -25,7 +24,6 @@ export function NoteProvider({ players, groups = [], only = false, children }: {
   const [ask, setAsk] = useState<Ask | null>(null);
   const setToast = useToast();
   const ref = useRef<HTMLDialogElement>(null);
-  const router = useRouter();
   const backdrop = useBackdropClose(() => setAsk(null));
 
   useEffect(() => {
@@ -67,7 +65,6 @@ export function NoteProvider({ players, groups = [], only = false, children }: {
                               // One player, picked or fixed: by name, as the button said it.
                               const one = n === 1 ? players.find((p) => p.id === (fixed?.id ?? ids[0])) : undefined;
                               setToast(one ? `Sent to ${one.name.split(' ')[0]}.` : `Sent to ${n} ${n === 1 ? 'player' : 'players'}.`);
-                              router.refresh();
                             }} />
             </div>
           </div>

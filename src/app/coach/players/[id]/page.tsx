@@ -49,9 +49,12 @@ export default async function PlayerPage({ params }: {
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
 
-  const content = await loadContent(db, academy.id);
-  const [{ players, error }, { data: notes }, { data: runsRaw }, { data: speedRaw }] = await Promise.all([
-    loadPlayers(db, academy, { player: id, days: READ_DAYS, content }),
+  // One round for everything: the player is handed the content's promise,
+  // and the roster marks no longer wait until the rest is in.
+  const contentP = loadContent(db, academy.id);
+  const [content, { players, error }, { data: notes }, { data: runsRaw }, { data: speedRaw }, { terms, marks }] = await Promise.all([
+    contentP,
+    loadPlayers(db, academy, { player: id, days: READ_DAYS, content: contentP }),
     db.from('note_recipients')
       .select('seen_at, notes!inner(id, body, kind, author_name, created_at, academy_id)')
       .eq('user_id', id).eq('notes.academy_id', academy.id),
@@ -59,6 +62,7 @@ export default async function PlayerPage({ params }: {
     loadCompletions(db, academy.id, new Date(Date.now() - 15 * 86400000).toISOString(), id),
     // Their Speed test days, from their account (0024). Before that, nothing.
     db.rpc('academy_player_speed_tests', { p_academy: academy.id, p_player: id }).then((r) => r, () => ({ data: null })),
+    rosterMarks(db, academy.id),
   ]);
   const tests = (Array.isArray(speedRaw) ? speedRaw : []) as { date: string; values: Record<string, number> }[];
   const runs: Record<string, { feel: 'easy' | 'right' | 'hard' | null }> = {};
@@ -67,7 +71,6 @@ export default async function PlayerPage({ params }: {
   if (error) return <LoadFailed title="Player" path={`/coach/players/${id}`} back={{ href: '/coach', label: 'Players' }} />;
   const p = players[0];
   if (!p) notFound();
-  const { terms, marks } = await rosterMarks(db, academy.id);
   const mark = marks.get(p.user_id);
   const pr = p.progress;
   const soccer = content.schedules.find((x) => x.user_id === p.user_id);

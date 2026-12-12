@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { sendNudges } from '@/app/coach/actions';
 import { offline } from '@/lib/plain-error';
 import { useBackdropClose } from '@/lib/use-backdrop-close';
@@ -23,7 +22,6 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
   const ref = useRef<HTMLDialogElement>(null);
-  const router = useRouter();
   const toast = useToast();
 
   useEffect(() => {
@@ -48,7 +46,6 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
     }
     close(); setSkip(new Set());
     toast(`Nudged ${r.sent} ${r.sent === 1 ? 'player' : 'players'}.`);
-    router.refresh();
   });
 
   if (people.length < 2) return null;

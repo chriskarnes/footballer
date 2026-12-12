@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import type { AddonRow, CustomRow, DrillRow, GroupRow, LibrarySession, MoveRow, PlayerProgramRow, ProgramRow, ScheduleRow, SessionRow } from './academy-week';
 import { DEFAULT_TARGET, sessionMinutes, type Target } from './week-builder';
 
@@ -65,7 +66,7 @@ export async function loadContent(db: any, academyId: string, opts: { addonsSinc
     only(db.from('session_moves').select('user_id, week_of, item_key, weekday').eq('academy_id', academyId).gte('week_of', since)),
     customQuery(db, academyId, since, opts.player),
     withFallback((c) => db.from('player_plans').select(c).eq('academy_id', academyId), 'user_id, sessions, minutes, focus, autopilot', ', progress, mode, program_from', ', progress, mode', ', progress'),
-    loadDefaults(db, academyId),
+    loadDefaultsOnce(db, academyId),
     db.from('library_sessions').select('id, name, drill_ids').eq('academy_id', academyId).order('name'),
   ]);
   return {
@@ -107,6 +108,14 @@ export async function loadDefaults(db: any, academyId: string): Promise<Defaults
         playerLibrary: data.player_library ?? false, playerExtras: data.player_extras ?? 0, playerSpeed: data.player_speed ?? true }
     : { ...DEFAULT_TARGET, progress: true, playerLibrary: false, playerExtras: 0, playerSpeed: true };
 }
+
+/**
+ * loadDefaults, once per request: the layout's library and Speed gates and
+ * loadContent all read the same row. Keyed by the client too, which is the
+ * one getViewer made for this request. Outside a render (actions, the cron)
+ * React's cache calls straight through, so a save is never read stale.
+ */
+export const loadDefaultsOnce = cache(loadDefaults);
 
 /** Built-week sessions with their notes; without them before migration 0011 adds the column. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

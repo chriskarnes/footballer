@@ -1,7 +1,6 @@
 'use client';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
 import { giveProgram, unassignProgram } from '@/app/coach/content-actions';
 import { offline } from '@/lib/plain-error';
 import { nameList } from '@/lib/program-players';
@@ -38,7 +37,6 @@ export function ProgramPlayers({ programId, programName, groups, players, candid
   const [removing, setRemoving] = useState<{ userId: string; name: string } | null>(null);
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
-  const router = useRouter();
   const toast = useToast();
   const shown = all ? players : players.slice(0, SHOWN);
 
@@ -50,7 +48,7 @@ export function ProgramPlayers({ programId, programName, groups, players, candid
       // Closed either way: left open, it would hide the error drawn behind it.
       setRemoving(null);
       if (!r.ok) { setErr(r.error); return; }
-      toast(`${first(who.name)} is off ${programName}.`); router.refresh();
+      toast(`${first(who.name)} is off ${programName}.`);
     });
   };
 
@@ -127,7 +125,6 @@ function Picker({ programId, programName, candidates, onClose }: {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
-  const router = useRouter();
   const toast = useToast();
 
   const words = q.trim().toLowerCase();
@@ -145,11 +142,11 @@ function Picker({ programId, programName, candidates, onClose }: {
     if (!r.ok) {
       setErr(r.error);
       // Given, but a switch didn't take: the list above has changed all the same.
-      if ('given' in r && r.given) { setPicked(new Set()); router.refresh(); }
+      if ('given' in r && r.given) setPicked(new Set());
       return;
     }
     toast(chosen.length === 1 ? `${first(chosen[0].name)} is on ${programName}.` : `${chosen.length} players are on ${programName}.`);
-    onClose(); router.refresh();
+    onClose();
   });
 
   return (
