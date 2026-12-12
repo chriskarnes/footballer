@@ -1327,8 +1327,13 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 /* ==========================================================================
    MOTION
    ========================================================================== */
-@keyframes rise   { from { opacity:0; transform: translateY(10px);} to { opacity:1; transform:none; } }
-@keyframes pop    { from { opacity:0; transform: scale(.97);} to { opacity:1; transform:none; } }
+/* Entrances settle, they don't perform. A page that has arrived is readable
+   at once: at .35s (and lists rising over .7s) the fade took longer than the
+   server now does, so every tap felt half a second slow however fast the
+   data came. Now a page is in place in about a tenth of a second, a list in
+   under a third. */
+@keyframes rise   { from { opacity:0; transform: translateY(6px);} to { opacity:1; transform:none; } }
+@keyframes pop    { from { opacity:0; transform: scale(.99);} to { opacity:1; transform:none; } }
 
 /* Finishing a session is the only moment in this app worth marking, and the
    palette has no confetti in it — so the celebration is motion and weight
@@ -1364,11 +1369,11 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .celebrate { animation: none; }
   .celebrate-tick { animation: none; stroke-dasharray: none; }
 }
-.animate-pop  { animation: pop .35s var(--md-sys-motion-easing-emphasized-decelerate) both; }
-.stagger > * { animation: rise var(--md-sys-motion-duration-long2) var(--md-sys-motion-easing-emphasized-decelerate) both; }
-.stagger > *:nth-child(1){animation-delay:0ms}    .stagger > *:nth-child(2){animation-delay:45ms}
-.stagger > *:nth-child(3){animation-delay:90ms}   .stagger > *:nth-child(4){animation-delay:135ms}
-.stagger > *:nth-child(5){animation-delay:180ms}  .stagger > *:nth-child(n+6){animation-delay:215ms}
+.animate-pop  { animation: pop 120ms var(--md-sys-motion-easing-emphasized-decelerate) both; }
+.stagger > * { animation: rise 200ms var(--md-sys-motion-easing-emphasized-decelerate) both; }
+.stagger > *:nth-child(1){animation-delay:0ms}    .stagger > *:nth-child(2){animation-delay:20ms}
+.stagger > *:nth-child(3){animation-delay:40ms}   .stagger > *:nth-child(4){animation-delay:60ms}
+.stagger > *:nth-child(5){animation-delay:80ms}   .stagger > *:nth-child(n+6){animation-delay:90ms}
 
 /* Less motion asked for: nothing moves, grows or pulses. Each case by name,
    not every animation and transition cut to nothing, which also took the
