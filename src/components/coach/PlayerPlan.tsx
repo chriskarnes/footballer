@@ -266,10 +266,10 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
             const day = `${name} ${new Date(Date.parse(monday) + d * 86400000).getUTCDate()}`;
             // Today: tinted, and ruled down its left edge in the brand colour, so it's found at a glance.
             const mark = today && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />;
-            // Every day the same shape and height, sessions or not: the day,
-            // then its soccer under it. A thin line for an empty day made the
-            // week look broken. Today says "Today" where the date goes: "Today ·
-            // With you" under it didn't fit the column and made a third line.
+            // Every day the same height, sessions or not: a thin line for an
+            // empty day made the week look broken. The day's soccer is never
+            // squeezed under the date: it's the first line beside it, then any
+            // sessions. Today says "Today" where the date goes.
             return (
               <li key={d} aria-current={today ? 'date' : undefined}
                   className={`relative grid min-h-16 grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-4 py-3 ${today ? TODAY_TINT : ''}`}>
@@ -278,9 +278,11 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
                   {today
                     ? <div className="text-body font-bold text-primary" title={day}>Today</div>
                     : <div className="text-body font-bold text-on-surface">{day}</div>}
-                  {context && <div className="text-caption text-on-surface-variant">{context}</div>}
                 </div>
-                <div className="min-w-0 space-y-2.5">{items.map((it) => item(it))}</div>
+                <div className="min-w-0 space-y-2.5">
+                  {context && <div className="pt-0.5 text-body text-on-surface-variant">{context}</div>}
+                  {items.map((it) => item(it))}
+                </div>
               </li>
             );
           })}
