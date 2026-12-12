@@ -59,6 +59,11 @@ type Result = { ok: boolean; error?: string; why?: string };
  * The engine underneath is unchanged: mode, groups, own programs and built
  * weeks are saved as before. The page just stops leading with them.
  */
+/** Today's row: a faint wash of the text colour, so it's a step off the card in
+ *  both schemes. surface-container-low was the dark card's own colour, so the
+ *  row didn't show there. */
+const TODAY_TINT = 'bg-[color-mix(in_srgb,var(--md-sys-color-on-surface)_6%,transparent)]';
+
 export function PlayerPlan({ userId, first, mode, planLine = null, programSetup, anyPrograms = true, add, week, monday, summary,
   target, defaults, own, ownSessions = own, ownMinutes = own, focus: savedFocus,
   drills, library = [], thisWeek, nextWeek, added = [], busy, runs = {}, todayWeekday = 0 }: {
@@ -66,7 +71,10 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
   mode: Mode;
   /** On a program running or to come: which, and where it comes from and they are in it
    *  ("From U14 Attackers · Week 3 of 8"). `starts`: none has started yet, and the day one does. */
-  planLine?: { title: string; sub: string | null; starts?: string | null; /** Their one program's page. */ href?: string | null } | null;
+  /** Their programs, a sentence each: "Following {title} {how}, {when}." Earliest first. */
+  planLine?: { items: { title: string; /** "with U14 Attackers", "at their own pace". */ how: string;
+    /** "week 3 of 8", "starts Dec 15". */ when: string; /** The program's page. */ href: string }[];
+    /** None started yet: the first day one does. */ starts?: string | null } | null;
   /** Groups and their own programs: the controls under "Follow a program". */
   programSetup: React.ReactNode;
   /** Whether the trainer has made any program: with none, built weeks is the choice that works. */
@@ -206,24 +214,31 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     return buildWeeksFor(userId);
   }, () => setChanging(false), `${first} is on built weeks now.`, undefined, 'settings');
 
-  // "Built weeks · 3 × 45 min · Ball Mastery, Dribbling", or the program and where they are in it.
-  const planTitle = custom ? 'Built weeks'
-    : stopgap ? (planLine ? `Built weeks until ${planLine.title} starts` : 'Built weeks until you choose a program')
-    : planLine ? (planLine.href
-      ? <Link href={planLine.href} className="underline decoration-outline-variant underline-offset-4 hover:decoration-current">{planLine.title}</Link>
-      : planLine.title)
-    : 'No plan yet';
-  const planMore = custom
-    ? [`${target.sessions} × ${target.minutes} min`, savedFocus.length ? savedFocus.map(label).join(', ') : null].filter(Boolean).join(' · ')
-    : planLine ? planLine.sub ?? 'Nothing from it this week' : null;
+  // What they do at home, said as a sentence a trainer can read cold: the
+  // mode's name and "3 × 45 min" shorthand meant nothing on their own.
+  const focusWords = savedFocus.length
+    ? new Intl.ListFormat('en', { type: 'conjunction' }).format(savedFocus.map((f) => label(f).toLowerCase())) : null;
+  const programName = (x: { title: string; href: string }) => (
+    <Link href={x.href} className="font-semibold text-on-surface underline decoration-outline-variant underline-offset-4 hover:decoration-current">{x.title}</Link>
+  );
+  const planSentence = custom
+    ? <><b className="font-semibold text-on-surface">{target.sessions} {target.sessions === 1 ? 'session' : 'sessions'} a week, built for them</b>, {target.minutes} min each{focusWords ? `, working on ${focusWords}` : ''}.</>
+    : stopgap
+      ? <><b className="font-semibold text-on-surface">Sessions built for them</b> until {planLine ? <>{programName(planLine.items[0])} {planLine.items[0].when}</> : 'you choose a program'}.</>
+    : planLine
+      ? planLine.items.map((x, i) => (
+          <span key={x.href + i} className="block">{i ? 'Also ' : 'Following '}{programName(x)} {x.how}, {x.when}.</span>
+        ))
+    : <b className="font-semibold text-on-surface">Nothing set for them yet.</b>;
 
   const planCard = (
     <section aria-label="Their plan" className="card mt-6 px-5 py-3">
-      <div className="flex items-center justify-between gap-4">
-        <p className="min-w-0 text-body leading-snug text-on-surface-variant">
-          <span className="font-semibold text-on-surface">{planTitle}</span>
-          {planMore && <> · {planMore}</>}
-        </p>
+      {/* Change at the top, beside the label: two programs make the sentence long on a phone. */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="eyebrow">At home</p>
+          <p className="mt-1 text-body leading-snug text-on-surface-variant">{planSentence}</p>
+        </div>
         <button type="button" aria-expanded={changing} aria-label={changing ? undefined : 'Change plan'}
                 onClick={() => (changing ? close() : setChanging(true))}
                 className="btn-ghost btn-sm pressable shrink-0">{changing ? 'Close' : 'Change'}</button>
@@ -251,26 +266,18 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
             const day = `${name} ${new Date(Date.parse(monday) + d * 86400000).getUTCDate()}`;
             // Today: tinted, and ruled down its left edge in the brand colour, so it's found at a glance.
             const mark = today && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />;
-            // Nothing on it: one thin line, the day and its soccer.
-            if (!items.length) return (
-              <li key={d} aria-current={today ? 'date' : undefined}
-                  className={`relative grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-3 px-4 py-1.5 text-body-sm text-on-surface-variant ${today ? 'bg-surface-container-low' : ''}`}>
-                {mark}
-                <span className="font-semibold">{day}</span>
-                <span>
-                  {today && <b className="font-bold text-primary">Today</b>}
-                  {today && context && ' · '}
-                  {context}
-                </span>
-              </li>
-            );
+            // Every day the same shape and height, sessions or not: the day,
+            // then its soccer under it. A thin line for an empty day made the
+            // week look broken. Today says "Today" where the date goes: "Today ·
+            // With you" under it didn't fit the column and made a third line.
             return (
               <li key={d} aria-current={today ? 'date' : undefined}
-                  className={`relative grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-4 py-3 ${today ? 'bg-surface-container-low' : ''}`}>
+                  className={`relative grid min-h-16 grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-4 py-3 ${today ? TODAY_TINT : ''}`}>
                 {mark}
                 <div className="pt-0.5">
-                  <div className="text-body font-bold text-on-surface">{day}</div>
-                  {today && <div className="text-caption font-bold text-primary">Today</div>}
+                  {today
+                    ? <div className="text-body font-bold text-primary" title={day}>Today</div>
+                    : <div className="text-body font-bold text-on-surface">{day}</div>}
                   {context && <div className="text-caption text-on-surface-variant">{context}</div>}
                 </div>
                 <div className="min-w-0 space-y-2.5">{items.map((it) => item(it))}</div>

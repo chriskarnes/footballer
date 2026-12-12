@@ -8,7 +8,7 @@ const at = (d: string, title = 'Ball Mastery', minutes = 20) => ({ at: `${d}T17:
 
 test('the header line: count, when they last trained, streak', () => {
   const p = progress({ planDays: plan(0, 2, 4, 6), done: [at('2026-12-07'), at('2026-12-01')], lastDone: '2026-12-07T17:00:00Z', tz: 'UTC', now, setDone: [0, 2], setCovered: [0, 2] });
-  assert.equal(summaryOf(p, { tagged: true }), '2 of 4 this week · trained 2 days ago · 2 weeks in a row');
+  assert.equal(summaryOf(p, { tagged: true }), '2 of 4 done this week · trained 2 days ago · 2 weeks in a row');
 });
 
 test('the header line leaves out what doesn’t apply', () => {
@@ -23,9 +23,9 @@ test('the header line leaves out what doesn’t apply', () => {
 test('the header line doesn’t repeat what the tag says', () => {
   const quiet = progress({ planDays: plan(0), done: [at('2026-11-25')], lastDone: '2026-11-25T17:00:00Z', tz: 'UTC', now });
   assert.equal(quiet.reason, 'No training in 14 days');
-  assert.equal(summaryOf(quiet, { tagged: true }), '0 of 1 this week');
+  assert.equal(summaryOf(quiet, { tagged: true }), '0 of 1 done this week');
   // No tag beside it (they can't train): the line says it.
-  assert.equal(summaryOf(quiet), '0 of 1 this week · trained 14 days ago');
+  assert.equal(summaryOf(quiet), '0 of 1 done this week · trained 14 days ago');
   const never = progress({ planDays: [], done: [], lastDone: null, tz: 'UTC', now });
   assert.equal(summaryOf(never, { tagged: true }), '');
   assert.equal(summaryOf(never), 'Hasn’t started');

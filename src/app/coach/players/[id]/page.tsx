@@ -152,7 +152,7 @@ export default async function PlayerPage({ params }: {
         // each comes from (none: their own). A finished one isn't a plan.
         const live = (programId: string | null, startsOn: string | null) => {
           const pr = content.programs.find((x) => x.id === programId);
-          return pr && startsOn && (startsOn > today || programWeek(startsOn, pr.weeks, today) !== null) ? { id: pr.id, name: pr.name, startsOn } : null;
+          return pr && startsOn && (startsOn > today || programWeek(startsOn, pr.weeks, today) !== null) ? { id: pr.id, name: pr.name, weeks: pr.weeks, startsOn } : null;
         };
         const progs = [
           ...content.groups.filter((g) => !g.archived && content.memberships.some((m) => m.group_id === g.id && m.user_id === p.user_id))
@@ -160,24 +160,27 @@ export default async function PlayerPage({ params }: {
           ...content.playerPrograms.filter((x) => x.user_id === p.user_id)
             .map((x) => ({ program: live(x.program_id, x.starts_on), via: null })),
         ].flatMap((x) => (x.program ? [{ ...x.program, via: x.via }] : []));
-        const names = [...new Set(progs.map((x) => x.name))];
-        const via = [...new Set(progs.map((x) => x.via).filter((x): x is string => !!x))];
-        // Given to them, not through a group: at their own pace, from their own week 1.
-        const own = progs.some((x) => !x.via);
+        // One line a program, read as a sentence on the plan card: "Following
+        // Attacker’s Edge with U14 Attackers, week 3 of 8." Program names have
+        // "and" in them, so two in one sentence ran together. The same program
+        // from two groups on one calendar is one line.
+        const lines = new Map<string, { id: string; name: string; weeks: number; startsOn: string; via: string[]; own: boolean }>();
+        for (const x of progs) {
+          const key = `${x.id}|${x.startsOn}`;
+          const e = lines.get(key) ?? { id: x.id, name: x.name, weeks: x.weeks, startsOn: x.startsOn, via: [], own: false };
+          if (x.via) e.via.push(x.via); else e.own = true;
+          lines.set(key, e);
+        }
+        const items = [...lines.values()].sort((a, b) => a.startsOn.localeCompare(b.startsOn)).map((x) => ({
+          title: x.name, href: `/coach/programs/${x.id}`,
+          // The group by its own name, never "U14 Attackers’s". Given to
+          // them, not through a group: at their own pace, from their own week 1.
+          how: x.via.length ? `with ${x.via.join(' and ')}${x.own ? ' and at their own pace' : ''}` : 'at their own pace',
+          when: x.startsOn > today ? `starts ${shortDate(x.startsOn)}` : `week ${programWeek(x.startsOn, x.weeks, today)} of ${x.weeks}`,
+        }));
         // None started yet: the first day one does.
         const starts = progs.length && progs.every((x) => x.startsOn > today) ? progs.map((x) => x.startsOn).sort()[0] : null;
-        // Where they are in it, from this week's first program session ("Foundations · Week 3 of 8").
-        const at = p.week.find((i) => i.kind === 'session' && !i.extra)?.from.match(/Week \d+ of \d+$/)?.[0] ?? null;
-        // "Attacker’s Edge", then "From U14 Attackers · Week 3 of 8": the
-        // program by its name and the group by its own, never "U14 Attackers’s".
-        const when = at ?? (starts ? `starts ${shortDate(starts)}` : 'nothing from it this week');
-        const from = via.length ? `From ${via.join(' and ')}${own ? ' and on their own' : ''}` : own ? 'On their own' : null;
-        const sub = [from, when].filter(Boolean).join(' · ');
-        // One program: its name opens its page, where who's on it is listed.
-        const one = new Set(progs.map((x) => x.id)).size === 1 ? progs[0].id : null;
-        const planLine = names.length
-          ? { title: names.join(' and '), sub: sub.charAt(0).toUpperCase() + sub.slice(1), starts, href: one ? `/coach/programs/${one}` : null }
-          : null;
+        const planLine = items.length ? { items, starts } : null;
         return (
           <PlayerPlan userId={p.user_id} first={p.first} mode={mode} planLine={planLine}
             week={p.week} monday={thisMonday}

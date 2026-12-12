@@ -128,7 +128,7 @@ export function DrillTitle({ name }: { name: string }) {
             only there to stop zoom on smaller text; this is bigger. */}
         <input form={FORM_ID} name="name" required maxLength={80} value={v} onChange={(e) => setV(e.target.value)}
                aria-label="Drill name" placeholder="Name" autoComplete="off" size={1}
-               className="h-page col-start-1 row-start-1 w-full min-w-0 rounded-small bg-transparent px-1.5 py-1.5 !text-headline text-on-surface placeholder:text-on-surface-variant hover:bg-surface-container-lowest focus-visible:bg-surface-container-lowest focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-primary" />
+               className="h-page col-start-1 row-start-1 w-full min-w-0 rounded-small bg-transparent px-1.5 py-1.5 !text-headline text-on-surface placeholder:text-on-surface-variant hover:bg-surface-container-low focus-visible:bg-surface-container-low focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-primary" />
       </span>
       {/* A pencil, so the title reads as something you can change. */}
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"

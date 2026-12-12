@@ -40,7 +40,7 @@ export type SessionTarget =
  *  and a pencil say it can be typed into. `font: inherit` with `!` beats the
  *  iOS 16px floor in globals.css, which is there for small fields. */
 const TITLE_FIELD = 'col-start-1 row-start-1 w-full min-w-0 rounded-small bg-transparent px-1.5 py-1.5 ![font:inherit] text-on-surface '
-  + 'placeholder:text-on-surface-variant hover:bg-surface-container-lowest focus-visible:bg-surface-container-lowest '
+  + 'placeholder:text-on-surface-variant hover:bg-surface-container-low focus-visible:bg-surface-container-low '
   + 'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-primary';
 
 /** The drill rows' arrows and remove: borderless, so six drills aren't eighteen circles. 44px to the thumb, as .icon-btn is. */
@@ -151,7 +151,7 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
             panel and small rows with a plus, so a drill doesn't read as
             another session. -high, since plain surface-container barely
             showed on the trainer area's grey page. */}
-        <div className="rounded-large-increased bg-surface-container-high p-4">
+        <div className="rounded-large-increased bg-surface-container-low p-4">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <div>
             <p className="h-card">Add drills</p>
@@ -333,7 +333,7 @@ function FillPanel({ drills, ids, name, onFill }: {
   };
 
   return (
-    <div className="rounded-large-increased bg-surface-container-high p-4">
+    <div className="rounded-large-increased bg-surface-container-low p-4">
       <p className="text-body-sm text-on-surface-variant">Picks from your drills by what they work on. Change anything after.</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Length">
         {MINUTE_CHOICES.map((m) => <Chip key={m} on={minutes === m} onClick={() => { setMinutes(m); setSaid(''); }}>{m} min</Chip>)}

@@ -210,7 +210,7 @@ export function summaryOf(p: Progress, { tagged = false } = {}): string {
   const said = tagged && (p.reason === NOT_STARTED || (p.daysSince !== null && p.reason === quiet(p.daysSince)));
   const line = [
     // Nothing set, the count is their own training's: not a plan they're on.
-    p.hasPlan && !p.nothingSet ? `${p.done} of ${p.planned} this week` : null,
+    p.hasPlan && !p.nothingSet ? `${p.done} of ${p.planned} done this week` : null,
     said ? null : p.daysSince === null ? 'hasn’t started' : `trained ${sinceLabel(p.daysSince)}`,
     p.streak ? `${p.streak}${p.streakAtLeast ? '+' : ''} ${p.streak === 1 && !p.streakAtLeast ? 'week' : 'weeks'} in a row` : null,
   ].filter(Boolean).join(' · ');
