@@ -160,8 +160,18 @@
 
 /* ==========================================================================
    MD.SYS.COLOR — DARK
-   Forge had no dark scheme. This one is entirely generated; nothing here has
-   ever been eyeballed on a device.
+   Forge had no dark scheme; this one was generated at M3's own tones, with
+   the page at tone 6 (#121212). On a phone that read as too dark, and grey
+   controls on a near-black page looked switched off.
+
+   So the surfaces are a step up the same ramp: the page at tone 12, cards at
+   16, the containers above them at 18, 21 and 23. Still dark, no longer a
+   hole. The outline rises to tone 70 with them, so a ghost button's ring and
+   a field's edge are as crisp on the page as they are in light. Every text
+   pair is above 6:1; on-surface on the page is 12.4:1.
+
+   brand-colors.ts writes the academy's dark tones against this page and
+   card (PAGE_DARK, CARD_DARK): change one there if you change it here.
    ========================================================================== */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark;
   --md-sys-color-primary:                   #E3E3E3;
@@ -184,27 +194,34 @@
   --md-sys-color-on-error:                  #303030;
   --md-sys-color-error-container:           #474747;
   --md-sys-color-on-error-container:        #E3E3E3;
-  --md-sys-color-surface:                   #121212;
+  --md-sys-color-surface:                   #1F1F1F;   /* tone 12 */
   --md-sys-color-on-surface:                #E3E3E3;
   --md-sys-color-surface-variant:           #474747;
   --md-sys-color-on-surface-variant:        #C7C7C7;
-  --md-sys-color-surface-container-lowest:  #0C0C0C;
-  --md-sys-color-surface-container-low:     #1B1B1B;
-  --md-sys-color-surface-container:         #1F1F1F;
-  --md-sys-color-surface-container-high:    #2B2B2B;
-  --md-sys-color-surface-container-highest: #353535;
-  --md-sys-color-surface-dim:               #121212;
-  --md-sys-color-surface-bright:            #393939;
-  --md-sys-color-outline:                   #919191;
-  --md-sys-color-outline-variant:           #474747;
+  --md-sys-color-surface-container-lowest:  #1B1B1B;   /* tone 10: chips, fields */
+  --md-sys-color-surface-container-low:     #292929;   /* tone 16: cards */
+  --md-sys-color-surface-container:         #2D2D2D;   /* tone 18 */
+  --md-sys-color-surface-container-high:    #333333;   /* tone 21 */
+  --md-sys-color-surface-container-highest: #3A3A3A;   /* tone 23 */
+  --md-sys-color-surface-dim:               #1F1F1F;
+  --md-sys-color-surface-bright:            #454545;
+  --md-sys-color-outline:                   #ABABAB;   /* tone 70, 7.2:1 on the page */
+  --md-sys-color-outline-variant:           #545454;   /* tone 33 */
   --md-sys-color-inverse-surface:           #E3E3E3;
   --md-sys-color-inverse-on-surface:        #303030;
   --md-sys-color-inverse-primary:           var(--app-brand-primary);
   --app-inverse-on-surface-variant:         #5E5E5E;
   --app-inverse-outline-variant:            #ABABAB;
   /* The brand block does not flip — only its edge appears, to separate
-     #1B1B1B from the #121212 page behind it. */
-  --app-brand-edge:                         #3A3A3A;
+     #1B1B1B from the #1F1F1F page behind it. */
+  --app-brand-edge:                         #474747;
+  /* Disabled, here: a flat grey pill with a muted label and no ring. In the
+     dark an outlined pill with a light label is what an enabled ghost button
+     looks like, so the light scheme's disabled look read as "tap me". The
+     label stays legible (4.4:1), just plainly quieter than any live one. */
+  --app-disabled-container:                 #333333;
+  --app-disabled-outline:                   transparent;
+  --app-on-disabled:                        #999999;
 } }
 
 /* ==========================================================================
@@ -233,7 +250,7 @@
      roles. Telling them apart is the whole reason this block exists.
 
      The edge is what makes that survivable in dark mode — #1B1B1B on a
-     #121212 page is a real difference but a quiet one, so the card gets a
+     #1F1F1F page is barely a difference at all, so the card gets a
      border there and none in light, where black on white needs no help.
      ------------------------------------------------------------------------ */
   --app-surface-brand:            var(--app-brand-primary);
@@ -693,7 +710,7 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
   background: var(--md-sys-color-surface-container-lowest);
   box-shadow: var(--md-sys-elevation-level1);
 }
-/* In dark, the lowest container is darker than the page (#0C0C0C on #121212)
+/* In dark, the lowest container is darker than the page (#1B1B1B on #1F1F1F)
    and a shadow doesn't show on black, so a card disappeared. It sits a step
    above the page instead, the way M3 lifts surfaces in dark. */
 @media (prefers-color-scheme: dark) {
@@ -856,10 +873,13 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
      The whole border shorthand, and the fill cleared: the base rule sets
      `border: 0`, so setting only -width and -color here left border-style at
      none and drew nothing — and with the fill still in place the result was
-     a black disc with a grey label, which is what Go looked like empty. */
-  background: transparent;
-  border: 1px solid var(--md-sys-color-outline);
-  color: var(--md-sys-color-on-surface-variant); cursor: default;
+     a black disc with a grey label, which is what Go looked like empty.
+
+     The dark scheme sets the three --app-disabled tokens (see there); light
+     sets none, so it falls through to the values this rule always had. */
+  background: var(--app-disabled-container, transparent);
+  border: 1px solid var(--app-disabled-outline, var(--md-sys-color-outline));
+  color: var(--app-on-disabled, var(--md-sys-color-on-surface-variant)); cursor: default;
 }
 
 /* .btn-accent is gone. It was a filled button — white on dark, the reverse of
@@ -885,6 +905,18 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
   font-size: var(--md-sys-typescale-label-large-size);
   font-weight: var(--md-sys-typescale-label-large-weight);
   color: var(--md-sys-color-on-surface);
+}
+/* In the dark, a ghost button that can't be pressed (busy, or nothing to
+   do) takes the same flat grey pill as a disabled primary, so it can't be
+   mistaken for a live one beside it. Not one recoloured for the brand block
+   (Save for later on the session card): that keeps its own look. Light is
+   untouched. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .btn-ghost:disabled:not(.text-on-surface-brand) {
+    background: var(--app-disabled-container);
+    border-color: var(--app-disabled-outline);
+    color: var(--app-on-disabled); cursor: default;
+  }
 }
 /* A button that lives inside a row — Start on a plan day, Again on a saved
    session, Go in the coach box. Same fill and the same rule, one size down
@@ -1182,37 +1214,50 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) { .note-panel { animation: none; } }
 
 /* The preview dialog — <PreviewDialog />. A session as the player gets it,
-   over the trainer's page: a tall sheet on a phone, a phone-wide panel in
-   the middle of a laptop screen. The bar with the way out stays at the top
-   while the drills scroll under it. */
+   in a sheet that rises from the bottom over the trainer's page, on every
+   screen: full width on a phone, a phone's width on a laptop. Its top (a
+   handle, then the way out) stays put while the drills scroll under it,
+   and pulls down to close. The page shows above it, so it reads as a sheet
+   over the page, not a page of its own. */
 .preview-dialog {
   margin: auto auto 0; width: 100%; max-width: none; max-height: none;
   border: 0; background: transparent; color: inherit; padding: 0;
 }
 .preview-dialog::backdrop { background: color-mix(in srgb, #000 32%, transparent); }
 .preview-panel {
-  display: flex; flex-direction: column; max-height: 94dvh; overflow: hidden;
+  display: flex; flex-direction: column; max-height: 90dvh; overflow: hidden;
   border-radius: 28px 28px 0 0;
   background: var(--md-sys-color-surface);
   box-shadow: var(--md-sys-elevation-level3);
-  animation: noteUp var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate) both;
+  /* Not held at its end ("backwards", not "both"): a held animation would
+     win over the transform it's pulled down by. */
+  animation: noteUp var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+  transition: transform var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized-decelerate);
 }
-.preview-bar {
-  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 10px 20px; background: var(--md-sys-color-surface-container-high);
+/* Following the finger: no easing behind it. */
+.preview-pulling { transition: none; }
+/* Going: down and out, quicker than it came (PreviewDialog's LEAVE_MS). */
+.preview-leaving { transform: translateY(100%) !important; transition: transform 220ms var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)); }
+.preview-top {
+  flex: none; padding: 8px 20px 10px; touch-action: none; cursor: grab;
 }
-/* Only the session scrolls: the runner's progress card sticks just under the bar. */
+.preview-pulling .preview-top { cursor: grabbing; }
+.preview-handle {
+  display: block; width: 36px; height: 4px; margin: 0 auto 8px;
+  border-radius: 2px; background: var(--md-sys-color-outline-variant);
+}
+/* Only the session scrolls: the runner's progress card sticks just under the top. */
 .preview-body {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
-  padding: 8px 20px max(24px, env(safe-area-inset-bottom));
+  padding: 4px 20px max(24px, env(safe-area-inset-bottom));
 }
 @media (min-width: 640px) {
-  .preview-dialog { margin: auto; max-width: 34rem; padding: 24px; }
-  .preview-panel { max-height: min(92dvh, 60rem); border-radius: 28px; animation-name: sheetIn; animation-duration: var(--md-sys-motion-duration-medium2); }
-  .preview-bar { padding: 10px 24px; }
-  .preview-body { padding: 8px 24px 24px; }
+  .preview-dialog { max-width: 30rem; }
+  .preview-panel { max-height: min(90dvh, 60rem); }
+  .preview-top { padding: 8px 24px 10px; }
+  .preview-body { padding: 4px 24px 24px; }
 }
-@media (prefers-reduced-motion: reduce) { .preview-panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .preview-panel { animation: none; transition: none; } }
 
 /* Rises into place. Shared with the install sheet, whose class pointed at
    nothing until now. */

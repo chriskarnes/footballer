@@ -117,7 +117,9 @@ export function SignIn({ next: given = '/me', title, button = 'Email me a sign-i
   }
 
   if (sent) return (
-    <form className="card p-5" onSubmit={(e) => { e.preventDefault(); verify(); }}>
+    // A phone's width at most: on a laptop's wide page a sign-in card that
+    // spans it all, boxes and button stretched to match, looked absurd.
+    <form className="card max-w-md p-5" onSubmit={(e) => { e.preventDefault(); verify(); }}>
       <div role="status">
         <div className="h-card">Check your email</div>
         <p className="mt-1.5 text-body leading-relaxed text-on-surface-variant">
@@ -155,7 +157,7 @@ export function SignIn({ next: given = '/me', title, button = 'Email me a sign-i
   );
 
   return (
-    <form className="card p-5" onSubmit={(e) => { e.preventDefault(); send(); }}>
+    <form className="card max-w-md p-5" onSubmit={(e) => { e.preventDefault(); send(); }}>
       {title && <div className="h-card mb-1">{title}</div>}
       {/* The reason most people are here: they just finished a session. */}
       {waiting && <p className="mb-1 text-body font-medium leading-snug text-on-surface">{waiting}</p>}
@@ -206,7 +208,7 @@ function CodeBoxes({ value, onChange, inputRef, busy, invalid }: {
   const box = (i: number) => {
     const here = focused && i === at;
     return (
-      <span key={i} className={`flex h-14 min-w-0 flex-1 items-center justify-center rounded-small border bg-surface-container-lowest font-brand text-display-sm font-bold tabular-nums text-on-surface transition-colors duration-short2 ${
+      <span key={i} className={`flex h-14 w-11 min-w-0 shrink items-center justify-center rounded-small border bg-surface-container-lowest font-brand text-display-sm font-bold tabular-nums text-on-surface transition-colors duration-short2 ${
         here ? 'border-primary ring-1 ring-inset ring-primary' : 'border-outline'}`}>
         {value[i] ?? (here && !busy ? <span className="h-6 w-0.5 animate-pulse bg-on-surface motion-reduce:animate-none" /> : null)}
       </span>
@@ -214,10 +216,12 @@ function CodeBoxes({ value, onChange, inputRef, busy, invalid }: {
   };
   const all = Array.from({ length: CODE_LENGTH }, (_, i) => i);
   return (
-    <div className="relative mt-4">
+    // As wide as the boxes, which are a digit's width each (narrower on a
+    // small phone), not stretched across the card; the input lies over just them.
+    <div className="relative mt-4 w-fit max-w-full">
       <div aria-hidden="true" className="flex gap-3">
-        <div className="flex flex-1 gap-1.5">{all.slice(0, half).map(box)}</div>
-        {half < CODE_LENGTH && <div className="flex flex-1 gap-1.5">{all.slice(half).map(box)}</div>}
+        <div className="flex min-w-0 gap-1.5">{all.slice(0, half).map(box)}</div>
+        {half < CODE_LENGTH && <div className="flex min-w-0 gap-1.5">{all.slice(half).map(box)}</div>}
       </div>
       <input
         ref={inputRef} value={value} readOnly={busy} autoFocus

@@ -59,7 +59,56 @@ export function ensure(fg: string, bg: string, ratio = 4.5): Hex {
   return toward as Hex;
 }
 
-const PAGE_LIGHT = '#FFFFFF', PAGE_DARK = '#121212';
+/*
+ * OKLCH, for one job: lightening a brand colour for the dark scheme without
+ * washing it out. Mixing toward white in sRGB drains the colour as it goes
+ * (a claret mixed 55% with white is a dusty mauve, and black is a mid grey),
+ * and a filled button that has lost its colour reads as switched off. OKLCH
+ * moves lightness alone and keeps the hue and as much of the chroma as sRGB
+ * can show at that lightness.
+ */
+const toLin = (v: number) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+const fromLin = (c: number) => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.max(0, c) ** (1 / 2.4) - 0.055);
+
+/** [lightness 0–1, chroma, hue in radians]. */
+export function oklch(h: string): [number, number, number] {
+  const [r, g, b] = rgb(h).map(toLin);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(a, bb), Math.atan2(bb, a)];
+}
+
+const linear = (L: number, C: number, H: number) => {
+  const a = C * Math.cos(H), b = C * Math.sin(H);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ];
+};
+
+/** `h` at OKLCH lightness `L`: same hue, and all the chroma sRGB can hold there. */
+export function atLightness(h: string, L: number): Hex {
+  const [, C, H] = oklch(h);
+  const fits = (c: number) => linear(L, c, H).every((v) => v >= -1e-4 && v <= 1 + 1e-4);
+  let lo = 0, hi = C;
+  if (fits(C)) lo = C;
+  else for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+  return hex(linear(L, lo, H).map(fromLin));
+}
+
+const PAGE_LIGHT = '#FFFFFF';
+/** The dark page and the dark card, as globals.css sets them. Kept in step by hand. */
+export const PAGE_DARK = '#1F1F1F', CARD_DARK = '#292929';
+/** Where the monochrome dark scheme puts its filled things (#E3E3E3). */
+const MONO_TINT_L = 0.916;
 
 /**
  * The custom properties a brand overrides. Anything not listed keeps its
@@ -114,15 +163,30 @@ export function brandTokens(primary: string, accent: string) {
     '--app-on-category-variant': ensure(mix(WHITE, finishing, 0.15), finishing),
   };
 
-  // Dark: the emphasised thing is a light tint of the brand, with a deep shade
+  // Dark: the emphasised thing is a light tone of the brand, with a deep tone
   // of it on top — the same swap the monochrome scheme makes with #E3E3E3.
-  const tint = ensure(mix(P, WHITE, 0.55), PAGE_DARK, 7);
-  const deep = ensure(mix(P, '#000000', 0.55), tint, 7);
+  //
+  // It was a sRGB mix with white held to 7:1 against the page, and both
+  // halves of that drained it: black came out #9F9F9F and claret a dusty
+  // mauve, and a mid-grey filled button is what a disabled one looks like.
+  // Now a grey brand (black, charcoal) goes to the monochrome scheme's own
+  // #E3E3E3, and a coloured one to a lighter tone that keeps its colour — a
+  // claret becomes a clear rose, a navy a clear blue. A brand that is already
+  // light keeps its own lightness.
+  const [Lp, Cp] = oklch(P);
+  const coloured = Math.min(1, Cp / 0.06);
+  const Lt = Math.max(MONO_TINT_L - 0.096 * coloured, Math.min(Lp, MONO_TINT_L));
+  // Also links and the focus ring, so it has to read as text on a card.
+  const tint = ensure(atLightness(P, Lt), CARD_DARK, 4.5);
+  const deep = ensure(atLightness(P, 0.27), tint, 7);
+  // M3's tone-30 container: a deep, coloured block (the accent tag). It was
+  // a mix toward the page, which for a black brand was the page itself.
+  const container = atLightness(P, 0.36);
   const dark: Record<string, string> = {
     '--md-sys-color-primary': tint,
     '--md-sys-color-on-primary': deep,
-    '--md-sys-color-primary-container': mix(P, PAGE_DARK, 0.55),
-    '--md-sys-color-on-primary-container': ensure(mix(P, WHITE, 0.8), mix(P, PAGE_DARK, 0.55), 7),
+    '--md-sys-color-primary-container': container,
+    '--md-sys-color-on-primary-container': ensure(atLightness(P, 0.93), container, 7),
     '--md-sys-color-secondary-container': tint,
     '--md-sys-color-on-secondary-container': deep,
     '--md-sys-color-inverse-surface': tint,
