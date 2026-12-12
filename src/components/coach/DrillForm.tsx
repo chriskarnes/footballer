@@ -95,7 +95,7 @@ export function DrillForm({ drill, back, onSaved, onCancel, others }: {
       <div className="space-y-5">
       <Field label="Minutes"><input name="minutes" type="number" inputMode="numeric" min={1} max={120} defaultValue={drill?.minutes ?? DEFAULT_MINUTES} /></Field>
       {others && others.length > 0 && (
-        <Field label="Next drill" hint="Once a player has leveled this drill all the way up, custom weeks move them on to this one. Optional.">
+        <Field label="Next drill" hint="Once a player has leveled this drill all the way up, built weeks move them on to this one. Optional.">
           <input type="hidden" name="has_harder" value="1" />
           <select name="harder_id" defaultValue={drill?.harder_id ?? ''}>
             <option value="">None</option>

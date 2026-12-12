@@ -5,11 +5,14 @@ import { staffOnly } from '@/components/coach/Gate';
 import { ProgramForm } from '@/components/coach/ProgramForm';
 import { CopyWeek } from '@/components/coach/CopyWeek';
 import { Disclose } from '@/components/coach/Disclose';
+import { ProgramPlayers } from '@/components/coach/ProgramPlayers';
 import { loadContent } from '@/lib/academy-data';
+import { nameOf } from '@/lib/coach-data';
+import { rosterMarks } from '@/lib/membership-server';
 import { programWeek, sessionsForWeek } from '@/lib/academy-week';
+import { byPlace, programPlace } from '@/lib/program-players';
 import { localDate } from '@/lib/progress';
 import { PageHead } from '@/components/coach/PageHead';
-import { inSetup } from '@/lib/setup';
 
 export const metadata = { title: 'Program', robots: { index: false } };
 
@@ -17,24 +20,29 @@ export const metadata = { title: 'Program', robots: { index: false } };
  * A program, week by week. Built weeks list their sessions; an unbuilt week
  * says which week it repeats, so a trainer can see exactly what a player in
  * week 5 gets without building weeks 2 to 5.
+ *
+ * Above the weeks, who's on it: groups following it, and players given it
+ * straight, each at their own week, with Add players to give it to more.
  */
 export default async function ProgramPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const gate = await staffOnly(`/coach/programs/${id}`);
   if ('page' in gate) return gate.page;
-  const { db, academy, role } = gate.viewer;
-  // Mid-setup, the program step ends here: the way back is to the checklist.
-  const [c, setup, { data: members }] = await Promise.all([
-    loadContent(db, academy.id), inSetup(db, academy.id, role),
-    db.from('academy_members').select('user_id').eq('academy_id', academy.id).eq('role', 'player'),
+  const { db, academy } = gate.viewer;
+  const [c, roster, { marks }] = await Promise.all([
+    loadContent(db, academy.id),
+    // Names for the Players list. Since now: what they've done isn't needed here.
+    db.rpc('academy_players', { p_academy: academy.id, p_since: new Date().toISOString(), p_player: null }),
+    rosterMarks(db, academy.id),
   ]);
   const p = c.programs.find((x) => x.id === id);
   if (!p) notFound();
 
   const drills = new Map(c.drills.map((d) => [d.id, d]));
   const groups = c.groups.filter((g) => g.program_id === p.id && !g.archived);
+  const members = roster.error ? null : ((roster.data ?? []) as { user_id: string; display_name: string | null; email: string | null }[]);
   // Current players only: someone removed from the academy no longer has it.
-  const current = new Set(((members ?? []) as { user_id: string }[]).map((m) => m.user_id));
+  const current = new Set((members ?? []).map((m) => m.user_id));
   const players = c.playerPrograms.filter((x) => x.program_id === p.id && (!members || current.has(x.user_id))).length;
   const built = new Set(c.sessions.filter((s) => s.program_id === p.id).map((s) => s.week));
   // Who is on which week right now: changing that week swaps the sessions
@@ -49,19 +57,59 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
     })(),
   ];
 
+  // Who's on it, for the Players list. On built weeks, a built week is their
+  // week in place of any program, so one given this isn't getting it.
+  const names = new Map((members ?? []).map((m) => [m.user_id, nameOf(m)]));
+  const modeOf = (uid: string) => c.plans.find((x) => x.user_id === uid)?.mode ?? null;
+  const onBuilt = (uid: string) => modeOf(uid) === 'custom' || modeOf(uid) === 'auto';
+  const inactive = (uid: string) => marks.get(uid)?.active === false;
+  const given = c.playerPrograms.filter((x) => x.program_id === p.id);
+  const direct = given.filter((x) => names.has(x.user_id))
+    .map((x) => ({ userId: x.user_id, name: names.get(x.user_id)!, place: programPlace(x.starts_on, p.weeks, today) }))
+    .sort(byPlace)
+    .map((x) => ({
+      userId: x.userId, name: x.name,
+      line: [x.place.line, x.place.state !== 'finished' && onBuilt(x.userId) && 'On built weeks, so it isn’t in their week', inactive(x.userId) && 'Inactive']
+        .filter(Boolean).join(' · '),
+    }));
+  const groupRows = groups.map((g) => {
+    const k = c.memberships.filter((m) => m.group_id === g.id && (!members || current.has(m.user_id))).length;
+    return { id: g.id, name: g.name, line: [g.starts_on ? programPlace(g.starts_on, p.weeks, today).line : null, `${k} ${k === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ') };
+  });
+  // Who Add players offers: active players not given it straight. Players
+  // with nothing from a group or a program of their own come first; ones
+  // who get it already through a group come last, since they'd have it twice.
+  const programName = new Map(c.programs.map((x) => [x.id, x.name]));
+  const candidates = (members ?? [])
+    .filter((m) => !given.some((x) => x.user_id === m.user_id) && !inactive(m.user_id))
+    .map((m) => {
+      const inGroups = c.groups.filter((g) => !g.archived && c.memberships.some((x) => x.group_id === g.id && x.user_id === m.user_id));
+      const withThis = inGroups.filter((g) => g.program_id === p.id).map((g) => g.name);
+      const elsewhere = inGroups.filter((g) => g.program_id !== p.id).map((g) => g.name);
+      const own = c.playerPrograms.filter((x) => x.user_id === m.user_id).map((x) => programName.get(x.program_id)).filter(Boolean);
+      const built = onBuilt(m.user_id);
+      const detail = [
+        withThis.length ? `Gets it with ${withThis.join(', ')}` : null,
+        elsewhere.length ? `In ${elsewhere.join(', ')}` : null,
+        own.length ? `${own.join(', ')} on their own` : null,
+        built ? 'On built weeks' : null,
+      ].filter(Boolean).join(' · ') || 'No group or program';
+      const rank = withThis.length ? 2 : inGroups.some((g) => g.program_id) || own.length || built ? 1 : 0;
+      return { userId: m.user_id, name: nameOf(m), detail, built, rank };
+    })
+    .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
+
   return (
     <div className="animate-pop">
-      <PageHead back={setup ? { href: '/coach/setup', label: 'Setup' } : { href: '/coach/content', label: 'Programs' }} eyebrow={`${p.weeks} ${p.weeks === 1 ? 'week' : 'weeks'}`} title={p.name}
-                action={!setup && <DuplicateProgram id={p.id} />}>
+      <PageHead back={{ href: '/coach/content', label: 'Programs' }} eyebrow={`${p.weeks} ${p.weeks === 1 ? 'week' : 'weeks'}`} title={p.name}
+                action={<DuplicateProgram id={p.id} />}>
         {p.description}
       </PageHead>
-      <p className="mt-3 text-body text-on-surface-variant">
-        {groups.length || players
-          ? <>Used by {[...groups.map((g) => g.name), players ? `${players} ${players === 1 ? 'player' : 'players'} on their own` : ''].filter(Boolean).join(', ')}</>
-          : 'Not given to anyone yet. Add it to a group, or to a player from their page.'}
-      </p>
+      <ProgramPlayers programId={p.id} programName={p.name} groups={groupRows} players={direct} candidates={candidates}
+                      anyone={!!members?.length} failed={!members} />
 
-      <ol className="mt-7 space-y-3">
+      <h2 className="h-card mt-10 text-display-sm">Weeks</h2>
+      <ol className="mt-3 space-y-3">
         {Array.from({ length: p.weeks }, (_, i) => i + 1).map((n) => {
           const own = built.has(n);
           const shown = sessionsForWeek(c.sessions, p.id, n);

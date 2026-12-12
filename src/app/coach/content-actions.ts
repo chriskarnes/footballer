@@ -6,6 +6,7 @@ import { mondayOf, localDate } from '@/lib/progress';
 import { FOCUS_LABELS } from '@/lib/types';
 import { programWeek, type DrillRow } from '@/lib/academy-week';
 import { plain, notReady, Said } from '@/lib/plain-error';
+import { setMode } from './plan-actions';
 
 /**
  * Writes for the trainer's own content (drills, programs, sessions), groups,
@@ -539,6 +540,49 @@ export async function assignProgram(userId: string, programId: string, startsOn?
     if (error) return { ok: false, error: plain(error) };
     done(); return { ok: true };
   } catch (e) { return fail(e); }
+}
+
+/**
+ * A program given straight to several players, from the program's page:
+ * each starts at week 1 today and goes at their own pace. Anyone already on
+ * it keeps the week they're on (a page left open, then tapped again).
+ *
+ * A player on built weeks is switched back to programs too, as Change plan
+ * on their page does: a built week is their week in place of any program
+ * (buildWeek), so it would be theirs and never in their week. The page says
+ * so before Add is tapped.
+ */
+export async function giveProgram(programId: string, userIds: string[]): Promise<
+  { ok: true; given: number; switched: number } | { ok: false; error: string; given?: number }
+> {
+  try {
+    const v = await staff();
+    await ownProgram(v, programId);
+    const ids = [...new Set(userIds)].slice(0, 200);
+    if (!ids.length) return { ok: false, error: 'Pick at least one player.' };
+    // Ids from the page: each has to be one of this academy's players.
+    const { data: here, error: he } = await v.db.from('academy_members').select('user_id')
+      .eq('academy_id', v.academy.id).eq('role', 'player').in('user_id', ids);
+    if (he) return { ok: false, error: plain(he) };
+    if ((here ?? []).length !== ids.length) return { ok: false, error: 'One of them isn’t one of your players any more. Reload and try again.' };
+    const start = localDate(new Date(), v.academy.timeZone);
+    const { error } = await v.db.from('player_programs').upsert(
+      ids.map((user_id) => ({ academy_id: v.academy.id, user_id, program_id: programId, starts_on: start })),
+      { onConflict: 'user_id,program_id', ignoreDuplicates: true },
+    );
+    if (error) return { ok: false, error: plain(error) };
+    done();
+    // Before 0014 there's no mode, so no one is on built weeks.
+    const { data: plans } = await v.db.from('player_plans').select('user_id, mode').eq('academy_id', v.academy.id).in('user_id', ids);
+    const built = ((plans ?? []) as { user_id: string; mode?: string | null }[])
+      .filter((x) => x.mode === 'custom' || x.mode === 'auto').map((x) => x.user_id);
+    let stuck = 0;
+    for (const id of built) if (!(await setMode(id, 'program')).ok) stuck++;
+    if (stuck) {
+      return { ok: false, given: ids.length, error: `Added, but ${stuck === 1 ? 'one of them is' : `${stuck} of them are`} still on built weeks. Switch them from their page.` };
+    }
+    return { ok: true, given: ids.length, switched: built.length };
+  } catch (e) { return { ok: false, error: plain(e) }; }
 }
 
 export async function unassignProgram(userId: string, programId: string): Promise<Result> {

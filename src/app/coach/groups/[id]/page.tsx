@@ -2,14 +2,16 @@ import Link from 'next/link';
 import { shortDate } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { staffOnly } from '@/components/coach/Gate';
-import { AddPlayers, GroupDetails, RemoveMember } from '@/components/coach/GroupParts';
+import { AddPlayers, AddedThisWeek, GroupDetails, RemoveMember } from '@/components/coach/GroupParts';
+import { AddToThisWeek } from '@/components/coach/AddToThisWeek';
 import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
 import { InactiveTag, StatusTag } from '@/components/coach/StatusTag';
 import { loadContent } from '@/lib/academy-data';
 import { loadPlayers } from '@/lib/coach-data';
 import { LoadFailed } from '@/components/coach/LoadFailed';
-import { meetingLabel, programWeek, sessionsForWeek } from '@/lib/academy-week';
-import { addDays, detailOf, localDate, byAttention, mondayOf } from '@/lib/progress';
+import { groupAddDay, isBuilt, meetingLabel, programWeek, sessionsForWeek, teamDays } from '@/lib/academy-week';
+import { programEnds } from '@/lib/program-end';
+import { addDays, detailOf, localDate, byAttention, mondayOf, weekdayOf } from '@/lib/progress';
 import { PageHead } from '@/components/coach/PageHead';
 import { rosterMarks } from '@/lib/membership-server';
 import { nudgeDraft } from '@/lib/nudge';
@@ -22,8 +24,10 @@ export const metadata = { title: 'Group', robots: { index: false } };
  *   - This week: everyone in it, who's on track and who's behind, with Nudge
  *     beside the ones behind and a way out on each row. Adding is at the
  *     foot of that list, by finding a player, not ticking a page of names.
- *   - Beside it, what the group does at home this week (its program's
- *     sessions), and the group's details, a line each, with Edit.
+ *   - Beside it, what the group does at home this week: its program's
+ *     sessions, what was added for everyone on top (homework after the
+ *     session they just had), each with Remove from everyone, and Add to
+ *     this week. Then the group's details, a line each, with Edit.
  *
  * Inactive players (switched off, or nothing paying) sit last and faded, as
  * they do on the player list: "Hasn't started" in red beside someone who
@@ -51,17 +55,48 @@ export default async function GroupPage({ params }: {
   const members = players.filter((p) => ids.has(p.user_id))
     .sort((a, b) => Number(off(a.user_id)) - Number(off(b.user_id)) || byAttention(a, b));
   const training = members.filter((p) => !off(p.user_id));
-  const onTrack = training.filter((p) => p.progress.status === 'good').length;
+  // Nothing set for them isn't on track, and isn't behind either: the trainer's to set.
+  const onTrack = training.filter((p) => p.progress.status === 'good' && !p.progress.nothingSet).length;
   const others = players.filter((p) => !ids.has(p.user_id)).sort((a, b) => a.name.localeCompare(b.name));
   const when = meetingLabel(g);
-  // A week built for a player replaces their programs, this group's included.
+  // On built weeks, a week built for a player replaces their programs, this
+  // group's included. Not one built because their programs gave nothing:
+  // then there's nothing of this group's for it to replace.
   const monday = mondayOf(today);
-  const onCustom = new Set(c.custom.filter((x) => x.week_of === monday && x.made_by !== 'player').map((x) => x.user_id));
-  const CUSTOM_NOTE = 'On weeks built for them, so this group’s sessions aren’t in their week';
+  const modeOf = (uid: string) => c.plans.find((x) => x.user_id === uid)?.mode ?? null;
+  const onBuilt = (uid: string) => modeOf(uid) === 'custom' || modeOf(uid) === 'auto';
+  const onCustom = new Set(c.custom.filter((x) => x.week_of === monday && isBuilt(x) && onBuilt(x.user_id)).map((x) => x.user_id));
+  const CUSTOM_NOTE = 'On built weeks, so this group’s sessions aren’t in their week';
+  // Its program in its last week, or over with players still on it.
+  const ending = programEnds({ today, groups: [g], memberships: c.memberships, programs: c.programs, playerPrograms: [],
+    follows: (uid) => !off(uid) && !onBuilt(uid) })[0];
   const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...o }).format(new Date(Date.parse(d)));
   const sunday = addDays(monday, 6);
   const range = `${fmt(monday, { month: 'short', day: 'numeric' })} – ${fmt(sunday, monday.slice(5, 7) === sunday.slice(5, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
   const startsLater = !!g.starts_on && g.starts_on > today;
+
+  // What was added for the whole group this week (0045), one entry for each
+  // time it was added: one insert, so one created_at. Before 0045, none.
+  const { data: pushedRaw } = await db.from('player_week_sessions').select('id, user_id, name, weekday, created_at')
+    .eq('academy_id', academy.id).eq('group_id', g.id).eq('made_by', 'added').eq('week_of', monday).order('created_at');
+  const batches = new Map<string, { id: string; user_id: string; name: string; weekday: number }[]>();
+  for (const r of (pushedRaw ?? []) as { id: string; user_id: string; name: string; weekday: number; created_at: string }[])
+    batches.set(r.created_at, [...(batches.get(r.created_at) ?? []), r]);
+  const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const pushed = [...batches.entries()].map(([key, rows]) => {
+    // The day most of them have it on: one moved by hand doesn't change it.
+    const count = new Map<number, number>();
+    for (const r of rows) count.set(r.weekday, (count.get(r.weekday) ?? 0) + 1);
+    const day = [...count.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
+    const done = rows.filter((r) => players.find((p) => p.user_id === r.user_id)?.week.some((i) => i.key === `c:${r.id}` && i.done)).length;
+    return { key, name: rows[0].name, day: DAY[day], ids: rows.map((r) => r.id), players: rows.length, done };
+  });
+  // "Add to this week" starts the day after they meet, while that's to
+  // come; else the first day left that's free for the most of them.
+  const addDay = groupAddDay(weekdayOf(today), g.meets_weekday, training.map((p) => ({
+    taken: p.week.filter((i) => i.kind !== 'addon').map((i) => i.weekday),
+    games: teamDays(c.schedules.find((x) => x.user_id === p.user_id)).games,
+  })));
 
   // This group stays on the list even when finished: Send a note here is to it,
   // and without it the note fell back to Everyone.
@@ -78,6 +113,11 @@ export default async function GroupPage({ params }: {
                 title={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{g.name}{g.archived && <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-caption font-semibold text-on-surface-variant">Finished</span>}</span>}
                 action={!!members.length && <NoteButton group={g.id} className="btn-ghost btn-sm pressable">Send a note</NoteButton>}>
         {[when && `Meets ${when}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ')}
+        {ending && (
+          <span role="status" className="mt-1 block">
+            <b className="font-semibold text-on-surface">{ending.short}.</b> Choose what&rsquo;s next under Group details.
+          </span>
+        )}
       </PageHead>
 
       <section className="order-2 mt-8 xl:order-none">
@@ -98,11 +138,11 @@ export default async function GroupPage({ params }: {
                     <Link href={`/coach/players/${p.user_id}`} className="group min-w-0 flex-1">
                       <span className="block truncate text-body-lg font-bold text-on-surface group-hover:underline group-hover:underline-offset-4">{p.name}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-on-surface-variant">
-                        {out ? <InactiveTag /> : <><StatusTag status={p.progress.status}>{p.progress.reason}</StatusTag>{detail && <span>{detail}</span>}</>}
+                        {out ? <InactiveTag /> : <><StatusTag status={p.progress.nothingSet ? 'none' : p.progress.status}>{p.progress.reason}</StatusTag>{detail && <span>{detail}</span>}</>}
                       </span>
                       {!out && onCustom.has(p.user_id) && <span className="mt-1 block text-body-sm text-on-surface-variant">{CUSTOM_NOTE}</span>}
                     </Link>
-                    {!out && !g.archived && p.progress.status !== 'good' && (
+                    {!out && !g.archived && !p.progress.nothingSet && p.progress.status !== 'good' && (
                       <NoteButton to={p.user_id} kind="nudge" className="btn-ghost btn-sm pressable shrink-0">Nudge</NoteButton>
                     )}
                     {!g.archived && <RemoveMember groupId={g.id} groupName={g.name} userId={p.user_id} name={p.name} />}
@@ -120,7 +160,7 @@ export default async function GroupPage({ params }: {
               <AddPlayers groupId={g.id} groupName={g.name} startOpen={!members.length} people={others.map((p) => {
                 const elsewhere = c.groups.filter((x) => !x.archived
                   && c.memberships.some((m) => m.group_id === x.id && m.user_id === p.user_id)).map((x) => x.name);
-                const detail = [off(p.user_id) ? 'Inactive' : '', elsewhere.length ? `In ${elsewhere.join(', ')}` : 'Not in a group', onCustom.has(p.user_id) ? 'on weeks built for them' : '']
+                const detail = [off(p.user_id) ? 'Inactive' : '', elsewhere.length ? `In ${elsewhere.join(', ')}` : 'Not in a group', onCustom.has(p.user_id) ? 'on built weeks' : '']
                   .filter(Boolean).join(' · ');
                 return { userId: p.user_id, name: p.name, detail, free: !elsewhere.length && !off(p.user_id) };
               })} />
@@ -138,7 +178,7 @@ export default async function GroupPage({ params }: {
         <h2 className="h-card">At home this week</h2>
         <p className="mt-0.5 text-body-sm leading-snug text-on-surface-variant">
           {g.archived ? 'Finished, so no one gets its sessions.'
-            : !program ? 'No program yet, so players get nothing at home. Choose one under Group details.'
+            : !program ? (pushed.length ? 'No program yet. Choose one under Group details.' : 'No program yet, so players get nothing at home. Choose one under Group details.')
             : n ? `${program.name} · Week ${n} of ${program.weeks}`
             : startsLater ? `${program.name} starts ${shortDate(g.starts_on!)}`
             : `${program.name} has ended. Choose another under Group details.`}
@@ -155,6 +195,13 @@ export default async function GroupPage({ params }: {
         )}
         {/* No link into the program from here: its sessions are every group's
             on it, not this one's, and a "Change week 1" link read as this group's. */}
+        {!!pushed.length && <AddedThisWeek groupId={g.id} groupName={g.name} items={pushed} />}
+        {!g.archived && !!members.length && (
+          <div className="mt-3 border-t border-outline-variant pt-3">
+            <AddToThisWeek to={{ groupId: g.id, name: g.name }} library={c.libraryReady ? c.library : []} drills={c.drills}
+              today={weekdayOf(today)} day={addDay} />
+          </div>
+        )}
       </section>
 
       <div className="order-4 mt-3 xl:order-none xl:mt-0">

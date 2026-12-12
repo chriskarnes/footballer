@@ -44,7 +44,9 @@ export function SessionEditor({ target, session, drills: given, lastNote }: {
 }) {
   // Drills written here, until the page's own list catches up.
   const [made, setMade] = useState<DrillRow[]>([]);
-  const [writing, setWriting] = useState(false);
+  // No drills at all yet (a first session, from setup): writing one is the
+  // only way on, so the form starts open.
+  const [writing, setWriting] = useState(!given.length && !session);
   const drills = useMemo(() => [...given, ...made.filter((m) => !given.some((g) => g.id === m.id))]
     .sort((a, b) => a.name.localeCompare(b.name)), [given, made]);
   const [name, setName] = useState(session?.name ?? '');

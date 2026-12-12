@@ -2,15 +2,17 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Progress, Status } from '@/lib/progress';
-import { WeekDots } from './WeekDots';
+import { WeekDots, WeekLetters } from './WeekDots';
 import { StatusTag } from './StatusTag';
 import { NoteButton } from './NoteDialog';
 
 export type RosterRow = {
   id: string; name: string; groups: string[];
   status: Status; reason: string; detail: string | null;
-  /** "today", "3 days ago", "never". */
-  since: string; daysSince: number | null;
+  /** Nothing from the trainer this week: a grey "Nothing set", never a Nudge. */
+  nothingSet: boolean;
+  /** Their last nudge, this week or last: "Nudged Tue · seen". */
+  nudged: string | null;
   week: Progress['week'];
   /** Where payment stands, or that they're switched off: null with nothing to say.
    *  Shown only when it's the trainer's to act on (`attention`) or they're off. */
@@ -20,13 +22,17 @@ export type RosterRow = {
 };
 
 const active = (r: RosterRow) => r.pay?.active !== false;
+/** Behind on what was set: the ones Nudge is for. */
+const nudgeable = (r: RosterRow) => active(r) && !r.nothingSet && r.status !== 'good';
 
 /**
  * The trainer's players: worst first, switched-off players last. A search box
  * above it, and only once the list is long enough to need finding in. Colour is kept for what needs a look: a
  * player on track is plain text. Cards on a phone, a table on a laptop.
  * The week's dots are in the table only: on a card they were seven circles
- * with no day letters, and the words beside them already say it.
+ * with no day letters, and the words beside them already say it. The
+ * table's letters are said once, over the dots. No "Last trained" column:
+ * a quiet player's status says how long, and "Nothing set" has it under it.
  */
 export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: boolean }) {
   const [q, setQ] = useState('');
@@ -69,7 +75,7 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
               )}
               {active(p) && <span className="mt-1.5 block text-body text-on-surface-variant"><Standing p={p} stacked /></span>}
             </Link>
-            {active(p) && p.status !== 'good' && (
+            {nudgeable(p) && (
               <NoteButton to={p.id} kind="nudge" className="btn-ghost btn-sm pressable shrink-0">Nudge</NoteButton>
             )}
             <Link href={`/coach/players/${p.id}`} aria-label={`Open ${p.name}`} className="pressable -mr-1 flex size-9 shrink-0 items-center justify-center text-on-surface-variant">
@@ -84,7 +90,7 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
         <div className="mt-5 hidden lg:block">
           <table className="w-full text-left text-body">
             <thead className="eyebrow border-b border-outline-variant">
-              <tr><Th>Player</Th>{showGroups && <Th>Groups</Th>}<Th>This week</Th><Th>Status</Th><Th>Last trained</Th><Th><span className="sr-only">Actions</span></Th></tr>
+              <tr><Th>Player</Th>{showGroups && <Th>Groups</Th>}<Th><span className="sr-only">This week</span><WeekLetters /></Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
               {shown.map((p) => (
@@ -98,10 +104,9 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
                   {showGroups && <td className="max-w-[14rem] truncate px-3 py-4 text-on-surface-variant">{p.groups.join(', ') || '—'}</td>}
                   <td className="px-3 py-4">{active(p) && <WeekDots week={p.week} />}</td>
                   <td className="px-3 py-4 text-on-surface-variant">{active(p) ? <Standing p={p} /> : '—'}</td>
-                  <td className="whitespace-nowrap px-3 py-4 text-on-surface-variant">{p.since}</td>
                   <td className="px-3 py-4 text-right">
                     <span className="flex items-center justify-end gap-3">
-                      {active(p) && p.status !== 'good' && (
+                      {nudgeable(p) && (
                         <span className="relative z-10"><NoteButton to={p.id} kind="nudge" className="btn-ghost btn-sm pressable">Nudge</NoteButton></span>
                       )}
                       <span className="text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-on-surface"><Chevron /></span>
@@ -125,12 +130,14 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
 function Standing({ p, stacked }: { p: RosterRow; stacked?: boolean }) {
   return (
     <>
-      {p.status === 'good'
+      {p.nothingSet ? <StatusTag status="none">{p.reason}</StatusTag>
+        : p.status === 'good'
         ? <span className="font-semibold text-on-surface">{p.reason}</span>
         : <StatusTag status={p.status}>{p.reason}</StatusTag>}
       {p.detail && (stacked
         ? <span className="mt-1 block text-body-sm">{p.detail}</span>
         : <span className="text-body-sm"> · {p.detail}</span>)}
+      {p.nudged && <span className="mt-1 block text-body-sm">{p.nudged}</span>}
     </>
   );
 }

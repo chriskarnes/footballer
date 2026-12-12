@@ -116,7 +116,8 @@ async function customQuery(db: any, academyId: string, since: string, player?: s
     const all = db.from('player_week_sessions').select(c).eq('academy_id', academyId).gte('week_of', since);
     return player ? all.eq('user_id', player) : all;
   };
-  for (const extra of [', note, steps, light, changes', ', note']) {
+  // Newest first: the group a session was added for (0045), levels (0012), notes (0011).
+  for (const extra of [', note, steps, light, changes, group_id', ', note, steps, light, changes', ', note']) {
     const r = await q(cols + extra);
     if (!r.error || !noColumn(r.error)) return r;
   }
@@ -139,8 +140,9 @@ export function targetFor(c: Pick<AcademyContent, 'plans' | 'defaults'>, userId:
   focus: string[]; autopilot: boolean; own: boolean;
   /** Which of the two numbers are their own, each by itself. */
   ownSessions: boolean; ownMinutes: boolean;
-  /** Whether their weeks step up, and their own setting (null: the academy's). */
-  progress: boolean; ownProgress: boolean | null;
+  /** Whether their weeks step up: the academy's setting, for everyone. A
+   *  player's own setting, saved before, is no longer read. */
+  progress: boolean;
   /** As chosen; null when never chosen (see modeOf). */
   mode: PlanMode | null;
 } {
@@ -149,7 +151,7 @@ export function targetFor(c: Pick<AcademyContent, 'plans' | 'defaults'>, userId:
     sessions: p?.sessions ?? c.defaults.sessions, minutes: sessionMinutes(p?.minutes ?? c.defaults.minutes),
     focus: p?.focus ?? [], autopilot: p?.autopilot ?? false, own: !!(p && (p.sessions || p.minutes)),
     ownSessions: p?.sessions != null, ownMinutes: p?.minutes != null,
-    progress: p?.progress ?? c.defaults.progress, ownProgress: p?.progress ?? null, mode: p?.mode ?? null,
+    progress: c.defaults.progress, mode: p?.mode ?? null,
   };
 }
 

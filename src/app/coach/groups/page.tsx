@@ -8,6 +8,7 @@ import { loadContent } from '@/lib/academy-data';
 import { loadPlayers } from '@/lib/coach-data';
 import { LoadFailed } from '@/components/coach/LoadFailed';
 import { meetingLabel, programWeek } from '@/lib/academy-week';
+import { programEnds } from '@/lib/program-end';
 import { byAttention, localDate, weekdayOf } from '@/lib/progress';
 import { rosterMarks } from '@/lib/membership-server';
 import { Empty } from '@/components/coach/Empty';
@@ -38,6 +39,12 @@ export default async function GroupsPage() {
       || (a.meets_weekday ?? 9) - (b.meets_weekday ?? 9) || a.name.localeCompare(b.name));
   const archived = c.groups.filter((g) => g.archived);
   const names = (xs: string[]) => xs.length <= 2 ? xs.join(' and ') : `${xs.slice(0, 2).join(', ')} and ${xs.length - 2} more`;
+  const canTrain = (uid: string) => marks.get(uid)?.canTrain !== false;
+  // Programs in their last week, or over with players still on them: the
+  // same lines the Players page and each group's page show.
+  const onBuilt = (uid: string) => ['custom', 'auto'].includes(c.plans.find((x) => x.user_id === uid)?.mode ?? '');
+  const ends = programEnds({ today, groups: c.groups, memberships: c.memberships, programs: c.programs, playerPrograms: [],
+    follows: (uid) => canTrain(uid) && !onBuilt(uid) });
 
   return (
     <div className="animate-pop">
@@ -51,7 +58,9 @@ export default async function GroupsPage() {
         <ul className="mt-6 grid gap-3 lg:grid-cols-2">
           {active.map((g) => {
             const members = players.filter((p) => c.memberships.some((m) => m.group_id === g.id && m.user_id === p.user_id));
-            const behind = members.filter((p) => marks.get(p.user_id)?.canTrain !== false && p.progress.status !== 'good').sort(byAttention);
+            const behind = members.filter((p) => canTrain(p.user_id) && !p.progress.nothingSet && p.progress.status !== 'good').sort(byAttention);
+            const unset = members.filter((p) => canTrain(p.user_id) && p.progress.nothingSet).length;
+            const ending = ends.find((e) => e.id === g.id);
             const program = c.programs.find((p) => p.id === g.program_id);
             const n = program && g.starts_on ? programWeek(g.starts_on, program.weeks, today) : null;
             const when = meetingLabel(g);
@@ -71,15 +80,18 @@ export default async function GroupsPage() {
                   <p className="mt-3 text-body text-on-surface">
                     {program
                       ? n ? <>{program.name} <span className="text-on-surface-variant">· Week {n} of {program.weeks}</span></>
+                        : ending ? program.name
                         : <>{program.name} <span className="text-on-surface-variant">· {g.starts_on && g.starts_on > today ? `starts ${shortDate(g.starts_on)}` : 'ended'}</span></>
                       : <span className="font-semibold">No program yet, so they get nothing at home</span>}
                   </p>
+                  {ending && <p className="mt-1 text-body font-semibold text-on-surface">{ending.short}. Pick what&rsquo;s next.</p>}
                   {!!members.length && (
                     <p className="mt-3 flex items-center gap-2 border-t border-outline-variant pt-3 text-body font-semibold text-on-surface">
-                      <StatusDot status={behind.length ? 'warn' : 'good'} />
+                      <StatusDot status={behind.length ? 'warn' : unset ? 'none' : 'good'} />
                       <span className="min-w-0 truncate">
                         {behind.length
                           ? `${names(behind.map((p) => p.first))} ${behind.length === 1 ? 'needs' : 'need'} a nudge`
+                          : unset ? `${unset} with nothing set this week`
                           : 'Everyone’s on track'}
                       </span>
                     </p>

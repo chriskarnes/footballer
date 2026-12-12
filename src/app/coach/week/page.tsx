@@ -6,6 +6,7 @@ import { GroupGone } from '@/components/coach/GroupGone';
 import { staffOnly } from '@/components/coach/Gate';
 import { PlayersHead } from '@/components/coach/PlayersHead';
 import { NoteProvider } from '@/components/coach/NoteDialog';
+import { NudgeAll } from '@/components/coach/NudgeAll';
 import { nudgeDraft } from '@/lib/nudge';
 import { StatusDot } from '@/components/coach/WeekDots';
 import { loadContent } from '@/lib/academy-data';
@@ -45,7 +46,10 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const { db, academy } = gate.viewer;
   const { group } = await searchParams;
   const content = await loadContent(db, academy.id);
-  const [{ players: all, error }, { marks }] = await Promise.all([loadPlayers(db, academy, { content }), rosterMarks(db, academy.id)]);
+  const [{ players: all, error }, { marks }, { data: invite }] = await Promise.all([
+    loadPlayers(db, academy, { content }), rosterMarks(db, academy.id),
+    db.from('academy_invites').select('code').eq('academy_id', academy.id).eq('role', 'player').maybeSingle(),
+  ]);
   if (error) return <LoadFailed title="This week" path="/coach/week" />;
   // Inactive (switched off, or free days over with nothing paying), as on
   // the list: last, faded, and without a week, since they can't open it.
@@ -64,12 +68,14 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   // Only what was set can be missed: a "just for you" drill or an extra isn't due.
   const missed = (it: (typeof players)[number]['week'][number]) => !it.done && it.weekday < today && setItems([it]).length > 0;
   const count = (p: (typeof players)[number]) =>
-    p.progress.hasPlan ? `${p.progress.done} of ${p.progress.planned} done` : detailOf(p.progress) ?? 'Nothing set';
+    p.progress.nothingSet ? 'Nothing set' : p.progress.hasPlan ? `${p.progress.done} of ${p.progress.planned} done` : detailOf(p.progress) ?? 'Nothing set';
+  // Nothing set: a grey dot, the trainer's to fix, not the player's.
+  const dot = (p: (typeof players)[number]) => (p.progress.nothingSet ? 'none' as const : p.progress.status);
 
-  // The header's buttons, as on the list: Nudge all goes to those behind,
-  // a note to anyone who can open the app.
+  // As on the list: Nudge all goes to those behind on what was set (the
+  // line's action), a note to anyone who can open the app.
   const training = players.filter((p) => !off(p.user_id));
-  const behind = training.filter((p) => p.progress.status !== 'good');
+  const behind = training.filter((p) => !p.progress.nothingSet && p.progress.status !== 'good');
   const trained = training.filter((p) => (p.progress.weeks[3]?.done ?? 0) > 0 || p.progress.minutesThisWeek > 0).length;
   const reach = all.filter((p) => !off(p.user_id));
   const notePlayers = reach.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress) }));
@@ -82,9 +88,11 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
     <NoteProvider players={notePlayers} groups={noteGroups}>
     <div className="animate-pop">
       <PlayersHead on="/coach/week" group={inGroup?.id} listed={!!players.length} anyone={!!all.length}
-                   behind={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))}>
+                   invite={invite?.code ? `/join/${invite.code}` : null}>
         <b className="font-semibold text-on-surface">{weekRange(monday)}.</b>
         {!!training.length && <> {trained} of {training.length} trained so far.</>}
+        {behind.length > 1 && <> <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))}
+          className="font-semibold text-on-surface underline underline-offset-4" /></>}
       </PlayersHead>
 
       {!!groups.length && (
@@ -126,7 +134,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
             <li key={p.user_id} className="card p-4">
               <Link href={`/coach/players/${p.user_id}`} className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2 text-body-lg font-bold text-on-surface">
-                  <StatusDot status={p.progress.status} /><span className="truncate">{p.name}</span>
+                  <StatusDot status={dot(p)} /><span className="truncate">{p.name}</span>
                 </span>
                 <span className="shrink-0 text-body-sm text-on-surface-variant">{count(p)}</span>
               </Link>
@@ -186,7 +194,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
                 <tr key={p.user_id} className="align-top">
                   <th scope="row" className="px-4 py-3 font-normal">
                     <Link href={`/coach/players/${p.user_id}`} className="flex items-center gap-2 font-bold text-on-surface hover:underline">
-                      <StatusDot status={p.progress.status} /><span className="truncate">{p.name}</span>
+                      <StatusDot status={dot(p)} /><span className="truncate">{p.name}</span>
                     </Link>
                     <span className="mt-0.5 block pl-[18px] text-caption text-on-surface-variant">{count(p)}</span>
                     {noDays.has(p.user_id) && <span className="block pl-[18px] text-caption text-on-surface-variant" title={NO_DAYS}>No soccer days yet</span>}

@@ -77,7 +77,7 @@ export function FinishSetup({ ready }: { ready: boolean }) {
               }}>
         {busy ? 'One moment…' : 'Finish setup'}
       </button>
-      {!ready && <p className="mt-2 text-body text-on-surface-variant">Finish steps 1 to 4 first.</p>}
+      {!ready && <p className="mt-2 text-body text-on-surface-variant">Finish steps 1 and 2 first.</p>}
       {err && <p role="alert" className="mt-2 text-body font-semibold text-on-surface">{err}</p>}
     </div>
   );

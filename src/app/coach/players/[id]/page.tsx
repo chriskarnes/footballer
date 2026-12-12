@@ -9,9 +9,10 @@ import { LoadFailed } from '@/components/coach/LoadFailed';
 import { addDays, localDate, mondayOf, sinceLabel, weekdayOf } from '@/lib/progress';
 import { loadCompletions, loadContent, targetFor } from '@/lib/academy-data';
 import { PlayerPlan } from '@/components/coach/PlayerPlan';
-import { AddExtra, ProgramSetup, SoccerRow } from '@/components/coach/PlayerTraining';
+import { ProgramSetup, SoccerRow } from '@/components/coach/PlayerTraining';
+import { AddToThisWeek } from '@/components/coach/AddToThisWeek';
 import { soccerLabel } from '@/lib/soccer-days';
-import { teamDays } from '@/lib/academy-week';
+import { firstFreeDay, isBuilt, programWeek, teamDays } from '@/lib/academy-week';
 import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
 import { nudgeDraft } from '@/lib/nudge';
 import { PageHead } from '@/components/coach/PageHead';
@@ -94,7 +95,8 @@ export default async function PlayerPage({ params }: {
         <span className="flex flex-wrap items-center gap-1.5">
           {/* Switched off or not paying, they can't train: "Missed 2 sessions" beside Inactive was noise.
               Which of the two is said under Membership. */}
-          {mark?.canTrain !== false && <StatusTag status={pr.status}>{pr.reason}</StatusTag>}
+          {/* Nothing set is the trainer's to fix: grey, not the green of on track. */}
+          {mark?.canTrain !== false && <StatusTag status={pr.nothingSet ? 'none' : pr.status}>{pr.reason}</StatusTag>}
           {mark && !mark.canTrain && <InactiveTag />}
           {/* Paying is a line under Membership; one that needs seeing to stays up here. */}
           {mark?.canTrain && mark.attention && <span className="inline-block rounded-full border border-on-surface px-2.5 py-0.5 text-caption font-semibold text-on-surface">{mark.label}</span>}
@@ -105,31 +107,58 @@ export default async function PlayerPage({ params }: {
 
       {content.ready && (() => {
         const t = targetFor(content, p.user_id);
-        const thisMonday = mondayOf(localDate(new Date(), tz));
+        const today = localDate(new Date(), tz);
+        const thisMonday = mondayOf(today);
         const weeks = { this: thisMonday, next: addDays(thisMonday, 7) };
-        // The trainer's built sessions; what the player added is in the week as theirs.
-        const mine = content.custom.filter((x) => x.user_id === p.user_id && x.made_by !== 'player');
+        // The trainer's built sessions; what the player added is in the week
+        // as theirs, and what the trainer added on top is apart (0045).
+        const mine = content.custom.filter((x) => x.user_id === p.user_id && isBuilt(x));
         // On the day the player sees it: their own move counts.
-        const thisWeek = mine.filter((x) => x.week_of === weeks.this)
-          .map((x) => ({ ...x, weekday: p.week.find((i) => i.key === `c:${x.id}`)?.weekday ?? x.weekday }));
+        const onDay = <T extends { id: string; weekday: number }>(x: T) => ({ ...x, weekday: p.week.find((i) => i.key === `c:${x.id}`)?.weekday ?? x.weekday });
+        const thisWeek = mine.filter((x) => x.week_of === weeks.this).map(onDay);
         const nextWeek = mine.filter((x) => x.week_of === weeks.next);
-        // Never chosen (before 0014, or never touched): custom if they have a custom week.
-        const mode = t.mode ?? (thisWeek.length || nextWeek.length ? 'custom' : 'program');
-        // Their programs, by name: what a week not built falls back to, and
-        // on a program, what their plan is.
-        const progNames = [
-          ...content.groups.filter((g) => !g.archived && g.program_id
-            && content.memberships.some((m) => m.group_id === g.id && m.user_id === p.user_id)).map((g) => `${g.name}’s program`),
+        const added = content.custom.filter((x) => x.user_id === p.user_id && x.made_by === 'added' && x.week_of === weeks.this).map(onDay);
+        // "Add to this week" starts on the first day from today with no
+        // session and no game.
+        const games = teamDays(soccer).games;
+        const taken = p.week.filter((i) => i.kind !== 'addon').map((i) => i.weekday);
+        // Never chosen: like a program (buildWeek). Built sessions in a week
+        // then are the daily job's, from the trainer's drills, because their
+        // programs gave nothing; PlayerPlan says so.
+        const mode = t.mode ?? 'program';
+        // Their programs running or still to start, by name, with the group
+        // each comes from (none: their own). A finished one isn't a plan.
+        const live = (programId: string | null, startsOn: string | null) => {
+          const pr = content.programs.find((x) => x.id === programId);
+          return pr && startsOn && (startsOn > today || programWeek(startsOn, pr.weeks, today) !== null) ? { id: pr.id, name: pr.name, startsOn } : null;
+        };
+        const progs = [
+          ...content.groups.filter((g) => !g.archived && content.memberships.some((m) => m.group_id === g.id && m.user_id === p.user_id))
+            .map((g) => ({ program: live(g.program_id, g.starts_on), via: g.name })),
           ...content.playerPrograms.filter((x) => x.user_id === p.user_id)
-            .map((x) => content.programs.find((pr) => pr.id === x.program_id)?.name).filter((x): x is string => !!x),
-        ];
-        const fallback = progNames.length ? progNames.join(' and ') : null;
-        // Where they are in it: "Foundations · Week 3 of 8", from this week's first program session.
-        const from = p.week.find((i) => i.kind === 'session' && !i.extra)?.from ?? null;
+            .map((x) => ({ program: live(x.program_id, x.starts_on), via: null })),
+        ].flatMap((x) => (x.program ? [{ ...x.program, via: x.via }] : []));
+        const names = [...new Set(progs.map((x) => x.name))];
+        const via = [...new Set(progs.map((x) => x.via).filter((x): x is string => !!x))];
+        // Given to them, not through a group: at their own pace, from their own week 1.
+        const own = progs.some((x) => !x.via);
+        // None started yet: the first day one does.
+        const starts = progs.length && progs.every((x) => x.startsOn > today) ? progs.map((x) => x.startsOn).sort()[0] : null;
+        // Where they are in it, from this week's first program session ("Foundations · Week 3 of 8").
+        const at = p.week.find((i) => i.kind === 'session' && !i.extra)?.from.match(/Week \d+ of \d+$/)?.[0] ?? null;
+        // "Attacker’s Edge", then "From U14 Attackers · Week 3 of 8": the
+        // program by its name and the group by its own, never "U14 Attackers’s".
+        const when = at ?? (starts ? `starts ${shortDate(starts)}` : 'nothing from it this week');
+        const from = via.length ? `From ${via.join(' and ')}${own ? ' and on their own' : ''}` : own ? 'On their own' : null;
+        const sub = [from, when].filter(Boolean).join(' · ');
+        // One program: its name opens its page, where who's on it is listed.
+        const one = new Set(progs.map((x) => x.id)).size === 1 ? progs[0].id : null;
+        const planLine = names.length
+          ? { title: names.join(' and '), sub: sub.charAt(0).toUpperCase() + sub.slice(1), starts, href: one ? `/coach/programs/${one}` : null }
+          : null;
         return (
           <div className="order-2 mt-8 xl:order-none">
-            <PlayerPlan userId={p.user_id} first={p.first} mode={mode} fallback={fallback}
-              planLine={fallback ? { title: fallback.charAt(0).toUpperCase() + fallback.slice(1), sub: from } : null}
+            <PlayerPlan userId={p.user_id} first={p.first} mode={mode} planLine={planLine}
               week={p.week} monday={thisMonday}
               summary={pr.hasPlan ? `${pr.done} of ${pr.planned} done` : `${pr.done} ${pr.done === 1 ? 'session' : 'sessions'} done`}
               programSetup={
@@ -141,9 +170,11 @@ export default async function PlayerPage({ params }: {
                   own={content.playerPrograms.filter((x) => x.user_id === p.user_id).map((x) => ({
                     ...x, label: content.programs.find((pr) => pr.id === x.program_id)?.name ?? 'Program' }))} />
               }
-              addExtra={<AddExtra userId={p.user_id} first={p.first} drills={content.drills} />}
-              target={t} defaults={content.defaults} own={t.own} ownSessions={t.ownSessions} ownMinutes={t.ownMinutes} focus={t.focus} progress={t.progress} ownProgress={t.ownProgress}
-              drills={content.drills} library={content.libraryReady ? content.library : []} thisWeek={thisWeek} todayWeekday={weekdayOf(localDate(new Date(), tz))} nextWeek={nextWeek} runs={runs}
+              anyPrograms={content.programs.length > 0}
+              add={<AddToThisWeek to={{ userId: p.user_id, first: p.first }} library={content.libraryReady ? content.library : []} drills={content.drills}
+                today={weekdayOf(today)} day={firstFreeDay(weekdayOf(today), taken, games)} games={games} taken={taken} />}
+              target={t} defaults={content.defaults} own={t.own} ownSessions={t.ownSessions} ownMinutes={t.ownMinutes} focus={t.focus}
+              drills={content.drills} library={content.libraryReady ? content.library : []} thisWeek={thisWeek} todayWeekday={weekdayOf(today)} nextWeek={nextWeek} added={added} runs={runs}
               busy={{ ...teamDays(soccer),
                 meets: content.groups.filter((g) => !g.archived && g.meets_weekday !== null
                   && content.memberships.some((m) => m.group_id === g.id && m.user_id === p.user_id)).map((g) => g.meets_weekday as number) }} />

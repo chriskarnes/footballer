@@ -1,6 +1,6 @@
 'use client';
 import { offline } from '@/lib/plain-error';
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { Chip } from '@/components/Chip';
 import { sendNote } from '@/app/coach/actions';
 
@@ -25,6 +25,10 @@ const QUICK = [
  *
  * `fixed` is a note that already knows its one reader (from their page, or
  * a Nudge): no picker, just their name.
+ *
+ * A nudge to one player can go as a text instead, where the phone has a
+ * share sheet: the words only, no recipient, and nothing sent or kept by
+ * the app. Sending it here stays the main button.
  */
 export function NoteComposer({ players, groups = [], initial, fixed, initialBody, kind, onSent }: {
   players: NotePlayer[]; groups?: NoteGroup[]; initial: NoteTo; fixed?: NotePlayer;
@@ -39,6 +43,9 @@ export function NoteComposer({ players, groups = [], initial, fixed, initialBody
   const [body, setBody] = useState(initialBody);
   const [err, setErr] = useState('');
   const [pending, start] = useTransition();
+  // Whether there's a share sheet to text it from: known only in the browser.
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => { setCanShare(typeof navigator.share === 'function'); }, []);
   const flip = (list: string[], id: string) => list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
 
   // The people this comes to: a player in two picked groups gets it once.
@@ -122,6 +129,10 @@ export function NoteComposer({ players, groups = [], initial, fixed, initialBody
               className="btn-primary pressable mt-6 w-full">
         {pending ? 'Sending…' : !to.length ? (mode === 'groups' ? 'Pick a group' : 'Pick a player') : `Send to ${who}`}
       </button>
+      {kind === 'nudge' && fixed && canShare && (
+        <button type="button" disabled={!body.trim()} className="btn-ghost pressable mt-2.5 w-full"
+                onClick={() => navigator.share({ text: body.trim() }).catch(() => {})}>Text it instead</button>
+      )}
       <p className="mt-3 text-center text-body-sm text-on-surface-variant">Players see it in the app and can&rsquo;t reply.</p>
       {err && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">Couldn&rsquo;t send: {err}</p>}
     </div>

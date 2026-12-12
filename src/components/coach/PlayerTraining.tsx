@@ -4,12 +4,11 @@ import Link from 'next/link';
 import { shortDate } from '@/lib/dates';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { addAddon, assignProgram, setMembership, unassignProgram } from '@/app/coach/content-actions';
-import { suggestAddon } from '@/app/coach/suggest';
+import { assignProgram, setMembership, unassignProgram } from '@/app/coach/content-actions';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from './Toast';
-import type { DrillRow, TeamDays } from '@/lib/academy-week';
+import type { TeamDays } from '@/lib/academy-week';
 import { SoccerDays } from '@/components/SoccerDays';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -99,68 +98,6 @@ export function ProgramSetup({ userId, first, groups, finished = 0, programs, ow
         body={`${first} stops getting its sessions from this week on. What they’ve done stays in their history.`}
         onCancel={() => setStopping(null)}
         onConfirm={() => stopping && run(() => unassignProgram(userId, stopping.program_id), undefined, 'Program stopped.', () => setStopping(null))} />
-    </div>
-  );
-}
-
-/**
- * The foot of a player's week: a drill on top of it, however the week is
- * set, with a note if you like. Suggest can pick one. What's been added sits
- * on its day in the week above, with its own remove.
- */
-export function AddExtra({ userId, first, drills }: { userId: string; first: string; drills: DrillRow[] }) {
-  const { busy, start, err, setErr, run } = useRun();
-  // Its own flag: "Thinking…" while Add to week is saving read as a second job.
-  const [suggesting, setSuggesting] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [drill, setDrill] = useState('');
-  const [note, setNote] = useState('');
-  const [why, setWhy] = useState('');
-  const reset = () => { setAdding(false); setDrill(''); setNote(''); setWhy(''); };
-
-  if (!drills.length) return (
-    <p className="text-body text-on-surface-variant">
-      Add drills under <Link href="/coach/drills" className="font-semibold text-on-surface underline underline-offset-4">Library</Link> to give {first} extras.
-    </p>
-  );
-  if (!adding) return (
-    <button type="button" onClick={() => setAdding(true)} className="flex items-center gap-1.5 text-body font-bold text-on-surface">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
-      Add a drill to this week
-    </button>
-  );
-  return (
-    <div className="space-y-4 py-1">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-body font-bold text-on-surface">A drill on top of {first}&rsquo;s week</p>
-        <button type="button" disabled={busy} className="text-body-sm font-semibold text-on-surface underline underline-offset-4"
-                onClick={() => start(async () => {
-                  setErr(''); setSuggesting(true);
-                  const r = await suggestAddon(userId).catch(offline).finally(() => setSuggesting(false));
-                  if (!r.ok) { setErr(r.error); return; }
-                  setDrill(r.drillId); setNote(r.note); setWhy(`${r.by === 'ai' ? 'Suggested' : 'Picked'}: ${r.why}`);
-                })}>
-          {suggesting ? 'Thinking…' : 'Suggest one'}
-        </button>
-      </div>
-      {why && <p className="text-body-sm font-semibold text-on-surface-variant">{why}</p>}
-      <label className="text-field">
-        <span>Drill</span>
-        <select value={drill} onChange={(e) => setDrill(e.target.value)}>
-          <option value="">Choose a drill</option>
-          {drills.map((d) => <option key={d.id} value={d.id}>{d.name}{d.amount ? ` · ${d.amount}` : ''}</option>)}
-        </select>
-      </label>
-      <label className="text-field">
-        <span>Note to {first} (optional)</span>
-        <textarea rows={2} maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Left foot only this time." />
-      </label>
-      <div className="grid grid-cols-2 gap-2.5">
-        <button type="button" className="btn-ghost btn-sm pressable" onClick={reset}>Cancel</button>
-        <button type="button" disabled={busy || !drill} className="btn-primary btn-sm pressable"
-                onClick={() => run(() => addAddon(userId, drill, note), reset, 'Added to their week.')}>Add to week</button>
-      </div>
-      <Err err={err} />
     </div>
   );
 }

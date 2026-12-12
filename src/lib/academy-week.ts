@@ -1,7 +1,7 @@
 /**
  * A player's week from their trainer: the groups they're in, any program set
- * for them alone, and the drills added "just for you" — merged into one list,
- * each item saying where it came from.
+ * for them alone, sessions added on top of it, and the drills added "just
+ * for you" — merged into one list, each item saying where it came from.
  *
  * Pure, so the trainer's dashboard and the player's own screen work it out
  * the same way. Weeks are Monday to Sunday in the academy's zone; week 1 of a
@@ -51,11 +51,45 @@ export function teamDays(s?: Pick<ScheduleRow, 'club_days' | 'game_day' | 'game_
   const trainer = (s.trainer_days ?? []).filter((d) => !games.includes(d));
   return { trainer, games, practice: s.club_days.filter((d) => !games.includes(d) && !trainer.includes(d)) };
 }
-/** A session of a week built for one player (0010). Replaces their program that week. */
+/** A session of a week built for one player (0010). On Built weeks it replaces their programs that
+ *  week; otherwise it's their week only when the programs give nothing. */
 export type CustomRow = { id: string; user_id: string; week_of: string; position: number; name: string; drill_ids: string[]; weekday: number;
-  made_by?: 'rules' | 'ai' | 'trainer' | 'player'; note?: string | null;
+  made_by?: MadeBy; note?: string | null;
   /** Per drill, how far it has stepped up (0012); and whether it's a lighter week. */
-  steps?: number[]; light?: boolean; changes?: string[] };
+  steps?: number[]; light?: boolean; changes?: string[];
+  /** Added for a whole group at once (0045): which group. */
+  group_id?: string | null };
+
+/**
+ * Who put a session in a player's week: built by the rules or the AI, or
+ * changed by hand (0010); the player's own extra (0015); or added by the
+ * trainer on top of the week, in any mode (0045).
+ */
+export type MadeBy = 'rules' | 'ai' | 'trainer' | 'player' | 'added';
+
+/**
+ * Part of a built week: what a rebuild replaces, "back on program" takes
+ * away, and the daily job counts as built. Not the player's own extras, and
+ * not what the trainer added on top: both stay whatever the week does.
+ */
+export const isBuilt = (r: { made_by?: string | null }) => r.made_by !== 'player' && r.made_by !== 'added';
+/** The same as a database filter: `.not('made_by', 'in', NOT_BUILT)`. */
+export const NOT_BUILT = '(player,added)';
+
+/**
+ * A week being rebuilt, split three ways: built sessions already done
+ * (kept, and counted toward the target), built sessions not done (replaced),
+ * and the trainer's added ones, which stay as they are and aren't counted.
+ * The player's own extras are left out altogether.
+ */
+export function splitForRebuild<T extends { id: string; made_by?: string | null }>(rows: T[], done: Set<string>) {
+  const built = rows.filter(isBuilt);
+  return {
+    kept: built.filter((r) => done.has(r.id)),
+    old: built.filter((r) => !done.has(r.id)),
+    added: rows.filter((r) => r.made_by === 'added'),
+  };
+}
 /** One item moved to another day, for one week. */
 export type MoveRow = { user_id: string; week_of: string; item_key: string; weekday: number };
 
@@ -89,6 +123,8 @@ export type WeekItem = {
   ups?: number;
   /** One the player added themselves (0015): on top of the week, never counted as set. */
   extra?: boolean;
+  /** One the trainer added on top of the week (0045): set, and counted, however the week is set. */
+  added?: boolean;
 };
 
 /** Which week of a program a date is in, 1-based; null before it starts or after it ends. */
@@ -250,28 +286,36 @@ export function buildWeek(input: {
   const mine = teamDays(input.schedules?.find((x) => x.user_id === userId));
   const meets = myGroups.map((g) => g.meets_weekday).filter((d): d is number => d !== null);
 
-  // A week built for this player is their week: it replaces the programs.
   const mineCustom = (input.custom ?? []).filter((c) => c.user_id === userId && c.week_of === monday)
     .sort((a, b) => a.position - b.position);
-  // The player's own extra sessions sit on top of whatever the week is.
-  const built = mineCustom.filter((c) => c.made_by !== 'player');
+  // The player's own extra sessions sit on top of whatever the week is, and
+  // so do the ones their trainer added (0045).
+  const built = mineCustom.filter(isBuilt);
   const own = mineCustom.filter((c) => c.made_by === 'player');
-  // Back on their program (the trainer's choice): the program is the week
-  // again, even with built sessions left in it. Those are the ones already
-  // done when it went back; they stay, so "2 of 3" doesn't drop to "0 of 3".
+  const added = mineCustom.filter((c) => c.made_by === 'added');
   const plan = input.plans?.find((p) => p.user_id === userId);
-  const backOnProgram = plan?.mode === 'program';
-  const keptBuilt = backOnProgram ? built.filter((c) => finished.has(`c:${c.id}`)) : [];
+  const mode = plan?.mode ?? null;
+  // On Built weeks (custom, auto): a week built for them is their week, in
+  // place of their programs.
+  const onBuilt = mode === 'custom' || mode === 'auto';
+  // Back on their program (the trainer's choice): the program is the week
+  // again, even with built sessions left in it.
+  const backOnProgram = mode === 'program';
   // The day it went back, when that was this week: the program's sessions
   // go on the days from then, not on days already gone.
   const backDay = backOnProgram && plan?.program_from && plan.program_from > monday && plan.program_from <= addDays(monday, 6)
     ? weekdayOf(plan.program_from) : 0;
-  if (built.length && !backOnProgram) {
+
+  addGroups();
+  for (const pp of input.playerPrograms.filter((x) => x.user_id === userId)) addProgram(pp.program_id, pp.starts_on, null);
+
+  // On a program, or never chosen: the programs first. Only when they give
+  // nothing this week (ended, not started, none) do built sessions make the
+  // week: the daily job builds one then, so there's always something to do.
+  if (built.length && (onBuilt || !runs.length)) {
     // Program sessions already done this week stay, on the day they were
     // done: a week built mid-week fills what's left, and "2 of 3" mustn't
     // drop back to "0 of 3" when it comes in.
-    addGroups();
-    for (const pp of input.playerPrograms.filter((x) => x.user_id === userId)) addProgram(pp.program_id, pp.starts_on, null);
     for (const it of runs.flat()) {
       const on = finished.get(it.key)?.[0];
       if (on !== undefined) items.push({ ...it, weekday: on });
@@ -282,8 +326,10 @@ export function buildWeek(input: {
       light: !!c.light, ups: (c.changes ?? []).filter((x) => x === 'up' || x === 'harder').length,
     });
   } else {
-    addGroups();
-    for (const pp of input.playerPrograms.filter((x) => x.user_id === userId)) addProgram(pp.program_id, pp.starts_on, null);
+    // Built sessions already done stay, so "2 of 3" doesn't drop to "0 of 3":
+    // the ones done before going back to the program, or before a program
+    // came in over a week built while there was none.
+    const keptBuilt = built.filter((c) => finished.has(`c:${c.id}`));
 
     // Programs take turns, so two programs share the week instead of one
     // taking the early days; then the turns go on the days that fit.
@@ -315,6 +361,18 @@ export function buildWeek(input: {
   for (const c of own) items.push({
     key: `c:${c.id}`, kind: 'custom', ref: c.id, title: c.name, from: 'Added by you', groups: [],
     weekday: c.weekday, minutes: minutesOf(c.drill_ids), drills: countOf(c.drill_ids), note: null, done: false, extra: true,
+  });
+
+  // Added by the trainer on top of the week. Set, like the rest of what they
+  // gave (it counts in "x of y" and can be missed), but never part of the
+  // programs or the built week, so neither takes it away. On its own day:
+  // the program's days aren't moved round it, or one could land on a day
+  // already gone. Said with its group, when it went to a whole group.
+  const groupName = new Map(input.groups.map((g) => [g.id, g.name]));
+  for (const c of added) items.push({
+    key: `c:${c.id}`, kind: 'custom', ref: c.id, title: c.name, from: 'From your trainer',
+    groups: c.group_id && groupName.has(c.group_id) ? [groupName.get(c.group_id)!] : [],
+    weekday: c.weekday, minutes: minutesOf(c.drill_ids), drills: countOf(c.drill_ids), note: c.note ?? null, done: false, added: true,
   });
 
   for (const a of input.addons.filter((x) => x.user_id === userId && x.week_of === monday)) {
@@ -351,11 +409,50 @@ export function buildWeek(input: {
   return items.sort((a, b) => a.weekday - b.weekday || (a.kind === 'addon' ? 1 : 0) - (b.kind === 'addon' ? 1 : 0));
 }
 
+/**
+ * Whether a player's programs (their groups', their own) give them any
+ * sessions this week. When they don't, and nothing is built for them, the
+ * daily job builds a week from the trainer's drills.
+ */
+export function programsGive(input: Omit<Parameters<typeof buildWeek>[0], 'custom' | 'addons' | 'moves' | 'plans' | 'completions'>): boolean {
+  return buildWeek({ ...input, custom: [], addons: [], moves: [], plans: [], completions: [] }).length > 0;
+}
+
 /** The week as progress() wants it: one planned slot per item, on its day. */
 /** The week's set sessions: not extras, the player's or the trainer's ("Just
  *  for you"), which are on top of the week. What "x of y done" counts,
  *  everywhere, so giving an extra never makes an on-track player "behind". */
 export const setItems = (items: WeekItem[]) => items.filter((it) => !it.extra && it.kind !== 'addon');
+
+/** Nothing from their trainer this week: no set session, no "just for you"
+ *  drill, nothing added on top. What they add themselves doesn't count. */
+export const nothingSetIn = (items: WeekItem[]) => !items.some((it) => !it.extra);
+
+/**
+ * The day something added to a player's week starts on: the first from
+ * `from` (today) with no session and no game; else the first that isn't a
+ * game; else `from`.
+ */
+export function firstFreeDay(from: number, taken: number[], games: number[] = []): number {
+  return WEEK.find((d) => d >= from && !taken.includes(d) && !games.includes(d))
+    ?? WEEK.find((d) => d >= from && !games.includes(d)) ?? from;
+}
+
+/**
+ * The one day something added for a whole group starts on: the day after
+ * they meet, while that's still to come this week (homework from the session
+ * they just had); else the first day left that's free for the most of them
+ * (no session, no game).
+ */
+export function groupAddDay(today: number, meets: number | null, members: { taken: number[]; games: number[] }[]): number {
+  if (meets !== null && meets < 6 && meets + 1 >= today) return meets + 1;
+  let best = today, fewest = Infinity;
+  for (const d of WEEK.filter((x) => x >= today)) {
+    const busy = members.filter((m) => m.taken.includes(d) || m.games.includes(d)).length;
+    if (busy < fewest) { best = d; fewest = busy; }
+  }
+  return best;
+}
 
 export const asPlanDays = (items: WeekItem[]) =>
   setItems(items).map((it, i) => ({ weekday: it.weekday, slot: 10 + i, kind: 'technical' }));

@@ -11,8 +11,10 @@ import { useToast } from './Toast';
  * share sheet (straight into a text to a parent), or copy. Replacing it is for
  * a link that's got around too far — the old one stops working.
  */
-export function InviteLink({ path, role, canRotate = true }: {
+export function InviteLink({ path, role, canRotate = true, showCode = false }: {
   path: string; role: 'player' | 'trainer'; canRotate?: boolean;
+  /** Open with the code to scan already showing: the invite dialog. */
+  showCode?: boolean;
 }) {
   const toast = useToast();
   const [current, setCurrent] = useState(path);
@@ -24,7 +26,7 @@ export function InviteLink({ path, role, canRotate = true }: {
   const [err, setErr] = useState('');
   // The link as a code to scan: for a parent standing beside you at the field.
   const [qr, setQr] = useState<string | null>(null);
-  const [showQr, setShowQr] = useState(false);
+  const [showQr, setShowQr] = useState(showCode && role === 'player');
   useEffect(() => {
     if (!showQr || !origin) return;
     let live = true;

@@ -16,6 +16,14 @@ export type Progress = {
   /** Why, in a few words: "On track", "Missed 2 sessions", "No training in 12 days". */
   reason: string;
   hasPlan: boolean;
+  /**
+   * Nothing from their trainer this week: no set session and no "just for
+   * you" drill. The trainer's to fix, not the player's: never red or amber,
+   * never nudged (status is 'good'), and said as "Nothing set". Whether
+   * they can train at all (inactive, not paying) is the trainer lists' to
+   * add: an inactive player isn't asked about.
+   */
+  nothingSet: boolean;
   /** This week: sessions finished, sessions the plan asks for, and how many of those were due by today. */
   done: number; planned: number; due: number;
   /** Set sessions not done, this week's and last week's together, so Monday
@@ -67,6 +75,8 @@ export function progress(input: {
   since?: string;
   /** Last week's set sessions never done, Monday to Sunday. */
   carried?: number;
+  /** Nothing from their trainer this week (see Progress.nothingSet). */
+  nothingSet?: boolean;
 }): Progress {
   const { tz } = input;
   const today = localDate(input.now ?? new Date(), tz);
@@ -125,11 +135,15 @@ export function progress(input: {
   // Silence outranks the plan: a player who hasn't trained in a week needs a
   // message whatever this week's arithmetic says.
   let status: Status; let reason: string;
+  const nothingSet = !!input.nothingSet;
   // The words are a trainer's, not a dashboard's: "Missed 2 sessions", not
   // "2 behind". Ahead of the plan is on track too; a trainer acts on neither.
   // With no plan it's "Training", not "Active": Active is the word for a
   // player who is switched on (0040), and the two sat side by side.
-  if (daysSince === null) { status = 'bad'; reason = 'Hasn’t started'; }
+  // Given nothing, a player can't be behind on it: the trainer is asked to
+  // set something (the Players page), not to nudge them about it.
+  if (nothingSet) { status = 'good'; reason = 'Nothing set'; }
+  else if (daysSince === null) { status = 'bad'; reason = 'Hasn’t started'; }
   else if (daysSince >= QUIET_DAYS) { status = 'bad'; reason = `No training in ${daysSince} days`; }
   else if (hasPlan || missed) {
     if (missed) { status = missed >= 2 ? 'bad' : 'warn'; reason = missedLabel(missedThisWeek, missedLastWeek); }
@@ -137,7 +151,7 @@ export function progress(input: {
   } else if (daysSince <= 3) { status = 'good'; reason = 'Training'; }
   else { status = 'warn'; reason = `No training in ${daysSince} days`; }
 
-  return { status, reason, hasPlan, done, planned, due, missed, missedThisWeek, missedLastWeek, daysSince, streak, streakAtLeast, week, weeks, minutesThisWeek };
+  return { status, reason, hasPlan, nothingSet, done, planned, due, missed, missedThisWeek, missedLastWeek, daysSince, streak, streakAtLeast, week, weeks, minutesThisWeek };
 }
 
 /**
@@ -159,10 +173,10 @@ export function sinceLabel(days: number | null): string {
   return `${days} days ago`;
 }
 
-/** Worst first, then the longest silence, then by name. */
+/** Worst first, then those with nothing set, then the longest silence, then by name. */
 export function byAttention<T extends { progress: Progress; name: string }>(a: T, b: T) {
-  const rank = { bad: 0, warn: 1, good: 2 };
-  return rank[a.progress.status] - rank[b.progress.status]
+  const rank = (p: Progress) => (p.nothingSet ? 2 : { bad: 0, warn: 1, good: 3 }[p.status]);
+  return rank(a.progress) - rank(b.progress)
     || (b.progress.daysSince ?? 1e9) - (a.progress.daysSince ?? 1e9)
     || a.name.localeCompare(b.name);
 }
@@ -173,6 +187,8 @@ export function byAttention<T extends { progress: Progress; name: string }>(a: T
  * days" needs nothing after it; "On track" needs the count.
  */
 export function detailOf(p: Progress): string | null {
+  // "Nothing set" says nothing about them: when they last trained does.
+  if (p.nothingSet) return p.daysSince === null ? 'hasn’t started' : `last trained ${sinceLabel(p.daysSince)}`;
   if (p.daysSince === null || p.daysSince >= QUIET_DAYS) return null;
   if (p.hasPlan) return `${p.done} of ${p.planned} this week`;
   // No plan: the reason is the days since, unless they trained in the last three.

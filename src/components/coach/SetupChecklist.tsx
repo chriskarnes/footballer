@@ -5,21 +5,23 @@ import { FinishSetup, ListedSwitch, SetupYou } from './Setup';
 import { AvatarPicker } from '@/components/AvatarPicker';
 import { TickMark } from '@/components/TickMark';
 import type { AcademyContent } from '@/lib/academy-data';
-import { setupSteps, type Setup } from '@/lib/setup';
+import { firstSession, setupSteps, STEPS_BEFORE_FINISH, type Setup } from '@/lib/setup';
+
+const BACK = 'back=/coach/setup';
 
 /**
- * The setup checklist itself (/coach/setup): five cards, the first one not
- * done open, the done ones showing what they hold with a way to change it.
+ * The setup checklist itself (/coach/setup): three cards (you, your first
+ * session, invite), the first one not done open, the done ones showing what
+ * they hold with a way to change it.
  */
 export function SetupChecklist({ name, email, setup: s, content, profile, invite, players }: {
   name: string; email: string; setup: Setup;
-  content: Pick<AcademyContent, 'drills' | 'library' | 'sessions' | 'programs'>;
+  content: Pick<AcademyContent, 'drills' | 'library' | 'sessions'>;
   profile: { name: string; photoAt: string | null }; invite: string | null; players: number;
 }) {
-  const drills = content.drills.length;
-  const firstSession = content.library[0]?.name ?? content.sessions[0]?.name ?? null;
-  const emptyProgram = content.programs.find((p) => !content.sessions.some((x) => x.program_id === p.id)) ?? null;
-  const program = content.programs.find((p) => content.sessions.some((x) => x.program_id === p.id)) ?? null;
+  const first = firstSession(content);
+  // A session started but short of three drills: back into it, not a second one.
+  const started = first ? null : content.library[0] ?? null;
   const done = setupSteps(s, content);
   const current = done.findIndex((d) => !d);
 
@@ -34,42 +36,25 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
                                                     note="Optional. Your players see it next to your name." /></div>
           <SetupYou name={profile.name} timeZone={s.timeZone} fresh={!s.you} />
           <Link href="/coach/brand" className="mt-3 inline-block text-body font-semibold text-on-surface underline underline-offset-4">
-            Your academy&rsquo;s colors and logo
+            Your colors and logo
           </Link>
         </>
       ),
     },
     {
-      title: 'Your drills',
-      why: 'Add at least three. A name and how much is enough; a video link helps.',
-      done: drills >= 3 ? `${drills} drills` : null,
-      body: (
-        <>
-          <p className="mt-3 text-body font-bold text-on-surface">{drills} of 3</p>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            <Link href="/coach/drills/new?back=/coach/setup" className="btn-primary pressable">Add a drill</Link>
-            {drills > 0 && <Link href="/coach/drills" className="btn-ghost pressable min-h-13">See your drills</Link>}
-          </div>
-        </>
-      ),
+      title: 'Your first session',
+      why: 'Three drills or more, in order. Write the drills as you go.',
+      done: first ? `${first.name} · ${first.drills} drills` : null,
+      body: started ? (
+        <div className="mt-4 flex flex-wrap gap-2.5">
+          <Link href={`/coach/sessions/${started.id}?${BACK}`} className="btn-primary pressable">Add drills to {started.name}</Link>
+          <Link href={`/coach/sessions/new?${BACK}`} className="btn-ghost pressable min-h-13">Start a new one</Link>
+        </div>
+      ) : <Link href={`/coach/sessions/new?${BACK}`} className="btn-primary pressable mt-4">Build a session</Link>,
     },
     {
-      title: 'A session',
-      why: 'Your drills in order. It’s what a player opens and works through at home.',
-      done: firstSession,
-      body: <Link href="/coach/sessions/new?back=/coach/setup" className="btn-primary pressable mt-4">Build a session</Link>,
-    },
-    {
-      title: 'A program',
-      why: 'Name it and put your session in week 1. Until you build week 2, week 1 repeats.',
-      done: program?.name ?? null,
-      body: emptyProgram
-        ? <Link href={`/coach/programs/${emptyProgram.id}`} className="btn-primary pressable mt-4">Put a session in {emptyProgram.name}</Link>
-        : <Link href="/coach/programs/new" className="btn-primary pressable mt-4">Make a program</Link>,
-    },
-    {
-      title: 'Your players',
-      why: 'Send this link to your players. When they join, give them your program.',
+      title: 'Invite',
+      why: 'Send this link to your players.',
       done: s.done ? (s.listed ? 'Finished · in Find your trainer' : 'Finished · invite link only') : null,
       body: (
         <>
@@ -79,7 +64,7 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
           {!!players && <p className="mt-3 text-body font-semibold text-on-surface">{players} {players === 1 ? 'player has' : 'players have'} joined.</p>}
           {s.done
             ? <div className="mt-4"><ListedSwitch initial={s.listed} /></div>
-            : <FinishSetup ready={done.slice(0, 4).every(Boolean)} />}
+            : <FinishSetup ready={done.slice(0, STEPS_BEFORE_FINISH).every(Boolean)} />}
         </>
       ),
     },
@@ -87,12 +72,12 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
 
   return (
     <div className="animate-pop">
-      {/* Once finished it's finished: a step that later slips (fewer drills)
-          doesn't turn "All done" into "4 of 5". */}
+      {/* Once finished it's finished: a step that later slips (a drill
+          deleted) doesn't turn "All done" into "2 of 3". */}
       <PageHead eyebrow={s.done ? 'Setup finished' : `${done.filter(Boolean).length} of ${done.length} done`} title={`Set up ${name}`}>
         {s.done
           ? 'All done. Change anything here whenever you like.'
-          : 'Five steps to get your first session ready and your players in. Then give them your program from their page or a group.'}
+          : 'Your first session, then your players.'}
       </PageHead>
       {!s.ready && (
         <p role="status" className="card-flat mt-4 px-4 py-3 text-body font-semibold text-on-surface">

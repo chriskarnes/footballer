@@ -8,6 +8,9 @@ import { ROOT_DOMAIN } from '@/lib/tenant';
 import { billingOn, playerSubscriptions, stopSubscriptions } from '@/lib/billing-server';
 import { buildPlayerWeekFor } from '@/lib/build-week';
 import { rosterMarks } from '@/lib/membership-server';
+import { waitingForAgreement } from '@/lib/consent-server';
+import { loadContent } from '@/lib/academy-data';
+import { isBuilt, NOT_BUILT, programsGive } from '@/lib/academy-week';
 import { localDate, mondayOf } from '@/lib/progress';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
@@ -32,6 +35,8 @@ const WEEKS_BUDGET_MS = 35_000;
  *   4. Players' accounts unused for a year: deleted.
  * And one for trainers:
  *   5. Built weeks build themselves (builtWeeks).
+ *   6. A player given nothing this week gets a week from their trainer's
+ *      drills (fallbackWeeks).
  * Never a trainer's or an admin's account, never one still paying, never a
  * sample account. Anything it can't read, it holds back rather than guess:
  * a deleted account can't come back. Vercel calls it with CRON_SECRET;
@@ -44,7 +49,7 @@ export async function GET(req: Request) {
   if (!db) return NextResponse.json({ error: 'not set up' }, { status: 503 });
 
   const started = Date.now();
-  const done = { confirmed: 0, counting: 0, unagreedDeleted: 0, inactiveDeleted: 0, weeksBuilt: 0, held: [] as string[], errors: [] as string[] };
+  const done = { confirmed: 0, counting: 0, unagreedDeleted: 0, inactiveDeleted: 0, weeksBuilt: 0, fallbackBuilt: 0, held: [] as string[], errors: [] as string[] };
   const step = async (name: string, fn: () => Promise<void>) => {
     try { await fn(); } catch (e) { console.error(`cron daily: ${name}`, e); done.errors.push(name); }
   };
@@ -54,12 +59,13 @@ export async function GET(req: Request) {
   await step('unagreed', () => deleteUnagreed(db, done));
   await step('inactive', () => deleteInactive(db, done));
   await step('weeks', () => builtWeeks(db, done, started));
+  await step('fallback weeks', () => fallbackWeeks(db, done, started));
 
   console.log('cron daily', JSON.stringify(done));
   return NextResponse.json(done, { status: done.errors.length ? 500 : 200 });
 }
 
-type Done = { confirmed: number; counting: number; unagreedDeleted: number; inactiveDeleted: number; weeksBuilt: number; held: string[]; errors: string[] };
+type Done = { confirmed: number; counting: number; unagreedDeleted: number; inactiveDeleted: number; weeksBuilt: number; fallbackBuilt: number; held: string[]; errors: string[] };
 
 /**
  * The first name, the account's email, and whether it's staff anywhere or a
@@ -219,7 +225,8 @@ async function builtWeeks(db: SupabaseClient, done: Done, started: number) {
     const monday = mondayOf(localDate(new Date(), timeZone));
     const [members, built, { marks }] = await Promise.all([
       db.from('academy_members').select('user_id').eq('academy_id', a.id).eq('role', 'player').in('user_id', ids),
-      db.from('player_week_sessions').select('user_id').eq('academy_id', a.id).eq('week_of', monday).neq('made_by', 'player').in('user_id', ids),
+      // Built rows only: a session added on top doesn't make a week built.
+      db.from('player_week_sessions').select('user_id').eq('academy_id', a.id).eq('week_of', monday).not('made_by', 'in', NOT_BUILT).in('user_id', ids),
       rosterMarks(db, a.id),
     ]);
     if (members.error) throw members.error;
@@ -233,6 +240,56 @@ async function builtWeeks(db: SupabaseClient, done: Done, started: number) {
         const r = await buildPlayerWeekFor({ db, academyId: a.id, timeZone, actorId: null }, id, 'this');
         if (r.ok) done.weeksBuilt++;
         else done.held.push(`week: ${id} (${r.error})`);
+      });
+    }
+  }
+}
+
+/**
+ * A player who can train and has nothing this week gets a week built from
+ * their trainer's drills: their programs give nothing (ended, not started,
+ * or none) and nothing is built for them. A session the trainer added on
+ * top (0045) doesn't count: it's homework on top of a week, as it is on top
+ * of a program, so the week is built under it. By the rules only, as
+ * builtWeeks. How their week is set isn't touched (keepMode): give them a program and
+ * the program is their week again (buildWeek). Players on Built weeks are
+ * builtWeeks' to build. Trainers' academies only, not the self-serve space.
+ * An academy with no drills is skipped: there's nothing to build from.
+ */
+async function fallbackWeeks(db: SupabaseClient, done: Done, started: number) {
+  const { data: academies, error } = await db.from('academies').select('id, time_zone').eq('kind', 'trainer');
+  if (error) throw error;
+  for (const a of (academies ?? []) as { id: string; time_zone: string | null }[]) {
+    if (Date.now() - started > WEEKS_BUDGET_MS) { done.held.push('fallback weeks: out of time, the rest tomorrow'); return; }
+    const { data: members, error: me } = await db.from('academy_members').select('user_id').eq('academy_id', a.id).eq('role', 'player');
+    if (me) throw me;
+    const ids = (members ?? []).map((m) => m.user_id as string);
+    if (!ids.length) continue;
+    const timeZone = a.time_zone || 'UTC';
+    const today = localDate(new Date(), timeZone);
+    const monday = mondayOf(today);
+    const c = await loadContent(db, a.id, { addonsSince: monday });
+    if (!c.ready) continue;
+    if (!c.drills.length) { console.log(`cron daily: fallback weeks: ${a.id} has no drills, skipped`); continue; }
+    const { marks } = await rosterMarks(db, a.id);
+    const want = ids.filter((id) => {
+      const mode = c.plans.find((p) => p.user_id === id)?.mode ?? null;
+      if (mode === 'custom' || mode === 'auto') return false;
+      if (marks.get(id)?.canTrain === false) return false;
+      // Built already. Not what was added on top: that's on top of a week, not one.
+      if (c.custom.some((x) => x.user_id === id && x.week_of === monday && isBuilt(x))) return false;
+      return !programsGive({ userId: id, today, tz: timeZone, groups: c.groups, memberships: c.memberships,
+        playerPrograms: c.playerPrograms, programs: c.programs, sessions: c.sessions, drills: c.drills, schedules: c.schedules });
+    });
+    if (!want.length) continue;
+    const waiting = await waitingForAgreement(db, want);
+    for (const id of want) {
+      if (waiting.has(id)) continue;
+      if (Date.now() - started > WEEKS_BUDGET_MS) { done.held.push('fallback weeks: out of time, the rest tomorrow'); return; }
+      await each(id, 'fallback week', done, async () => {
+        const r = await buildPlayerWeekFor({ db, academyId: a.id, timeZone, actorId: null, keepMode: true }, id, 'this');
+        if (r.ok) done.fallbackBuilt++;
+        else done.held.push(`fallback week: ${id} (${r.error})`);
       });
     }
   }

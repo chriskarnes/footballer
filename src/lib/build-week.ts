@@ -2,8 +2,8 @@ import 'server-only';
 import { addDays, localDate, mondayOf, weekdayOf } from '@/lib/progress';
 import { loadCompletions, loadContent, targetFor } from '@/lib/academy-data';
 import { buildPlayerWeek, fitToTarget, type BuiltSession, type PastWeek } from '@/lib/week-builder';
-import { buildWeek, teamDays, type CustomRow } from '@/lib/academy-week';
-import { allowed, DENIED, fingerprint, logCall, zoneMidnight } from '@/lib/ai';
+import { buildWeek, isBuilt, splitForRebuild, teamDays, type CustomRow } from '@/lib/academy-week';
+import { allowed, fingerprint, logCall, zoneMidnight } from '@/lib/ai';
 import { proposeWeek } from '@/lib/ai-week';
 import { loadPlayers } from '@/lib/coach-data';
 import type { Academy } from '@/lib/branding-server';
@@ -22,6 +22,9 @@ export type Builder = {
   db: any; academyId: string; timeZone: string; actorId: string | null;
   /** Given: the AI may propose the week, within its limits. */
   academy?: Academy;
+  /** Leave how their week is set as it is: the daily job's week for a player
+   *  whose programs give nothing this week. A program given later wins again. */
+  keepMode?: boolean;
 };
 
 // Only the database saying the tables aren't there yet (the migration not
@@ -30,6 +33,11 @@ export type Builder = {
 export const missing = (m: string) => /schema cache|relation "?[\w.]*(player_plans|player_week_sessions|academy_plan_defaults)"? does not exist/i.test(m)
   ? notReady(m, '0010') : plain(m);
 
+// Adding on top of a week (0045): before it runs, the database turns down
+// made_by 'added' and doesn't know group_id. Said as not switched on yet.
+export const missingAdded = (m: string) => /made_by_check/.test(m) || (/group_id/.test(m) && /does not exist|schema cache/i.test(m))
+  ? notReady(m, '0045') : missing(m);
+
 /**
  * Builds this week or next for one player and publishes it, replacing any
  * week already built for them then. Their program steps aside for that week.
@@ -37,8 +45,9 @@ export const missing = (m: string) => /schema cache|relation "?[\w.]*(player_pla
  * The rules build it first, always. Then, if a trainer asked and the AI is
  * set up and within its limits, it proposes its own picks, which are checked
  * and fitted to the target (fitToTarget) before they replace the rules'
- * sessions. Days are the rules' either way. `why` says when the AI was
- * skipped. The caller checks who may build for whom, and refreshes pages.
+ * sessions. Days are the rules' either way. `why` is only what a trainer
+ * can act on: sessions short of their minutes, or fewer days left than
+ * sessions. The caller checks who may build for whom, and refreshes pages.
  */
 export async function buildPlayerWeekFor(by: Builder, userId: string, which: 'this' | 'next'): Promise<BuildResult> {
   try {
@@ -55,16 +64,18 @@ export async function buildPlayerWeekFor(by: Builder, userId: string, which: 'th
     // The week already built, and which of it is done. Sessions already done
     // stay as they are and count toward the target; the new week fills the
     // rest. Read first, so the rules build only what's still to do.
-    const old = await by.db.from('player_week_sessions').select('id, weekday, position, drill_ids').eq('academy_id', by.academyId).eq('user_id', userId).eq('week_of', week_of).neq('made_by', 'player');
+    const old = await by.db.from('player_week_sessions').select('id, weekday, position, drill_ids, made_by').eq('academy_id', by.academyId).eq('user_id', userId).eq('week_of', week_of).neq('made_by', 'player');
     if (old.error) return { ok: false, error: missing(old.error.message) };
-    const before = (old.data ?? []) as { id: string; weekday: number | null; position: number; drill_ids?: string[] }[];
+    const had = (old.data ?? []) as { id: string; weekday: number | null; position: number; drill_ids?: string[]; made_by?: string | null }[];
     // The week starts at Monday midnight where the academy is, not in UTC.
     const runs = await loadCompletions(by.db, by.academyId, zoneMidnight(week_of, by.timeZone), userId);
     if (runs.error) throw runs.error;
     const mineRuns = runs.data;
-    const finished = doneOf(mineRuns, before.map((x) => x.id));
-    const kept = before.filter((x) => finished.has(x.id));
-    const oldIds = before.filter((x) => !finished.has(x.id)).map((x) => x.id);
+    const finished = doneOf(mineRuns, had.map((x) => x.id));
+    // What the trainer added on top (0045) stays as it is: not replaced, and
+    // not counted toward the target, so the built week is a whole one.
+    const { kept, old: stale, added } = splitForRebuild(had, finished);
+    const oldIds = stale.map((x) => x.id);
     // This week, program sessions they've already done count too: the built
     // week takes the program's place, but what was done stays in it
     // (buildWeek), so the dashboard's "x of y" carries on from there.
@@ -77,11 +88,17 @@ export async function buildPlayerWeekFor(by: Builder, userId: string, which: 'th
     // missed; beside a done one they'd read as a second session that day.
     const from = which === 'this' ? weekdayOf(today) : 0;
     // The day each was actually done, and the day it's on now (the player
-    // may have moved it), not only the day it was first set for.
+    // may have moved it), not only the day it was first set for. Added ones
+    // done too: a new session beside one would be two that day.
     const builtDone = thisWeek.filter((it) => it.kind === 'custom' && it.done);
     const doneDays = [...new Set([...kept.map((x) => x.weekday), ...[...programDone, ...builtDone].flatMap((it) => [it.weekday, it.doneOn])])]
       .filter((d): d is number => d !== null && d !== undefined && d >= from);
-    const busy = { ...teamDays(sched), meets, from, done: doneDays };
+    // A day with an added session still to do is kept clear while there are
+    // days enough, as a meeting day is.
+    const addedDays = which === 'this'
+      ? thisWeek.filter((it) => it.added && !it.done).map((it) => it.weekday)
+      : added.flatMap((x) => (x.weekday === null ? [] : [x.weekday]));
+    const busy = { ...teamDays(sched), meets: [...meets, ...addedDays], from, done: doneDays };
     // No more sessions than there are days for.
     const fit = Math.min(owed, 7 - from - doneDays.length);
     if (fit <= 0) return { ok: false, error: 'Every day left this week already has a session done. Build next week instead.' };
@@ -124,13 +141,15 @@ export async function buildPlayerWeekFor(by: Builder, userId: string, which: 'th
             .map((s) => ({ ...s, note: s.note ?? null, made_by: s.fromAi ? 'ai' : 'rules' }));
         } catch (e) {
           console.error('buildWeekFor: AI answer not usable, using the rules', e instanceof Error ? e.message : e);
-          why = 'AI’s answer couldn’t be used, so this is the rules’ week';
         }
-      } else why = 'AI didn’t answer, so this is the rules’ week';
-    } else if (gate && !gate.ok) why = `${DENIED[gate.why]}, so this is built from their settings`;
+      }
+      // No answer, or one that couldn't be used: the rules' week stands, and
+      // it's a whole week, so there's nothing to tell the trainer.
+    }
 
     // The new week goes in before the old one comes out, so a failed write
-    // leaves the player the week they had, not none. Their own extras stay.
+    // leaves the player the week they had, not none. Their own extras stay,
+    // and so does what the trainer added on top.
     // The rules built only what's owed, on free days; fitToTarget keeps their
     // count and days, so there's nothing to trim.
     const offset = kept.length ? Math.max(...kept.map((x) => x.position)) + 1 : 0;
@@ -138,7 +157,8 @@ export async function buildPlayerWeekFor(by: Builder, userId: string, which: 'th
     // (two trainers, two tabs) both used to go in, doubling the week. If the
     // week has changed since this build read it, nothing is written.
     const swap = await by.db.rpc('replace_built_week', {
-      p_academy: by.academyId, p_user: userId, p_week_of: week_of, p_keep: kept.map((x) => x.id), p_old: oldIds,
+      // The added ones are passed as kept: they stay, and aren't "week changed".
+      p_academy: by.academyId, p_user: userId, p_week_of: week_of, p_keep: [...kept, ...added].map((x) => x.id), p_old: oldIds,
       p_rows: rows.map((s, i) => ({
         position: offset + i, name: s.name, drill_ids: s.drill_ids, weekday: s.weekday, made_by: s.made_by,
         note: s.note, steps: s.steps, light: s.light, changes: s.changes,
@@ -170,8 +190,8 @@ export async function buildPlayerWeekFor(by: Builder, userId: string, which: 'th
       if (del.error) return { ok: false, error: plain(del.error, 'The new week is in, but the old one couldn’t be cleared. Try Rebuild.') };
     }
     }
-    // Building a week means custom weeks, if they weren't already (before 0014, no mode).
-    if (t.mode !== 'auto') {
+    // Building a week means Built weeks, if they weren't already (before 0014, no mode).
+    if (t.mode !== 'auto' && !by.keepMode) {
       const m = await by.db.from('player_plans').upsert({ academy_id: by.academyId, user_id: userId, mode: 'custom' });
       // Without the switch the built week sits under the program's, unseen.
       if (m.error && !/mode/.test(m.error.message)) return { ok: false, error: plain(m.error, 'The week is built, but couldn’t be switched on. Try Rebuild.') };
@@ -203,8 +223,9 @@ export function doneOf(runs: { source_ref: string | null }[], ids: string[]): Se
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function pastWeeks(db: any, academyId: string, timeZone: string, custom: CustomRow[], userId: string, weekOf: string, today: string): Promise<PastWeek[]> {
-  // The trainer's weeks only: a player's own extras don't set levels or blocks.
-  const mine = custom.filter((x) => x.user_id === userId && x.week_of < weekOf && x.made_by !== 'player');
+  // The built weeks only: what was added on top of them, by the player or
+  // the trainer, doesn't set levels or blocks.
+  const mine = custom.filter((x) => x.user_id === userId && x.week_of < weekOf && isBuilt(x));
   if (!mine.length) return [];
   const since = zoneMidnight(mine.map((x) => x.week_of).sort()[0], timeZone);
   const { data } = await loadCompletions(db, academyId, since, userId);

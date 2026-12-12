@@ -9,9 +9,14 @@ import { useToast } from './Toast';
 /**
  * One button for everyone who's behind this week: each gets their
  * own note, written from their own week, shown here first so nothing goes
- * out unread. Untick anyone it shouldn't go to.
+ * out unread. Untick anyone it shouldn't go to. It sits in the Players
+ * page's headline, as that line's action, so `className` styles it there.
  */
-export function NudgeAll({ people, className = '' }: { people: { id: string; name: string; body: string }[]; className?: string }) {
+export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', label }: {
+  people: { id: string; name: string; body: string }[]; className?: string;
+  /** "Nudge all" by default, with the count. */
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [skip, setSkip] = useState<Set<string>>(new Set());
   const [err, setErr] = useState('');
@@ -48,7 +53,7 @@ export function NudgeAll({ people, className = '' }: { people: { id: string; nam
   if (people.length < 2) return null;
   return (
     <>
-      <button type="button" className={`btn-ghost btn-sm pressable ${className}`} onClick={() => setOpen(true)}>Nudge all {people.length}</button>
+      <button type="button" className={className} onClick={() => setOpen(true)}>{label ?? `Nudge all ${people.length}`}</button>
       <dialog ref={ref} className="note-dialog" aria-labelledby="nudge-all-title"
               onCancel={(e) => { e.preventDefault(); close(); }}
               {...backdrop}>

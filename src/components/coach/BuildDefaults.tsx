@@ -7,8 +7,9 @@ import { useSettings } from './SettingsForm';
 const AI_NEAR = 0.8;
 
 /**
- * The academy's defaults for custom weeks: how much every player trains
- * unless set on their own page, and whether drills level up. How much AI
+ * The academy's defaults for built weeks: how much every player trains
+ * unless set on their own page, and whether drills level up (for every
+ * player: it isn't set per player). How much AI
  * the academy has used this month shows only when it's nearly gone: before
  * that it's a number a trainer has nothing to do about. Saved by the
  * Settings page's one Save (<SettingsForm>).
@@ -22,7 +23,7 @@ export function BuildDefaults({ ai }: { ai: { used: number; limit: number; on: b
   return (
     <div className="card p-5">
       <div className="flex items-baseline justify-between gap-3">
-        <div className="h-card">Custom weeks</div>
+        <div className="h-card">Built weeks</div>
         <span className="text-body text-on-surface-variant">{sessions * minutes} min a week</span>
       </div>
       <p className="mt-1 text-body leading-snug text-on-surface-variant">For every player, unless you change it on their page.</p>

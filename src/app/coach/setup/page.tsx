@@ -8,10 +8,10 @@ export const metadata = { title: 'Set up', robots: { index: false } };
 
 /**
  * A new academy's first hour, for its owner: who they are to their players,
- * a few drills, a session, a program, then the link for their players. Each
- * step is done by what the academy has in it, except the first (saved here)
- * and the last (the button), so it can't fall out of step with the pages it
- * sends them to. Those are the ordinary editors; the dashboard leads back.
+ * a first session (its drills written in the session editor), then the
+ * link for their players. The middle step is done by what the academy has
+ * in it, the first is saved here and the last is the button, so it can't
+ * fall out of step with the editor it sends them to. The dashboard leads back.
  */
 export default async function SetupPage() {
   const gate = await staffOnly('/coach/setup');

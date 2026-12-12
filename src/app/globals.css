@@ -1212,6 +1212,22 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .note-panel { max-height: min(88dvh, 44rem); padding: 24px; border-radius: 28px; animation-name: sheetIn; animation-duration: var(--md-sys-motion-duration-medium2); }
 }
 @media (prefers-reduced-motion: reduce) { .note-panel { animation: none; } }
+/* A dialog shown to someone else, the invite code a parent points a phone
+   at: nothing behind it may be read, other players' names least of all.
+   The wash alone all but hides the page; the blur takes the rest. On a
+   phone it's the whole screen, so the page above a sheet can't show. */
+.private-dialog::backdrop {
+  background: color-mix(in srgb, var(--md-sys-color-surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+  overflow: hidden; overscroll-behavior: contain;
+}
+@media (max-width: 639.98px) {
+  .private-dialog { height: 100dvh; margin: 0; }
+  .private-dialog .note-panel {
+    height: 100dvh; max-height: none; border-radius: 0; box-shadow: none;
+    padding-top: max(20px, env(safe-area-inset-top));
+  }
+}
 
 /* The preview dialog — <PreviewDialog />. A session as the player gets it,
    in a sheet that rises from the bottom over the trainer's page, on every

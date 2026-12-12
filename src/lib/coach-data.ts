@@ -2,7 +2,7 @@ import 'server-only';
 import type { Academy } from './branding-server';
 import { addDays, localDate, progress, type Done, type PlanDay, type Progress } from './progress';
 import { loadCompletions, loadContent, type AcademyContent } from './academy-data';
-import { asPlanDays, buildWeek, setItems, type WeekItem } from './academy-week';
+import { asPlanDays, buildWeek, nothingSetIn, setItems, type WeekItem } from './academy-week';
 import { plain } from '@/lib/plain-error';
 
 /** One player as academy_players() returns them. */
@@ -66,6 +66,9 @@ export async function loadPlayers(db: any, academy: Academy, opts: { player?: st
         } : {}),
         since: localDate(since, academy.timeZone),
         carried,
+        // Nothing from their trainer this week (nothingSetIn): a session
+        // added on top of it counts as something.
+        nothingSet: nothingSetIn(week),
       }),
     };
   });

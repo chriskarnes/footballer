@@ -3,6 +3,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { GroupRow } from '@/lib/academy-week';
 import { setMembership } from '@/app/coach/content-actions';
+import { removeFromGroup } from '@/app/coach/plan-actions';
 import { offline } from '@/lib/plain-error';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { GroupForm } from './GroupForm';
@@ -113,6 +114,57 @@ export function RemoveMember({ groupId, groupName, userId, name }: { groupId: st
           setAsking(false); toast(`${first} is out of ${groupName}.`); router.refresh();
         })} />
     </>
+  );
+}
+
+/**
+ * What was added for everyone in the group this week, a line each: its
+ * day, and how many of them have done it. Remove from everyone takes it out
+ * of every week it went into, except where it's been done: that stays in
+ * the player's history. Asked first.
+ */
+export function AddedThisWeek({ groupId, groupName, items }: {
+  groupId: string; groupName: string;
+  items: { key: string; name: string; day: string; ids: string[]; players: number; done: number }[];
+}) {
+  const [asking, setAsking] = useState<(typeof items)[number] | null>(null);
+  const [err, setErr] = useState('');
+  const [busy, start] = useTransition();
+  const router = useRouter();
+  const toast = useToast();
+  return (
+    <div className="mt-4">
+      <h3 className="text-body-sm font-semibold text-on-surface-variant">Added this week</h3>
+      <ul className="mt-1 divide-y divide-outline-variant border-t border-outline-variant">
+        {items.map((it) => (
+          <li key={it.key} className="flex items-center justify-between gap-3 py-2.5">
+            <span className="min-w-0">
+              <span className="block truncate text-body font-semibold text-on-surface">{it.name}</span>
+              <span className="block text-body-sm text-on-surface-variant">
+                {it.day} · {it.done} of {it.players} done
+              </span>
+            </span>
+            {it.done < it.players && (
+              <button type="button" className="btn-ghost btn-sm pressable shrink-0" onClick={() => { setErr(''); setAsking(it); }}>
+                Remove from everyone
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <ConfirmSheet open={!!asking} busy={busy} title={`Take ${asking?.name ?? 'it'} out of everyone’s week?`} confirmLabel="Remove from everyone"
+        body={`It comes out of the week of everyone in ${groupName} who hasn’t done it. Anyone who has keeps it in their history.${err ? ` ${err}` : ''}`}
+        onCancel={() => setAsking(null)}
+        onConfirm={() => asking && start(async () => {
+          const r = await removeFromGroup(groupId, asking.ids).catch(offline);
+          if (!r.ok) { setErr(r.error); return; }
+          setAsking(null);
+          toast(r.removed
+            ? `Taken out of ${r.removed} ${r.removed === 1 ? 'week' : 'weeks'}.${r.kept ? ` ${r.kept} already did it, so it stays in theirs.` : ''}`
+            : 'They’ve all done it, so it stays in their weeks.');
+          router.refresh();
+        })} />
+    </div>
   );
 }
 

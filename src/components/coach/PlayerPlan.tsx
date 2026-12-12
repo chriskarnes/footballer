@@ -30,44 +30,53 @@ type Result = { ok: boolean; error?: string; why?: string };
  *     do, with their soccer beside it. Extras and what they added themselves
  *     sit on their day too, so nothing is listed twice. A session built for
  *     them opens to move its day, change its drills or swap it for one from
- *     the Library; an extra can go. A built week takes a Library session on
- *     top. Tapping a session's name opens it as they'd get it, in a dialog.
+ *     the Library; an extra can go. "Add to this week" puts a Library
+ *     session or a drill on top, however the week is set (0045); it opens
+ *     like a built one, and can always be taken out. Tapping a session's
+ *     name opens it as they'd get it, in a dialog.
  *   - Their plan, in a line: what their sessions come from, with Change
- *     plan. That opens the two ways a week is set (a program, or weeks built
- *     for them) worded as choices, with each one's controls under it.
+ *     plan. That opens the two ways a week is set (a program, or built
+ *     weeks) worded as choices, with each one's controls under it.
+ *
+ * With nothing set (no program, not on built weeks, nothing this week) the
+ * plan comes first, already open on its choices: that's the fix. With no
+ * program but built sessions this week anyway, the week was built from the
+ * trainer's drills to fill the gap, and the plan says so.
  *
  * The engine underneath is unchanged: mode, groups, own programs and built
  * weeks are saved as before. The page just stops leading with them.
  */
-export function PlayerPlan({ userId, first, mode, fallback = null, planLine = null, programSetup, addExtra, week, monday, summary,
-  target, defaults, own, ownSessions = own, ownMinutes = own, focus: savedFocus, progress: savedProgress, ownProgress,
-  drills, library = [], thisWeek, nextWeek, busy, runs = {}, todayWeekday = 0 }: {
+export function PlayerPlan({ userId, first, mode, planLine = null, programSetup, anyPrograms = true, add, week, monday, summary,
+  target, defaults, own, ownSessions = own, ownMinutes = own, focus: savedFocus,
+  drills, library = [], thisWeek, nextWeek, added = [], busy, runs = {}, todayWeekday = 0 }: {
   userId: string; first: string;
   mode: Mode;
-  /** What they get in a week not built: their group's or own program, by name. Null: nothing. */
-  fallback?: string | null;
-  /** On a program: which, and where they are in it ("Foundations · Week 3 of 8"). */
-  planLine?: { title: string; sub: string | null } | null;
+  /** On a program running or to come: which, and where it comes from and they are in it
+   *  ("From U14 Attackers · Week 3 of 8"). `starts`: none has started yet, and the day one does. */
+  planLine?: { title: string; sub: string | null; starts?: string | null; /** Their one program's page. */ href?: string | null } | null;
   /** Groups and their own programs: the controls under "Follow a program". */
   programSetup: React.ReactNode;
-  /** The foot of the week: add a drill on top of it. */
-  addExtra: React.ReactNode;
+  /** Whether the trainer has made any program: with none, built weeks is the choice that works. */
+  anyPrograms?: boolean;
+  /** The foot of the week: "Add to this week", a session or a drill on top of it. */
+  add: React.ReactNode;
   /** This week as the player sees it, extras included. */
   week: WeekItem[];
   /** This week's Monday, YYYY-MM-DD. */
   monday: string;
   /** "0 of 2 done". */
   summary: string;
-  target: Target; defaults: Target & { progress: boolean }; own: boolean; focus: string[];
+  target: Target; defaults: Target; own: boolean; focus: string[];
   /** Which number is their own. One set by hand doesn't pin the other to
    *  today's default: it keeps following the academy's. */
   ownSessions?: boolean; ownMinutes?: boolean;
-  /** Whether their custom weeks level up, and their own setting (null: the academy's). */
-  progress: boolean; ownProgress: boolean | null;
   drills: DrillRow[];
   /** The trainer's Library sessions: what a built session can be swapped for, or added from. */
   library?: LibrarySession[];
+  /** Built sessions: what weekRow counts and Rebuild replaces. */
   thisWeek: CustomRow[]; nextWeek: CustomRow[];
+  /** This week's sessions added on top (0045): edited like built ones, never counted as built. */
+  added?: CustomRow[];
   /** Today, 0 = Monday: this week's days before it can't take a session. */
   todayWeekday?: number;
   busy: TeamDays & { meets: number[] };
@@ -86,7 +95,6 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   const [sessions, setSessions] = useState(target.sessions);
   const [minutes, setMinutes] = useState(target.minutes);
   const [focus, setFocus] = useState(savedFocus);
-  const [progress, setProgress] = useState(savedProgress);
   const [confirm, setConfirm] = useState(false);
   // Rebuilding replaces both weeks, including anything changed by hand: asked first.
   const [rebuild, setRebuild] = useState(false);
@@ -94,14 +102,22 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   const [editing, setEditing] = useState<string | null>(null);
   // The plan's choices, open under Change plan; and which one is being looked at.
   const custom = mode !== 'program';
-  const [changing, setChanging] = useState(false);
-  const [pick, setPick] = useState<'program' | 'custom'>(custom ? 'custom' : 'program');
+  // What's set for this week: not their own extras, nor drills on top.
+  const due = setItems(week);
+  // Not on built weeks, but this week is built sessions all the same: their
+  // programs give nothing (none, ended, not started), so the daily job built
+  // it from the trainer's drills. A program that gives something wins again.
+  // What was added on top isn't a built week.
+  const stopgap = !custom && (!planLine || !!planLine.starts)
+    && due.some((it) => it.kind === 'custom' && !it.added) && !due.some((it) => it.kind === 'session');
+  // Nothing set at all: the plan leads, open on its choices.
+  const unset = !custom && !planLine && !due.length;
+  const [changing, setChanging] = useState(unset);
+  const [pick, setPick] = useState<'program' | 'custom'>(custom || (unset && !anyPrograms) ? 'custom' : 'program');
   const [showNext, setShowNext] = useState(false);
   const toast = useToast();
   // Drills swapped out, per session, so tapping Swap again moves on.
   const [tried, setTried] = useState<Record<string, string[]>>({});
-  // The Library session picked to swap in for the one open (one open at a time).
-  const [swapTo, setSwapTo] = useState('');
   // Adding a Library session to a built week: which week, what, which day.
   const [adding, setAdding] = useState<'this' | 'next' | null>(null);
   const [addPick, setAddPick] = useState('');
@@ -110,10 +126,10 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   const [peeking, setPeeking] = useState<PreviewAsk | null>(null);
   // A built session being taken out of its week: asked first.
   const [removing, setRemoving] = useState<CustomRow | null>(null);
-  const dirty = sessions !== target.sessions || minutes !== target.minutes || focus.join() !== savedFocus.join() || progress !== savedProgress;
-  const ownSettings = own || ownProgress !== null;
+  const dirty = sessions !== target.sessions || minutes !== target.minutes || focus.join() !== savedFocus.join();
   const byId = useMemo(() => new Map(drills.map((d) => [d.id, d])), [drills]);
-  const built = useMemo(() => new Map([...thisWeek, ...nextWeek].map((r) => [r.id, r])), [thisWeek, nextWeek]);
+  // Every session the trainer can open and change, added ones included.
+  const built = useMemo(() => new Map([...thisWeek, ...nextWeek, ...added].map((r) => [r.id, r])), [thisWeek, nextWeek, added]);
   // A session or drill as the player gets it (their level included), and back here.
   const previewHref = (kind: 'session' | 'custom' | 'addon' | 'drill', id: string, step = 0) =>
     `/coach/preview/${kind}/${id}?back=${encodeURIComponent(`/coach/players/${userId}`)}&label=${encodeURIComponent(first)}${step ? `&step=${step}` : ''}`;
@@ -143,23 +159,22 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     else { if ('why' in r) setWhy(r.why ?? ''); after?.(); toast(said); router.refresh(); }
   });
 
+  // Leveling up isn't here: it's the academy's, from Settings, for everyone.
   const planned = () => savePlan(userId, {
     // Same as the academy default and never set: keep following the default.
     sessions: !ownSessions && sessions === defaults.sessions ? null : sessions,
     minutes: !ownMinutes && minutes === defaults.minutes ? null : minutes,
     focus,
-    // Sent only when changed; back to the academy's setting when it matches it.
-    ...(progress !== savedProgress ? { progress: progress === defaults.progress ? null : progress } : {}),
   });
   const save = () => run(planned, undefined, 'Saved.', undefined, 'settings');
 
-  const resetToDefaults = () => run(() => savePlan(userId, { sessions: null, minutes: null, focus: savedFocus, progress: null }), () => {
-    setSessions(defaults.sessions); setMinutes(defaults.minutes); setProgress(defaults.progress);
+  const resetToDefaults = () => run(() => savePlan(userId, { sessions: null, minutes: null, focus: savedFocus }), () => {
+    setSessions(defaults.sessions); setMinutes(defaults.minutes);
   }, 'Saved.', undefined, 'settings');
 
   // Closing the choices puts back anything not saved.
   const close = () => {
-    setSessions(target.sessions); setMinutes(target.minutes); setFocus(savedFocus); setProgress(savedProgress);
+    setSessions(target.sessions); setMinutes(target.minutes); setFocus(savedFocus);
     setPick(custom ? 'custom' : 'program'); setChanging(false);
     if (errAt === 'settings') setErr('');
   };
@@ -175,86 +190,102 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     const m = await setMode(userId, 'custom');
     if (!m.ok) return m;
     return buildWeeksFor(userId);
-  }, () => setChanging(false), `${first}’s weeks are built for them now.`, undefined, 'settings');
+  }, () => setChanging(false), `${first} is on built weeks now.`, undefined, 'settings');
 
   const sunday = new Date(Date.parse(monday) + 6 * 86400000);
   const md = (d: Date, withMonth: boolean) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...(withMonth ? { month: 'short' } : {}), day: 'numeric' }).format(d);
   const mon = new Date(Date.parse(monday));
   const range = `${md(mon, true)} – ${md(sunday, mon.getUTCMonth() !== sunday.getUTCMonth())}`;
   const settingsLine = [`${target.sessions} ${target.sessions === 1 ? 'session' : 'sessions'} a week, ${target.minutes} min each`,
-    savedFocus.length ? `working on ${savedFocus.map(label).join(', ')}` : null,
-    savedProgress ? 'levels up each week' : null].filter(Boolean).join(' · ');
+    savedFocus.length ? `working on ${savedFocus.map(label).join(', ')}` : null].filter(Boolean).join(' · ');
+
+  const thisWeekCard = (
+    <section>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 className="h-card text-display-sm">This week</h2>
+        <p className="text-body text-on-surface-variant">{range} · {summary}</p>
+      </div>
+      <div className="card mt-4 overflow-hidden">
+        <ol className="divide-y divide-outline-variant">
+          {DAYS.map((name, d) => {
+            const items = week.filter((it) => it.weekday === d);
+            // A day with their trainer is "With you": it's the trainer reading this.
+            const context = busy.games.includes(d) ? 'Game' : busy.trainer.includes(d) || busy.meets.includes(d) ? 'With you' : busy.practice.includes(d) ? 'Practice' : null;
+            const today = d === todayWeekday;
+            const day = `${name} ${new Date(Date.parse(monday) + d * 86400000).getUTCDate()}`;
+            // Nothing on it: one thin line, the day and its soccer.
+            if (!items.length) return (
+              <li key={d} aria-current={today ? 'date' : undefined}
+                  className={`grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-3 px-4 py-1.5 text-body-sm text-on-surface-variant ${today ? 'bg-surface-container-low' : ''}`}>
+                <span className="font-semibold">{day}</span>
+                <span>
+                  {today && <b className="font-bold text-primary">Today</b>}
+                  {today && context && ' · '}
+                  {context}
+                </span>
+              </li>
+            );
+            return (
+              <li key={d} aria-current={today ? 'date' : undefined}
+                  className={`grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-4 py-3 ${today ? 'bg-surface-container-low' : ''}`}>
+                <div className="pt-0.5">
+                  <div className="text-body font-bold text-on-surface">{day}</div>
+                  {today && <div className="text-caption font-bold text-primary">Today</div>}
+                  {context && <div className="text-caption text-on-surface-variant">{context}</div>}
+                </div>
+                <div className="min-w-0 space-y-2.5">{items.map((it) => item(it))}</div>
+              </li>
+            );
+          })}
+        </ol>
+        <div className="space-y-3 border-t border-outline-variant px-4 py-3">
+          {add}
+        </div>
+      </div>
+    </section>
+  );
+
+  const planCard = (
+    <section className={`card p-5 ${unset ? '' : 'mt-4'}`}>
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="text-body-sm font-semibold text-on-surface-variant">Their plan</h2>
+          <p className="mt-0.5 text-title-sm font-bold leading-snug text-on-surface">
+            {custom ? 'Built weeks'
+              : stopgap ? (planLine ? `Built weeks until ${planLine.title} starts` : 'Built weeks until you choose a program')
+              : planLine ? (planLine.href
+                ? <Link href={planLine.href} className="underline decoration-outline-variant underline-offset-4 hover:decoration-current">{planLine.title}</Link>
+                : planLine.title)
+              : 'No plan yet'}
+          </p>
+          {(custom || planLine) && (
+            <p className="mt-0.5 text-body-sm leading-snug text-on-surface-variant">
+              {custom ? settingsLine : planLine?.sub ?? 'Nothing from it this week.'}
+            </p>
+          )}
+        </div>
+        <button type="button" aria-expanded={changing} onClick={() => (changing ? close() : setChanging(true))}
+                className="btn-ghost btn-sm pressable shrink-0">{changing ? 'Close' : 'Change plan'}</button>
+      </div>
+
+      {changing ? choices() : custom && (
+        <>
+          <div className="mt-4 divide-y divide-outline-variant border-t border-outline-variant">
+            {weekRow('this')}
+            {weekRow('next')}
+          </div>
+          {buildButton()}
+        </>
+      )}
+      {why && <p role="status" className="mt-3 text-body-sm text-on-surface-variant">{why}.</p>}
+      {err && !errAt && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
+    </section>
+  );
 
   return (
     <div>
-      {/* ---- This week, day by day ---- */}
-      <section>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="h-card text-display-sm">This week</h2>
-          <p className="text-body text-on-surface-variant">{range} · {summary}</p>
-        </div>
-        {week.length > 0 && <p className="mt-1 text-body-sm text-on-surface-variant">Tap a session to see it the way {first} will.</p>}
-        <div className="card mt-4 overflow-hidden">
-          <ol className="divide-y divide-outline-variant">
-            {DAYS.map((name, d) => {
-              const items = week.filter((it) => it.weekday === d);
-              // A day with their trainer is "With you": it's the trainer reading this.
-              const context = busy.games.includes(d) ? 'Game' : busy.trainer.includes(d) || busy.meets.includes(d) ? 'With you' : busy.practice.includes(d) ? 'Practice' : null;
-              const today = d === todayWeekday;
-              return (
-                <li key={d} aria-current={today ? 'date' : undefined}
-                    className={`grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-4 py-3 ${today ? 'bg-surface-container-low' : ''}`}>
-                  <div className="pt-0.5">
-                    <div className="text-body font-bold text-on-surface">{name} {new Date(Date.parse(monday) + d * 86400000).getUTCDate()}</div>
-                    {today && <div className="text-caption font-bold text-primary">Today</div>}
-                    {context && <div className="text-caption text-on-surface-variant">{context}</div>}
-                  </div>
-                  <div className="min-w-0 space-y-2.5">
-                    {items.length ? items.map((it) => item(it)) : (
-                      <p className="pt-0.5 text-body text-on-surface-variant">{context === 'Game' ? 'Game day' : 'No session'}</p>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-          <div className="space-y-3 border-t border-outline-variant px-4 py-3">
-            {custom && thisWeek.length > 0 && addSession('this')}
-            {addExtra}
-          </div>
-        </div>
-      </section>
-
-      {/* ---- Their plan ---- */}
-      <section className="card mt-4 p-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="text-body-sm font-semibold text-on-surface-variant">Their plan</h2>
-            <p className="mt-0.5 text-title-sm font-bold leading-snug text-on-surface">
-              {custom ? `Weeks built for ${first}` : planLine ? planLine.title : 'No plan yet'}
-            </p>
-            <p className="mt-0.5 text-body-sm leading-snug text-on-surface-variant">
-              {custom ? settingsLine
-                : planLine ? planLine.sub ?? 'Nothing from it this week.'
-                : `Put ${first} in a group with a program, give them one of their own, or build their weeks.`}
-            </p>
-          </div>
-          <button type="button" aria-expanded={changing} onClick={() => (changing ? close() : setChanging(true))}
-                  className="btn-ghost btn-sm pressable shrink-0">{changing ? 'Close' : 'Change plan'}</button>
-        </div>
-
-        {changing ? choices() : custom && (
-          <>
-            <div className="mt-4 divide-y divide-outline-variant border-t border-outline-variant">
-              {weekRow('this')}
-              {weekRow('next')}
-            </div>
-            {buildButton()}
-          </>
-        )}
-        {why && <p role="status" className="mt-3 text-body-sm text-on-surface-variant">{why}.</p>}
-        {err && !errAt && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
-      </section>
+      {/* Nothing set: the fix first, then the empty week. */}
+      {unset ? <>{planCard}<div className="mt-8">{thisWeekCard}</div></> : <>{thisWeekCard}{planCard}</>}
 
       <ConfirmSheet open={confirm} title="Back to their program?" confirmLabel="Back to program" busy={pending}
         body={`${first}’s built weeks from this week on are taken away, and their program is their week again. What they’ve done stays in their history.`}
@@ -281,7 +312,8 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     const row = it.kind === 'custom' ? built.get(it.ref) : undefined;
     const open = editing === it.ref;
     const meta = [`${it.minutes} min`,
-      it.kind === 'addon' ? 'Extra' : it.extra ? `Added by ${first}` : null,
+      it.kind === 'addon' ? 'Extra' : it.extra ? `Added by ${first}`
+        : it.added ? (it.groups.length ? `Added for ${it.groups[0]}` : 'Added this week') : null,
       it.moved ? `moved by ${first}` : null,
       feel ? FEEL[feel] : null].filter(Boolean).join(' · ');
     return (
@@ -296,7 +328,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
               : missed ? <StatusTag status="bad">Missed</StatusTag>
               : <span className="text-body-sm text-on-surface-variant">{late ? 'Not done' : 'To do'}</span>}
             {row && !it.done && (
-              <button type="button" aria-expanded={open} onClick={() => { setEditing(open ? null : it.ref); setSwapTo(''); }}
+              <button type="button" aria-expanded={open} onClick={() => setEditing(open ? null : it.ref)}
                       className="btn-ghost btn-sm pressable">{open ? 'Done' : 'Edit'}</button>
             )}
             {it.kind === 'addon' && !it.done && (
@@ -316,7 +348,9 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   // amount, Swap and remove. Levels go up on their own week to week; what
   // it looks like to the player is the session's name, above.
   function editor(s: CustomRow, which: 'this' | 'next', day = s.weekday) {
-    const sorted = (which === 'this' ? thisWeek : nextWeek);
+    const builtRows = which === 'this' ? thisWeek : nextWeek;
+    // The week's other sessions, for Swap to pass over their drills.
+    const sorted = which === 'this' ? [...builtRows, ...added] : builtRows;
     return (
       <div className="mt-2.5 rounded-large border border-outline-variant px-3.5 pb-1 pt-3">
         <label className="flex items-center justify-between gap-3 text-body font-semibold text-on-surface">
@@ -335,8 +369,9 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
         <ul className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
           {s.drill_ids.map((id, i) => drillRow(s, sorted, id, i, byId.get(id)))}
         </ul>
-        {/* Not the last one: a week with nothing built goes back to their program. */}
-        {sorted.length > 1 && (
+        {/* Not the last built one: a week with nothing built goes back to their
+            program. One added on top can always go. */}
+        {(s.made_by === 'added' || builtRows.length > 1) && (
           <div className="border-t border-outline-variant py-2.5">
             <button type="button" disabled={pending} onClick={() => setRemoving(s)}
                     className="text-body-sm font-semibold text-on-surface underline underline-offset-4">Take it out of the week</button>
@@ -347,19 +382,25 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     );
   }
 
-  // The whole session swapped for one from the Library: picked, then Swap,
-  // since it replaces every drill in it. Same day; the player's levels carry on.
+  // The whole session swapped for one from the Library, as soon as it's
+  // picked, like the day. Same day; the player's levels carry on. The list
+  // goes back to its prompt: what's in the session is the drills below it.
   function swapRow(s: CustomRow) {
-    const pick = library.find((l) => l.id === swapTo);
+    const swap = (id: string) => {
+      const pick = library.find((l) => l.id === id);
+      if (!pick) return;
+      if (runs?.[s.id]) { fault('They’ve done this session, so it stays as it was.', s.id); return; }
+      run(() => swapLibrarySession(s.id, pick.id), undefined, `Swapped for ${pick.name}.`, undefined, s.id);
+    };
     return (
       <div className="mt-3">
         <label className="flex items-center justify-between gap-3 text-body font-semibold text-on-surface">
           Session
           {library.length ? (
-            <select aria-label={`Swap ${s.name} for a session from your Library`} value={swapTo} disabled={pending}
-                    onChange={(e) => setSwapTo(e.target.value)}
+            <select aria-label={`Swap ${s.name} for a session from your Library`} value="" disabled={pending}
+                    onChange={(e) => swap(e.target.value)}
                     className="h-10 min-w-0 max-w-[15rem] truncate rounded-full border border-outline bg-surface pl-3.5 pr-2 text-body font-semibold">
-              <option value="">Swap for one of yours</option>
+              <option value="">{pending ? 'Swapping…' : 'Swap for one of yours'}</option>
               {library.map((l) => <option key={l.id} value={l.id}>{libLabel(l)}</option>)}
             </select>
           ) : (
@@ -368,23 +409,12 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
             </span>
           )}
         </label>
-        {pick && (
-          <div className="mt-2.5 flex items-center justify-end gap-2">
-            <button type="button" disabled={pending} onClick={() => setSwapTo('')} className="btn-ghost btn-sm pressable">Cancel</button>
-            <button type="button" disabled={pending} className="btn-primary btn-sm pressable"
-                    onClick={() => {
-                      if (runs?.[s.id]) { fault('They’ve done this session, so it stays as it was.', s.id); return; }
-                      run(() => swapLibrarySession(s.id, pick.id), () => setSwapTo(''), `Swapped for ${pick.name}.`, undefined, s.id);
-                    }}>
-              {pending ? 'Swapping…' : `Swap in ${pick.name}`}
-            </button>
-          </div>
-        )}
       </div>
     );
   }
 
-  // A Library session on top of a built week, on a day picked here.
+  // A Library session into a built week, on a day picked here: next week's,
+  // from its list. This week has "Add to this week", on top of any week.
   function addSession(which: 'this' | 'next') {
     const from = which === 'this' ? todayWeekday : 0;
     const taken = which === 'this' ? week.filter((it) => !it.extra && it.kind !== 'addon').map((it) => it.weekday) : nextWeek.map((r) => r.weekday);
@@ -480,8 +510,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   function weekRow(which: 'this' | 'next') {
     const rows = which === 'this' ? thisWeek : nextWeek;
     const sorted = [...rows].sort((a, b) => a.weekday - b.weekday || a.position - b.position);
-    const how = [rows.some((r) => r.made_by === 'ai') && 'built by AI', rows.some((r) => r.made_by === 'trainer') && 'edited',
-      rows.some((r) => r.light) && 'a lighter week'].filter(Boolean).join(', ');
+    const how = [rows.some((r) => r.made_by === 'trainer') && 'edited', rows.some((r) => r.light) && 'a lighter week'].filter(Boolean).join(', ');
     const name = which === 'this' ? 'This week' : 'Next week';
     const line = rows.length
       ? which === 'this' ? `${rows.length} ${rows.length === 1 ? 'session' : 'sessions'}, shown above${how ? ` · ${how}` : ''}`
@@ -512,7 +541,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
                       <Link href={previewHref('custom', s.id)} onClick={peek('custom', s.id)} className={`block truncate text-body font-semibold text-on-surface ${LINK}`}>{DAYS[s.weekday]} · {s.name}</Link>
                       <span className="text-body-sm text-on-surface-variant">{total} min</span>
                     </span>
-                    <button type="button" aria-expanded={open} onClick={() => { setEditing(open ? null : s.id); setSwapTo(''); }}
+                    <button type="button" aria-expanded={open} onClick={() => setEditing(open ? null : s.id)}
                             className="btn-ghost btn-sm pressable shrink-0">{open ? 'Done' : 'Edit'}</button>
                   </div>
                   {open && editor(s, 'next')}
@@ -552,20 +581,23 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
   function choices() {
     const CHOICES = [
       { key: 'program', title: 'Follow a program', line: 'Their group’s program, or one of their own.' },
-      { key: 'custom', title: 'Build their weeks', line: 'Sessions made for them from how much they train and what they work on.' },
+      { key: 'custom', title: 'Built weeks', line: 'Sessions made for them from how much they train and what they work on.' },
     ] as const;
     return (
       <div className="mt-5 border-t border-outline-variant pt-5">
         <div role="radiogroup" aria-label={`How ${first}’s sessions are set`} className="grid gap-2.5 sm:grid-cols-2">
           {CHOICES.map((c) => {
             const on = pick === c.key;
-            const now = c.key === 'custom' ? custom : !custom;
+            // Built from their drills to fill a gap is built weeks "for now":
+            // not chosen, and gone once a program is.
+            const now = c.key === 'custom' ? (custom ? 'Now' : stopgap ? 'For now' : null)
+              : !custom && planLine ? (stopgap ? 'Next' : 'Now') : null;
             return (
               <button key={c.key} type="button" role="radio" aria-checked={on} onClick={() => setPick(c.key)}
                       className={`tile pressable p-3.5 text-left ${on ? 'tile-on' : ''}`}>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="text-body-lg font-bold text-on-surface">{c.title}</span>
-                  {now && <span className="shrink-0 text-caption font-bold text-on-surface-variant">Now</span>}
+                  {now && <span className="shrink-0 text-caption font-bold text-on-surface-variant">{now}</span>}
                 </span>
                 <span className="mt-0.5 block text-body-sm leading-snug text-on-surface-variant">{c.line}</span>
               </button>
@@ -586,7 +618,7 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
               {settings()}
               {!custom ? (
                 <button type="button" disabled={pending} onClick={toCustom} className="btn-primary pressable mt-6 w-full">
-                  {pending ? 'Building…' : `Build ${first}’s weeks`}
+                  {pending ? 'Building…' : 'Switch to built weeks'}
                 </button>
               ) : dirty && (
                 <button type="button" disabled={pending} onClick={save} className="btn-primary pressable mt-6 w-full">{pending ? 'Saving…' : 'Save'}</button>
@@ -599,7 +631,8 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
     );
   }
 
-  // What built weeks are made from.
+  // What built weeks are made from, for this player. Leveling up is the
+  // academy's (Settings), not set here.
   function settings() {
     return (
       <div className="space-y-5">
@@ -638,23 +671,10 @@ export function PlayerPlan({ userId, first, mode, fallback = null, planLine = nu
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-start justify-between gap-4">
-          <span>
-            <span className="block text-body font-bold text-on-surface">Level up week to week</span>
-            <span className="mt-0.5 block text-body-sm leading-snug text-on-surface-variant">
-              {progress
-                ? 'Drills they handle go up a level each week, with a lighter week every fourth.'
-                : 'Every drill stays at its own amount. You set levels yourself.'}
-            </span>
-          </span>
-          <input type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={progress}
-                 onChange={(e) => setProgress(e.target.checked)} />
-        </label>
-
         <p className="text-body-sm text-on-surface-variant">
-          {ownSettings ? <>Just for {first}. <button type="button" disabled={pending} onClick={resetToDefaults}
-            className="font-semibold text-on-surface underline underline-offset-4">Use academy defaults</button></>
-            : `Academy defaults. Changes here are just for ${first}.`}
+          {own ? <>Just for {first}. <button type="button" disabled={pending} onClick={resetToDefaults}
+            className="font-semibold text-on-surface underline underline-offset-4">Use your defaults</button></>
+            : `Your defaults. Changes here are just for ${first}.`}
         </p>
       </div>
     );

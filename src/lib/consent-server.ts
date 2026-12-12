@@ -101,6 +101,26 @@ export async function waitsForAgreement(db: SupabaseClient, user: { id: string; 
   }
 }
 
+/**
+ * Of these players, the ones under 13 still waiting for a parent's or
+ * guardian's agreement: they can't train yet. Needs the server's own key,
+ * since their agreements and emails aren't a trainer's to read. One it
+ * can't tell about is held back, and asked about again next time.
+ */
+export async function waitingForAgreement(db: SupabaseClient, ids: string[]): Promise<Set<string>> {
+  const out = new Set<string>();
+  if (!ids.length) return out;
+  const { data, error } = await db.from('profiles').select('id, age_band').in('id', ids);
+  if (error) throw error;
+  for (const p of (data ?? []) as { id: string; age_band: string | null }[]) {
+    if (!isUnder13(p.age_band)) continue;
+    const u = await db.auth.admin.getUserById(p.id);
+    if (u.error || !u.data.user) { out.add(p.id); continue; }
+    if (await waitsForAgreement(db, { id: p.id, email: u.data.user.email })) out.add(p.id);
+  }
+  return out;
+}
+
 /** A new link's secret, and what's kept of it. */
 export function newToken(): { token: string; hash: string } {
   const token = randomBytes(24).toString('base64url');

@@ -30,16 +30,26 @@ export async function inSetup(db: any, academyId: string, role: string | null): 
 }
 
 /**
- * The five steps, done or not. The middle three are read from what the
- * academy has in it, so they can't disagree with the pages that make them:
- * three drills, a session, a program with a session in it.
+ * The three steps, done or not: you, your first session, then your players.
+ * The middle one is read from what the academy has in it, so it can't
+ * disagree with the pages that make it: a session with three drills or more
+ * (drills deleted since don't count). The drills are written in the session
+ * editor, so there's no step of their own, and no program is needed: a
+ * player with nothing set gets built weeks from the trainer's drills.
  */
-export function setupSteps(s: Setup, c: Pick<AcademyContent, 'drills' | 'library' | 'sessions' | 'programs'>): boolean[] {
-  return [
-    s.you,
-    c.drills.length >= 3,
-    c.library.length > 0 || c.sessions.length > 0,
-    c.programs.some((p) => c.sessions.some((x) => x.program_id === p.id)),
-    s.done,
-  ];
+export function setupSteps(s: Setup, c: Pick<AcademyContent, 'drills' | 'library' | 'sessions'>): boolean[] {
+  return [s.you, !!firstSession(c), s.done];
 }
+
+/** The first session with three drills or more, from the Library (or, before 0017, a program week). */
+export function firstSession(c: Pick<AcademyContent, 'drills' | 'library' | 'sessions'>): { name: string; drills: number } | null {
+  const have = new Set(c.drills.map((d) => d.id));
+  for (const x of [...c.library, ...c.sessions]) {
+    const n = x.drill_ids.filter((id) => have.has(id)).length;
+    if (n >= 3) return { name: x.name, drills: n };
+  }
+  return null;
+}
+
+/** How many of the steps have to be done before Finish setup: all but the last. */
+export const STEPS_BEFORE_FINISH = 2;

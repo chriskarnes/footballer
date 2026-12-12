@@ -7,8 +7,22 @@ export const STATUS_BG: Record<Status, string> = {
   good: 'bg-status-good', warn: 'bg-status-warn', bad: 'bg-status-bad',
 };
 
-export function StatusDot({ status, className = '' }: { status: Status; className?: string }) {
-  return <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_BG[status]} ${className}`} />;
+/** `none`: nothing set for them this week, a grey dot. */
+export function StatusDot({ status, className = '' }: { status: Status | 'none'; className?: string }) {
+  return <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 shrink-0 rounded-full ${status === 'none' ? 'bg-outline' : STATUS_BG[status]} ${className}`} />;
+}
+
+/**
+ * M T W T F S S, once, over a column of <WeekDots>: each letter the width
+ * of its dot and the same gap apart, so they line up. Hidden from screen
+ * readers, which hear each row's week as one line.
+ */
+export function WeekLetters() {
+  return (
+    <span aria-hidden="true" className="flex gap-1.5">
+      {DAY.map((d, i) => <span key={i} className="w-2.5 text-center text-label-sm font-semibold leading-none tracking-normal">{d}</span>)}
+    </span>
+  );
 }
 
 /**

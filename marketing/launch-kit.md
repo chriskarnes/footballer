@@ -80,6 +80,8 @@ Use your own drills or a trainer's in the recording, not the licensed library.
 
 ## 3. A 15-minute demo
 
+Before a demo, reset Kestrel so its weeks are this week's: `npm run seed:kestrel`.
+
 **Minutes 0 to 3: ask, don't show.**
 
 - How many players do you train? Private, groups, or both?
