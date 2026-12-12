@@ -2,7 +2,7 @@
 import { offline } from '@/lib/plain-error';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { addToGroupWeek, addToWeek, type AddPick } from '@/app/coach/plan-actions';
+import { addToGroupWeek, addToWeek, type AddPick } from '@/app/(app)/coach/plan-actions';
 import { useToast } from './Toast';
 import type { DrillRow, LibrarySession } from '@/lib/academy-week';
 

@@ -1,7 +1,7 @@
 'use client';
 import { offline } from '@/lib/plain-error';
 import { useMemo, useState, useTransition } from 'react';
-import { saveSession, deleteSession, saveLibrarySession, deleteLibrarySession } from '@/app/coach/content-actions';
+import { saveSession, deleteSession, saveLibrarySession, deleteLibrarySession } from '@/app/(app)/coach/content-actions';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useRouter } from 'next/navigation';
 import { useToast } from './Toast';

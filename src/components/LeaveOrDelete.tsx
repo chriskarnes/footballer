@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { deleteAccount, leaveAcademy } from '@/app/me/account-actions';
+import { deleteAccount, leaveAcademy } from '@/app/(app)/me/account-actions';
 import { browserClient } from '@/lib/supabase/client';
 import { notePageCacheUser } from '@/lib/page-cache';
 import { pendingFinish, pendingPlan, pendingWorkout } from '@/lib/pending';

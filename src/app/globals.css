@@ -42,17 +42,18 @@
    the scheme has in place of colour.
    ========================================================================== */
 :root {
-  /* Self-hosted via @fontsource-variable, which names its families
-     "<Name> Variable" — the bare "Roboto Flex" the harness ships resolves to
-     nothing here and falls through to system-ui, silently. The plain names are
-     kept as the second step so a Google Fonts <link> would also satisfy this.
+  /* Self-hosted through next/font (lib/fonts.ts), which sets --font-brand
+     and --font-plain on <html>: its family names are generated, so the
+     bare "Roboto Flex" would resolve to nothing here and fall through to
+     system-ui, silently. The plain names stay as the next step so a page
+     without the layout (global-error) still gets them if installed.
 
-     roboto-flex is imported from `wdth.css`, not `index.css`: the typescale
-     sets font-stretch and only the wdth build carries that axis. It is also
-     58KB against standard's 243KB. The cost is the opsz axis, so
-     `font-optical-sizing` below is inert until someone wants that trade. */
-  --md-ref-typeface-brand: 'Roboto Flex Variable', 'Roboto Flex', system-ui, sans-serif;
-  --md-ref-typeface-plain: 'Noto Sans Variable', 'Noto Sans', system-ui, sans-serif;
+     Roboto Flex carries the wdth axis besides weight: the typescale sets
+     font-stretch, and only a build with that axis has it. The cost is the
+     opsz axis, so `font-optical-sizing` below is inert until someone wants
+     that trade. */
+  --md-ref-typeface-brand: var(--font-brand, 'Roboto Flex'), system-ui, sans-serif;
+  --md-ref-typeface-plain: var(--font-plain, 'Noto Sans'), system-ui, sans-serif;
 }
 
 /* ==========================================================================

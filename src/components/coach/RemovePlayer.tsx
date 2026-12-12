@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useToast } from '@/components/coach/Toast';
 import { useRouter } from 'next/navigation';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
-import { removeMember } from '@/app/coach/actions';
+import { removeMember } from '@/app/(app)/coach/actions';
 
 /** At the very bottom, behind a confirmation: it's rare and it's final. */
 export function RemovePlayer({ userId, name }: { userId: string; name: string }) {

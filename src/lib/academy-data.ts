@@ -48,8 +48,10 @@ export type AcademyContent = {
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function loadContent(db: any, academyId: string, opts: { addonsSince?: string;
-  /** Building for one player: only their weeks, moves and add-ons are read,
-   *  so a big academy's rows don't crowd theirs out past the row limit. */
+  /** For one player: only their groups, programs, plan, days, weeks, moves
+   *  and add-ons are read. Their week needs nothing of anyone else's, and
+   *  the database doesn't comb the whole academy for it (or crowd their rows
+   *  out past the row limit). The content itself is read whole. */
   player?: string } = {}): Promise<AcademyContent> {
   const only = <Q extends { eq: (c: string, v: string) => Q }>(q: Q): Q => (opts.player ? q.eq('user_id', opts.player) : q);
   const since = opts.addonsSince ?? new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
@@ -58,14 +60,14 @@ export async function loadContent(db: any, academyId: string, opts: { addonsSinc
     withFallback((c) => db.from('academy_sessions').select(c).eq('academy_id', academyId), 'id, program_id, week, position, name, drill_ids', ', library_id'),
     drillsQuery(db, academyId),
     db.from('groups').select('id, name, meets_weekday, meets_time, program_id, starts_on, archived').eq('academy_id', academyId).order('name'),
-    db.from('group_members').select('group_id, user_id, added_at').eq('academy_id', academyId),
-    db.from('player_programs').select('user_id, program_id, starts_on').eq('academy_id', academyId),
+    only(db.from('group_members').select('group_id, user_id, added_at').eq('academy_id', academyId)),
+    only(db.from('player_programs').select('user_id, program_id, starts_on').eq('academy_id', academyId)),
     only(db.from('addons').select('id, user_id, drill_id, note, week_of, created_at').eq('academy_id', academyId).gte('week_of', since)),
     // RLS: a player gets their own row; a trainer gets their players'.
-    withFallback((c) => db.from('player_schedules').select(c), 'user_id, club_days, game_day', ', game_days, trainer_days'),
+    withFallback((c) => only(db.from('player_schedules').select(c)), 'user_id, club_days, game_day', ', game_days, trainer_days'),
     only(db.from('session_moves').select('user_id, week_of, item_key, weekday').eq('academy_id', academyId).gte('week_of', since)),
     customQuery(db, academyId, since, opts.player),
-    withFallback((c) => db.from('player_plans').select(c).eq('academy_id', academyId), 'user_id, sessions, minutes, focus, autopilot', ', progress, mode, program_from', ', progress, mode', ', progress'),
+    withFallback((c) => only(db.from('player_plans').select(c).eq('academy_id', academyId)), 'user_id, sessions, minutes, focus, autopilot', ', progress, mode, program_from', ', progress, mode', ', progress'),
     loadDefaultsOnce(db, academyId),
     db.from('library_sessions').select('id, name, drill_ids').eq('academy_id', academyId).order('name'),
   ]);
@@ -80,6 +82,15 @@ export async function loadContent(db: any, academyId: string, opts: { addonsSinc
     ready: !programs.error,
   };
 }
+
+/**
+ * One member's view of the academy, once per request: their week, Train's
+ * gates and the Library tab all read it, and used to read the whole academy
+ * each time. Keyed by the request's client, so a different viewer never
+ * shares it.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const loadMyContent = cache((db: any, academyId: string, userId: string) => loadContent(db, academyId, { player: userId }));
 
 /** Tries the newest columns, then without them (before their migration). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

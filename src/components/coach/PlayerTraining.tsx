@@ -3,7 +3,7 @@ import { offline } from '@/lib/plain-error';
 import Link from 'next/link';
 import { shortDate } from '@/lib/dates';
 import { useState, useTransition } from 'react';
-import { assignProgram, setMembership, unassignProgram } from '@/app/coach/content-actions';
+import { assignProgram, setMembership, unassignProgram } from '@/app/(app)/coach/content-actions';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from './Toast';

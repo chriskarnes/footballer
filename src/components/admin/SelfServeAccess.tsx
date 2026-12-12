@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { replaceSelfServeInvite, setSelfServeOpen } from '@/app/admin/academies/actions';
+import { replaceSelfServeInvite, setSelfServeOpen } from '@/app/(app)/admin/academies/actions';
 import { offline } from '@/lib/plain-error';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { Aside, ICON, Tag } from './ui';

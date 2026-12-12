@@ -1,3 +1,4 @@
+import { signedInUser } from '@/lib/auth-user';
 import { NextResponse } from 'next/server';
 import { serverClient } from '@/lib/supabase/server';
 import { plain } from '@/lib/plain-error';
@@ -21,7 +22,7 @@ type Day = { weekday: number; slot: number; kind: string; session_id: string | n
 
 async function signedIn() {
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   return { db, user };
 }
 

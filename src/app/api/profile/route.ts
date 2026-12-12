@@ -1,3 +1,4 @@
+import { signedInUser } from '@/lib/auth-user';
 import { NextResponse } from 'next/server';
 import { serverClient } from '@/lib/supabase/server';
 import { plain } from '@/lib/plain-error';
@@ -24,7 +25,7 @@ const NEW_COLUMNS = ['age_band', 'positions', 'region', 'club'] as const;
  */
 export async function POST(req: Request) {
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   if (!user) return NextResponse.json({ error: 'not signed in' }, { status: 401 });
 
   // Not JSON: a 400, which the phone's queue takes as final. A 500 it sends again for ever.

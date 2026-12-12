@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, useTransition } from 'react';
 import { useToast } from '@/components/coach/Toast';
-import { saveSoccerDays } from '@/app/schedule-actions';
+import { saveSoccerDays } from '@/app/(app)/schedule-actions';
 import { NO_SIGNAL } from '@/lib/plain-error';
 import type { TeamDays } from '@/lib/academy-week';
 

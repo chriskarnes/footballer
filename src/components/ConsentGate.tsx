@@ -1,7 +1,7 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { agreeHere, askParent } from '@/app/consent/actions';
+import { agreeHere, askParent } from '@/app/(app)/consent/actions';
 import { offline } from '@/lib/plain-error';
 import { CONSENT_DAYS } from '@/lib/child';
 import { SignOut } from './SignOut';

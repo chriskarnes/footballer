@@ -2,7 +2,7 @@
 import { offline } from '@/lib/plain-error';
 import { useEffect, useState } from 'react';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
-import { rotateInvite } from '@/app/coach/actions';
+import { rotateInvite } from '@/app/(app)/coach/actions';
 import { useCopied } from '@/lib/use-copied';
 import { useToast } from './Toast';
 

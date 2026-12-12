@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { openPortal, startCheckout } from '@/app/coach/billing/actions';
+import { openPortal, startCheckout } from '@/app/(app)/coach/billing/actions';
 import { offline } from '@/lib/plain-error';
 
 /**

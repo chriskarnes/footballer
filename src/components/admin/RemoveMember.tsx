@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { removeSelfServeMember } from '@/app/admin/academies/actions';
+import { removeSelfServeMember } from '@/app/(app)/admin/academies/actions';
 import { offline } from '@/lib/plain-error';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { Menu } from './Menu';

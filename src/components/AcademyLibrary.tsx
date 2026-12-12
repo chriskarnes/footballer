@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getViewer } from '@/lib/viewer';
-import { loadContent } from '@/lib/academy-data';
+import { loadMyContent } from '@/lib/academy-data';
 import { drillTags } from '@/lib/academy-week';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 import { BandTag, BandTitle, BrandBand } from './BrandBand';
@@ -35,7 +35,8 @@ const rank = (t: string) => { const i = ORDER.indexOf(t); return i < 0 ? ORDER.l
 export async function AcademyLibrary({ heading = true }: { heading?: boolean }) {
   const v = await getViewer();
   if (!v.academy || !v.user || !v.role) return null;
-  const c = await loadContent(v.db, v.academy.id);
+  // The same read as their week, so the page asks once.
+  const c = await loadMyContent(v.db, v.academy.id, v.user.id);
   if (!c.defaults.playerLibrary) return null;
   if (!c.programs.length && !c.drills.length) return null;
 

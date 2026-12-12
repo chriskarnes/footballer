@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { brandCss, isHex } from '@/lib/brand-colors';
 import { LOGO_MAX_BYTES, LOGO_TYPES, PALETTES, type Branding } from '@/lib/branding';
-import { removeLogo, resetBranding, saveBranding, uploadLogo } from '@/app/admin/actions';
+import { removeLogo, resetBranding, saveBranding, uploadLogo } from '@/app/(app)/admin/actions';
 import { ConfirmSheet } from './ConfirmSheet';
 import { offline } from '@/lib/plain-error';
 import { useToast } from './coach/Toast';

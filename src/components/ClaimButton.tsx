@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { claimAcademy } from '@/app/claim/actions';
+import { claimAcademy } from '@/app/(app)/claim/actions';
 import { SignOut } from './SignOut';
 import { NO_SIGNAL, unlessNext } from '@/lib/plain-error';
 

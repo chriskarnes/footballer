@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { joinSelfServe } from '@/app/join/actions';
+import { joinSelfServe } from '@/app/(app)/join/actions';
 import { offline } from '@/lib/plain-error';
 
 /** One tap into an open self-serve space (0030). */

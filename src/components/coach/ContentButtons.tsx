@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { addStarterSessions, duplicateProgram } from '@/app/coach/content-actions';
+import { addStarterSessions, duplicateProgram } from '@/app/(app)/coach/content-actions';
 import { offline } from '@/lib/plain-error';
 
 type Result = { ok: true } | { ok: false; error: string };

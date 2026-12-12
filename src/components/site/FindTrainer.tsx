@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { findAcademies, type Found } from '@/app/site/actions';
+import { findAcademies, type Found } from '@/app/(site)/site/actions';
 import { academyOrigin, ROOT_DOMAIN } from '@/lib/tenant';
 
 /**

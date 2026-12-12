@@ -3,7 +3,7 @@ import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
 import { useToast } from '@/components/coach/Toast';
 import { useRouter } from 'next/navigation';
-import { archiveGroup } from '@/app/coach/content-actions';
+import { archiveGroup } from '@/app/(app)/coach/content-actions';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 
 /**

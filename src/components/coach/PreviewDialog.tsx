@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { previewFor } from '@/app/coach/preview/actions';
+import { previewFor } from '@/app/(app)/coach/preview/actions';
 import { Runner } from '@/components/Runner';
 import { useBackdropClose } from '@/lib/use-backdrop-close';
 import type { Preview, PreviewKind } from '@/lib/preview';

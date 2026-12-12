@@ -2,8 +2,8 @@
 import { offline } from '@/lib/plain-error';
 import { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { addLibrarySession, buildWeeksFor, removeBuiltSession, saveBuiltSession, savePlan, setMode, swapLibrarySession } from '@/app/coach/plan-actions';
-import { removeAddon } from '@/app/coach/content-actions';
+import { addLibrarySession, buildWeeksFor, removeBuiltSession, saveBuiltSession, savePlan, setMode, swapLibrarySession } from '@/app/(app)/coach/plan-actions';
+import { removeAddon } from '@/app/(app)/coach/content-actions';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useToast } from './Toast';

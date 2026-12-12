@@ -1,7 +1,7 @@
 'use client';
 import { guarded, offline } from '@/lib/plain-error';
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { saveDrill, deleteDrill } from '@/app/coach/content-actions';
+import { saveDrill, deleteDrill } from '@/app/(app)/coach/content-actions';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 import { Chip } from '@/components/Chip';
 import { youtubeId } from '@/lib/video';

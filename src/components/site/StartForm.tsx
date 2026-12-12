@@ -1,10 +1,21 @@
 'use client';
 import { useActionState, useState } from 'react';
-import { requestAcademy } from '@/app/site/actions';
+import { useSearchParams } from 'next/navigation';
+import { requestAcademy } from '@/app/(site)/site/actions';
 import { ROOT_DOMAIN } from '@/lib/tenant';
 import { keepOnError } from '@/components/coach/Field';
 
 const toSlug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30);
+
+/**
+ * The form, with the address already filled in when the link carried one
+ * (/start?slug=, from an unclaimed academy address). Read here in the
+ * browser, not on the server, so the page itself can be built once.
+ */
+export function StartFromLink() {
+  const slug = useSearchParams().get('slug') ?? '';
+  return <StartForm slug={/^[a-z0-9]([a-z0-9-]{1,28})[a-z0-9]$/.test(slug) ? slug : ''} />;
+}
 
 /**
  * Get started. Asks only what's needed to set an academy up with them: who,

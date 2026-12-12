@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { moveItem } from '@/app/schedule-actions';
+import { moveItem } from '@/app/(app)/schedule-actions';
 import { NO_SIGNAL } from '@/lib/plain-error';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];

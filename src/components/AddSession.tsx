@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { addMySession } from '@/app/train/actions';
+import { addMySession } from '@/app/(app)/train/actions';
 import { haptic } from '@/lib/haptics';
 import { NO_SIGNAL } from '@/lib/plain-error';
 

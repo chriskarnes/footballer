@@ -1,8 +1,8 @@
 'use client';
 import { useState, useTransition } from 'react';
 import type { GroupRow } from '@/lib/academy-week';
-import { setMembership } from '@/app/coach/content-actions';
-import { removeFromGroup } from '@/app/coach/plan-actions';
+import { setMembership } from '@/app/(app)/coach/content-actions';
+import { removeFromGroup } from '@/app/(app)/coach/plan-actions';
 import { offline } from '@/lib/plain-error';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { GroupForm } from './GroupForm';

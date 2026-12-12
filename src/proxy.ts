@@ -4,10 +4,10 @@ import { ROOT_DOMAIN, rootOrigin, slugFromHost } from '@/lib/tenant';
 
 /**
  * The marketing site lives on the bare domain. Its pages are files under
- * app/site; here the bare domain's `/`, `/trainers`, `/players`, `/start`,
- * `/privacy` and `/terms`
- * are served from there, and the layout is told (x-site) to drop the app's
- * tab bar for them.
+ * app/(site)/site, with their own root layout (no tab bar, nothing read per
+ * visit, so they're built once and served from the CDN); here the bare
+ * domain's `/`, `/trainers`, `/players`, `/start`, `/privacy` and `/terms`
+ * are served from there.
  *
  * Only `/` is special-cased by host: on train.futbol it is the site, while on
  * plain localhost and Vercel previews it stays the app, so local development
@@ -93,13 +93,10 @@ function route(req: NextRequest): NextResponse {
   else if (pathname === '/site' || pathname.startsWith('/site/')) target = pathname;
   if (!target) return pass();
 
-  const headers = new Headers(req.headers);
-  headers.set('x-site', '1');
+  if (target === pathname) return pass();
   const url = req.nextUrl.clone();
   url.pathname = target;
-  return target === pathname
-    ? NextResponse.next({ request: { headers } })
-    : NextResponse.rewrite(url, { request: { headers } });
+  return NextResponse.rewrite(url, { request: { headers: new Headers(req.headers) } });
 }
 
 // Every page, action and API call, so the sign-in is renewed wherever it's

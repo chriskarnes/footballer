@@ -1,3 +1,4 @@
+import { signedInUser } from '@/lib/auth-user';
 import { NextResponse } from 'next/server';
 import { randomBytes } from 'node:crypto';
 import { serverClient } from '@/lib/supabase/server';
@@ -19,7 +20,7 @@ const TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 async function me() {
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   return { db, user };
 }
 

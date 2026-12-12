@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { setFreeUntil } from '@/app/admin/academies/actions';
+import { setFreeUntil } from '@/app/(app)/admin/academies/actions';
 import { offline } from '@/lib/plain-error';
 import { SettingRow } from './PlayerPay';
 

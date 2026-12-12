@@ -1,3 +1,4 @@
+import { signedInUser } from '@/lib/auth-user';
 import Anthropic from '@anthropic-ai/sdk';
 import { NextResponse } from 'next/server';
 import type { SessionSpec } from '@/lib/types';
@@ -81,7 +82,7 @@ export async function POST(req: Request) {
   // Signed-in players only: each message costs money, and an open endpoint is
   // one anyone can loop. The buttons build a session without it.
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   if (!user) {
     return NextResponse.json({ reply: 'Sign in to describe a session in your own words. The buttons above work without it.' }, { status: 401 });
   }

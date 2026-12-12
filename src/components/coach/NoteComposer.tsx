@@ -2,7 +2,7 @@
 import { offline } from '@/lib/plain-error';
 import { useEffect, useState, useTransition } from 'react';
 import { Chip } from '@/components/Chip';
-import { sendNote } from '@/app/coach/actions';
+import { sendNote } from '@/app/(app)/coach/actions';
 
 export type NotePlayer = { id: string; name: string };
 export type NoteGroup = { id: string; name: string; members: string[] };

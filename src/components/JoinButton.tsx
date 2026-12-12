@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { joinAcademy } from '@/app/join/actions';
+import { joinAcademy } from '@/app/(app)/join/actions';
 import { SignOut } from './SignOut';
 import { offline } from '@/lib/plain-error';
 

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { openMembershipPortal, startMembership } from '@/app/membership/actions';
+import { openMembershipPortal, startMembership } from '@/app/(app)/membership/actions';
 import { offline } from '@/lib/plain-error';
 
 /**

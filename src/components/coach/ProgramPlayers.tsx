@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { giveProgram, unassignProgram } from '@/app/coach/content-actions';
+import { giveProgram, unassignProgram } from '@/app/(app)/coach/content-actions';
 import { offline } from '@/lib/plain-error';
 import { nameList } from '@/lib/program-players';
 import { ConfirmSheet } from '@/components/ConfirmSheet';

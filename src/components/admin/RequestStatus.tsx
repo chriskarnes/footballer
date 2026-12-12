@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { setRequestStatus } from '@/app/admin/requests/actions';
+import { setRequestStatus } from '@/app/(app)/admin/requests/actions';
 import { offline } from '@/lib/plain-error';
 import { Menu } from './Menu';
 

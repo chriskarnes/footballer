@@ -1,7 +1,7 @@
 'use client';
 import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { removeAvatar, uploadAvatar } from '@/app/me/avatar-actions';
+import { removeAvatar, uploadAvatar } from '@/app/(app)/me/avatar-actions';
 import { AVATAR_SIZE, avatarSrc } from '@/lib/avatar';
 import { Avatar } from './Avatar';
 

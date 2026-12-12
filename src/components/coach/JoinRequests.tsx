@@ -3,8 +3,8 @@ import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
 import { useToast } from '@/components/coach/Toast';
 import { Chip } from '@/components/Chip';
-import { answerJoinRequest } from '@/app/coach/actions';
-import { assignProgram, setMembership } from '@/app/coach/content-actions';
+import { answerJoinRequest } from '@/app/(app)/coach/actions';
+import { assignProgram, setMembership } from '@/app/(app)/coach/content-actions';
 
 export type JoinRequest = {
   user_id: string; name: string; message: string | null; created_at: string; when: string;

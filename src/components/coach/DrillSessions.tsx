@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useToast } from '@/components/coach/Toast';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { setDrillSessions } from '@/app/coach/content-actions';
+import { setDrillSessions } from '@/app/(app)/coach/content-actions';
 import { CheckIcon } from '@/components/Chip';
 
 export type ProgramWeeks = { id: string; name: string; weeks: { week: number; sessions: { id: string; name: string; has: boolean }[] }[] };

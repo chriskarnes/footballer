@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { finishSetup, saveYou, setListed } from '@/app/coach/setup/actions';
+import { finishSetup, saveYou, setListed } from '@/app/(app)/coach/setup/actions';
 import { NO_SIGNAL, unlessNext } from '@/lib/plain-error';
 import { useToast } from './Toast';
 

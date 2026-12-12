@@ -1,3 +1,4 @@
+import { signedInUser } from '@/lib/auth-user';
 import 'server-only';
 import { cache } from 'react';
 import { serverClient } from './supabase/server';
@@ -15,7 +16,7 @@ export type Role = 'owner' | 'trainer' | 'player';
 export const getViewer = cache(async () => {
   const { slug, academy } = await getAcademy();
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   let role: Role | null = null;
   let isAdmin = false;
   if (user) {

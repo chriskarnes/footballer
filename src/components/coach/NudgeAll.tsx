@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { sendNudges } from '@/app/coach/actions';
+import { sendNudges } from '@/app/(app)/coach/actions';
 import { offline } from '@/lib/plain-error';
 import { useBackdropClose } from '@/lib/use-backdrop-close';
 import { useToast } from './Toast';

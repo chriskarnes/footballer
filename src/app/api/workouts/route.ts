@@ -1,3 +1,4 @@
+import { signedInUser } from '@/lib/auth-user';
 import { NextResponse } from 'next/server';
 import { serverClient } from '@/lib/supabase/server';
 import { plain } from '@/lib/plain-error';
@@ -31,7 +32,7 @@ const held = () => NextResponse.json({ error: AGREE_FIRST }, { status: 403 });
 /** Save a built session to history. This is what makes "order it again" possible. */
 export async function POST(req: Request) {
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   if (!user) return NextResponse.json({ error: 'not signed in' }, { status: 401 });
   if (await waitsForAgreement(db, user)) return held();
 
@@ -111,7 +112,7 @@ export async function POST(req: Request) {
 /** Mark complete, with what was actually finished. */
 export async function PATCH(req: Request) {
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   if (!user) return NextResponse.json({ error: 'not signed in' }, { status: 401 });
   if (await waitsForAgreement(db, user)) return held();
 
@@ -160,7 +161,7 @@ export async function PATCH(req: Request) {
  *  session is history and isn't deleted from here. */
 export async function DELETE(req: Request) {
   const db = await serverClient();
-  const { data: { user } } = await db.auth.getUser();
+  const user = await signedInUser(db);
   if (!user) return NextResponse.json({ error: 'not signed in' }, { status: 401 });
 
   const id = new URL(req.url).searchParams.get('id');

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { agreeByLink, declineByLink } from '@/app/consent/actions';
+import { agreeByLink, declineByLink } from '@/app/(app)/consent/actions';
 import { offline } from '@/lib/plain-error';
 import { KeptList } from './ConsentGate';
 

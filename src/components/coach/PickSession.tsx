@@ -1,7 +1,7 @@
 'use client';
 import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
-import { placeSessions } from '@/app/coach/content-actions';
+import { placeSessions } from '@/app/(app)/coach/content-actions';
 import { TickMark } from '@/components/TickMark';
 
 type Row = { id: string; name: string; drills: number; minutes: number; here: boolean };

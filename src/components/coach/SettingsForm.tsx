@@ -1,8 +1,8 @@
 'use client';
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { saveDefaults, savePlayerOptions } from '@/app/coach/plan-actions';
-import { setListed } from '@/app/coach/setup/actions';
+import { saveDefaults, savePlayerOptions } from '@/app/(app)/coach/plan-actions';
+import { setListed } from '@/app/(app)/coach/setup/actions';
 import { offline } from '@/lib/plain-error';
 import { useToast } from './Toast';
 import { Listing } from './Setup';

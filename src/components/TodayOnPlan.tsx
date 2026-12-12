@@ -1,3 +1,4 @@
+import { signedInUser } from '@/lib/auth-user';
 import { getSessions } from '@/lib/library';
 import { libraryAllowed } from '@/lib/library-gate';
 import { serverClient } from '@/lib/supabase/server';
@@ -16,7 +17,7 @@ export async function TodayOnPlan() {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !(await libraryAllowed())) return null;
   try {
     const db = await serverClient();
-    const { data: auth } = await db.auth.getUser();
+    const auth = { user: await signedInUser(db) };
     if (!auth.user) return null;
 
     const { data: plan } = await db.from('plans').select('id,name')

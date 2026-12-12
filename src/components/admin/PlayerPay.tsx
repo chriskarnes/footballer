@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { setBilling } from '@/app/admin/academies/actions';
+import { setBilling } from '@/app/(app)/admin/academies/actions';
 import { offline } from '@/lib/plain-error';
 import { ICON } from './ui';
 

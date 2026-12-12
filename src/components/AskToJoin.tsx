@@ -1,6 +1,6 @@
 'use client';
 import { useState, useTransition } from 'react';
-import { askToJoin } from '@/app/request/actions';
+import { askToJoin } from '@/app/(app)/request/actions';
 import { SignOut } from '@/components/SignOut';
 import { offline } from '@/lib/plain-error';
 import { CheckIcon } from '@/components/Chip';

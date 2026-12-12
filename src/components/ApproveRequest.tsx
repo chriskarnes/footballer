@@ -1,7 +1,7 @@
 'use client';
 import { mailtoAddr } from '@/lib/mailto';
 import { useEffect, useState } from 'react';
-import { approveRequest } from '@/app/admin/requests/actions';
+import { approveRequest } from '@/app/(app)/admin/requests/actions';
 import { academyOrigin } from '@/lib/tenant';
 import { offline } from '@/lib/plain-error';
 import { ConfirmSheet } from '@/components/ConfirmSheet';

@@ -2,7 +2,7 @@
 import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { saveName } from '@/app/coach/setup/actions';
+import { saveName } from '@/app/(app)/coach/setup/actions';
 
 /**
  * Asked once, on the dashboard, of a trainer with no name yet: players see

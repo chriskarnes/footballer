@@ -1,7 +1,7 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { CheckIcon } from '@/components/Chip';
-import { setAgeBand } from '@/app/admin/users/actions';
+import { setAgeBand } from '@/app/(app)/admin/users/actions';
 import { AGE_BANDS, isUnder13 } from '@/lib/child';
 import { offline } from '@/lib/plain-error';
 import { SettingRow } from './PlayerPay';

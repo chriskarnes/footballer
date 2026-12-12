@@ -2,7 +2,7 @@
 import { guarded } from '@/lib/plain-error';
 import { startTransition, useActionState, useState } from 'react';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
-import { saveGroup } from '@/app/coach/content-actions';
+import { saveGroup } from '@/app/(app)/coach/content-actions';
 import { WEEKDAYS } from '@/lib/types';
 import { programWeek, type GroupRow } from '@/lib/academy-week';
 import { Field, FormError } from './Field';

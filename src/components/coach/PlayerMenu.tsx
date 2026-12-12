@@ -1,7 +1,7 @@
 'use client';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { removeMember, setPlayerActive, setPlayerPaid } from '@/app/coach/actions';
+import { removeMember, setPlayerActive, setPlayerPaid } from '@/app/(app)/coach/actions';
 import { offline } from '@/lib/plain-error';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { Menu, type MenuItem } from '@/components/admin/Menu';
