@@ -9,8 +9,9 @@ import { useToast } from './Toast';
 /**
  * One button for everyone who's behind this week: each gets their
  * own note, written from their own week, shown here first so nothing goes
- * out unread. Untick anyone it shouldn't go to. It sits in the Players
- * page's headline, as that line's action, so `className` styles it there.
+ * out unread. Untick anyone it shouldn't go to. It sits beside the words
+ * that say who's behind (a row of the Players page's Needs you card, the
+ * week's line under the title), so `className` styles it to fit there.
  */
 export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', label }: {
   people: { id: string; name: string; body: string }[]; className?: string;

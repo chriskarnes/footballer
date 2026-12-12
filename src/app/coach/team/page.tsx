@@ -21,9 +21,11 @@ type Staff = { user_id: string; role: string; email: string | null; display_name
 /**
  * Settings (the address is still /coach/team): the academy itself. Who
  * trains here and the two invite links first, since those are what a trainer
- * comes for; then the training defaults; and — for the owner — being found,
- * billing and the brand. Every trainer sees every player, so there's nothing
- * to assign; adding a trainer is sending them a link.
+ * comes for; then the training defaults; and — for the owner — being found.
+ * Each section is a card under a small label. Last, the pages Settings leads
+ * to (setup, billing, the brand), as rows with a chevron so they read as
+ * links rather than more settings. Every trainer sees every player, so
+ * there's nothing to assign; adding a trainer is sending them a link.
  *
  * One form with one Save, in the header and always there: off until
  * something's changed, and the header stays at the top as you scroll, so it's
@@ -46,6 +48,16 @@ export default async function TeamPage() {
   const terms = owner ? await readTerms(db, academy.id) : null;
 
   const listed = owner && setup.ready && setup.done;
+  // The pages Settings leads to, each with where it stands.
+  const links = [
+    // The checklist, any time: the way back to it once it's off the dashboard.
+    owner && setup.ready && { href: '/coach/setup', label: 'Setup checklist', value: setup.done ? 'Done' : 'Continue' },
+    owner && billingOn() && terms?.mode !== 'none' && {
+      href: '/coach/billing', label: 'Billing',
+      value: terms?.mode === 'players_pay' ? `Families pay ${dollars(terms.priceCents)} a month` : '$5 a player a month',
+    },
+    canBrand && { href: '/coach/brand', label: 'Colors and logo', value: 'Page name, too' },
+  ].filter((l): l is { href: string; label: string; value: string } => !!l);
 
   return (
     <SettingsForm initial={{
@@ -99,11 +111,13 @@ export default async function TeamPage() {
       </section>
 
       <section className="mt-9">
-        <p className="eyebrow mb-3">Training defaults</p>
-        <div className="space-y-3">
-          <BuildDefaults ai={ai} />
-          <PlayerOptions />
-        </div>
+        <p className="eyebrow mb-3">Built weeks</p>
+        <BuildDefaults ai={ai} />
+      </section>
+
+      <section className="mt-9">
+        <p className="eyebrow mb-3">Players can</p>
+        <PlayerOptions />
       </section>
 
       {owner && setup.ready && (
@@ -114,26 +128,29 @@ export default async function TeamPage() {
               ? <ListedField />
               : <p className="text-body text-on-surface-variant">Players can find you by name once you finish setup.</p>}
           </div>
-          {/* The checklist, any time: the way back to it once it's off the dashboard. */}
-          <Link href="/coach/setup" className="card pressable mt-3 flex min-h-14 items-center justify-between px-4">
-            <span className="text-body font-semibold text-on-surface">Setup checklist</span>
-            <span className="text-body text-on-surface-variant">{setup.done ? 'Done ›' : 'Continue ›'}</span>
-          </Link>
         </section>
       )}
 
-      {owner && billingOn() && terms?.mode !== 'none' && (
-        <Link href="/coach/billing" className="card pressable mt-9 flex min-h-14 items-center justify-between px-4">
-          <span className="text-body font-semibold text-on-surface">Billing</span>
-          <span className="text-body text-on-surface-variant">{terms?.mode === 'players_pay' ? `Families pay ${dollars(terms.priceCents)} a month ›` : '$5 a player a month ›'}</span>
-        </Link>
-      )}
-
-      {canBrand && (
-        <Link href="/coach/brand" className="card pressable mt-9 flex min-h-14 items-center justify-between px-4">
-          <span className="text-body font-semibold text-on-surface">Colors and logo</span>
-          <span className="text-body text-on-surface-variant">Academy name, too ›</span>
-        </Link>
+      {!!links.length && (
+        <nav aria-label="More settings" className="mt-9">
+          <p className="eyebrow mb-3">More</p>
+          <ul className="card divide-y divide-outline-variant">
+            {links.map((l) => (
+              // Rounded at the card's ends, so a row's hover ring follows its corners.
+              <li key={l.href} className="first:rounded-t-large-increased last:rounded-b-large-increased">
+                <Link href={l.href} className="pressable flex min-h-14 items-center justify-between gap-4 rounded-[inherit] px-4 py-3">
+                  <span className="text-body font-semibold text-on-surface">{l.label}</span>
+                  <span className="flex items-center gap-2 text-right text-body text-on-surface-variant">
+                    {l.value}
+                    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 6l6 6-6 6" />
+                    </svg>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
     </div>
     </SettingsForm>

@@ -26,27 +26,34 @@ export default async function DrillsPage() {
     ...c.library.filter((s) => s.drill_ids.includes(id)).map((s) => s.name),
     ...c.sessions.filter((s) => !s.library_id && s.drill_ids?.includes(id)).map((s) => s.name),
   ])];
+  // With no video anywhere (Kestrel's drills have none), no thumbnail slot at
+  // all; with some, an empty one keeps the names in line.
+  const filmed = c.drills.some((d) => d.video_url);
 
   return (
     <div className="animate-pop">
       <LibraryHead on="/coach/drills"
                    counts={{ programs: c.programs.length, sessions: c.libraryReady ? c.library.length : undefined, drills: c.drills.length }}
                    action={<AddLink href="/coach/drills/new">Add drill</AddLink>}>
-        Drills are the pieces your sessions are made of.
+        The pieces your sessions are made of.
       </LibraryHead>
       {!c.ready && <Pending />}
 
       <section className="mt-6">
         {c.drills.length ? (
           <LibraryTable cols={['Drill', 'Focus', 'Amount', 'In sessions']}
-                        rows={c.drills.map((d) => ({
-                          id: d.id, href: `/coach/drills/${d.id}`, name: d.name, mark: <Thumb url={d.video_url} />,
-                          madeOf: drillTags(d).map((t) => FOCUS_LABELS[t as FocusArea] ?? t).join(', ') || 'No focus set',
-                          size: [d.amount, `${d.minutes} min`].filter(Boolean).join(' · '),
-                          used: usedIn(d.id).join(', ') || 'Not in a session yet',
-                        }))} />
+                        rows={c.drills.map((d) => {
+                          const sessions = usedIn(d.id);
+                          return {
+                            id: d.id, href: `/coach/drills/${d.id}`, name: d.name, mark: filmed ? <Thumb url={d.video_url} /> : undefined,
+                            madeOf: drillTags(d).map((t) => FOCUS_LABELS[t as FocusArea] ?? t).join(', ') || 'No focus set',
+                            size: [d.amount, `${d.minutes} min`].filter(Boolean).join(' · '),
+                            used: sessions.length ? sessions : 'Not in a session yet',
+                          };
+                        })} />
         ) : (
-          <Empty title="No drills yet" href="/coach/drills/new" cta="Add drill" extra={c.libraryReady && !c.library.length ? <AddStarters /> : undefined}>
+          // No + of its own: the header's "Add drill" is the page's one.
+          <Empty title="No drills yet" extra={c.libraryReady && !c.library.length ? <AddStarters /> : undefined}>
             A name and &ldquo;3 × 50 each foot&rdquo; is enough to start; a YouTube link is a bonus.
           </Empty>
         )}

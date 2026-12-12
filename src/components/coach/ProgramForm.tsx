@@ -7,8 +7,8 @@ import { useRouter } from 'next/navigation';
 import { useToast } from './Toast';
 import { Field, FormError, keepOnError } from './Field';
 
-/** A program's name, length and what it's for. Sessions are added week by week after. */
-/** `solo` is how many players have this program on their own, outside a group. */
+/** A program's name, length and what it's for, on a card. Sessions are added week by week after.
+ *  `solo` is how many players have this program on their own, outside a group. */
 export function ProgramForm({ program, solo = 0 }: { program?: { id: string; name: string; description: string | null; weeks: number }; solo?: number }) {
   const [state, action, pending] = useActionState(guarded(saveProgram), null);
   const [confirm, setConfirm] = useState(false);
@@ -17,10 +17,9 @@ export function ProgramForm({ program, solo = 0 }: { program?: { id: string; nam
   const toast = useToast();
   const [gone, setGone] = useState('');
   return (
-    <form onSubmit={keepOnError(action)} className="space-y-5">
-      <input type="hidden" name="id" value={program?.id ?? ''} />
+    <form onSubmit={keepOnError(action)} className="card space-y-5 p-5">
       <Field label="Name"><input name="name" required maxLength={60} defaultValue={program?.name} placeholder="e.g. Ball Mastery Foundations" /></Field>
-      <Field label="How many weeks?" hint="How long a group usually runs. Weeks you don’t build repeat the one before.">
+      <Field label="How many weeks?" hint="Weeks you don’t build repeat the one before.">
         <input name="weeks" type="number" inputMode="numeric" min={1} max={52} defaultValue={program?.weeks ?? 8} />
       </Field>
       <Field label="What it’s for" hint="Optional. Players see this.">
@@ -47,6 +46,8 @@ export function ProgramForm({ program, solo = 0 }: { program?: { id: string; nam
           {gone && <p role="alert" className="text-center text-body font-semibold text-on-surface">{gone}</p>}
         </>
       )}
+      {/* Last: first, it took space-y's gap and pushed Name down in the card. */}
+      <input type="hidden" name="id" value={program?.id ?? ''} />
     </form>
   );
 }

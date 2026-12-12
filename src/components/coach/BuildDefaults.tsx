@@ -12,7 +12,8 @@ const AI_NEAR = 0.8;
  * player: it isn't set per player). How much AI
  * the academy has used this month shows only when it's nearly gone: before
  * that it's a number a trainer has nothing to do about. Saved by the
- * Settings page's one Save (<SettingsForm>).
+ * Settings page's one Save (<SettingsForm>). The page's label names it, so
+ * the card leads with the week it adds up to.
  */
 export function BuildDefaults({ ai }: { ai: { used: number; limit: number; on: boolean } | null }) {
   const { values: { sessions, minutes, progress }, set } = useSettings();
@@ -22,11 +23,9 @@ export function BuildDefaults({ ai }: { ai: { used: number; limit: number; on: b
 
   return (
     <div className="card p-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="h-card">Built weeks</div>
-        <span className="text-body text-on-surface-variant">{sessions * minutes} min a week</span>
-      </div>
-      <p className="mt-1 text-body leading-snug text-on-surface-variant">For every player, unless you change it on their page.</p>
+      <p className="text-body leading-snug text-on-surface-variant">
+        <span className="font-semibold text-on-surface">{sessions * minutes} min a week</span> for every player, unless you change it on their page.
+      </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex items-center gap-2">
@@ -45,7 +44,7 @@ export function BuildDefaults({ ai }: { ai: { used: number; limit: number; on: b
           <span className="mt-0.5 block text-body-sm leading-snug text-on-surface-variant">
             {progress
               ? 'Drills a player handles go up a level each week, with a lighter week every fourth.'
-              : 'Every drill stays at its own amount. You set levels yourself.'}
+              : 'Every drill stays at its own amount.'}
           </span>
         </span>
         <input type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={progress}

@@ -22,19 +22,28 @@ export type RosterRow = {
 };
 
 const active = (r: RosterRow) => r.pay?.active !== false;
-/** Behind on what was set: the ones Nudge is for. */
-const nudgeable = (r: RosterRow) => active(r) && !r.nothingSet && r.status !== 'good';
+/** In red on what was set: the ones a row's own Nudge is for. One behind
+ *  (amber) is left to Nudge all, or every row of a mid-week roster had one. */
+const nudgeable = (r: RosterRow) => active(r) && !r.nothingSet && r.status === 'bad';
+/** A word, not a pill: a column of pills read as one more set of buttons. */
+const NUDGE = 'inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm font-semibold text-on-surface underline underline-offset-4 hover:decoration-2';
 
 /**
- * The trainer's players: worst first, switched-off players last. A search box
- * above it, and only once the list is long enough to need finding in. Colour is kept for what needs a look: a
- * player on track is plain text. Cards on a phone, a table on a laptop.
+ * The trainer's players: worst first, switched-off players last. Over it one
+ * toolbar: a search box, once the list is long enough to need finding in,
+ * and the group filter (`filter`) beside it. Colour is kept for what needs a
+ * look: a player on track is plain text. Cards on a phone, a table in a card
+ * on a laptop.
  * The week's dots are in the table only: on a card they were seven circles
  * with no day letters, and the words beside them already say it. The
  * table's letters are said once, over the dots. No "Last trained" column:
  * a quiet player's status says how long, and "Nothing set" has it under it.
  */
-export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: boolean }) {
+export function Roster({ rows, showGroups, filter }: {
+  rows: RosterRow[]; showGroups: boolean;
+  /** <GroupFilter>, on the search box's row. */
+  filter?: React.ReactNode;
+}) {
   const [q, setQ] = useState('');
   const shown = useMemo(() => {
     const word = q.trim().toLowerCase();
@@ -45,24 +54,31 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
 
   // With a handful of players there's nothing to find.
   const search = rows.length > 8;
+  // Today's letter over the dots: the same day on every row.
+  const today = rows[0]?.week.findIndex((d) => d.today);
 
   return (
     <div className="mt-6">
-      {search && (
-        <div className="flex flex-wrap items-center gap-3">
-            <label className="relative block min-w-0 flex-1 basis-56 lg:max-w-xs">
+      {/* One row on a laptop, search filling it; stacked on a phone, search first. */}
+      {(search || filter) && (
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
+          {search && (
+            <label className="relative block min-w-0 lg:min-w-64 lg:flex-1">
               <span className="sr-only">Search players by name or group</span>
               <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-on-surface-variant" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search players"
                      className="min-h-11 w-full rounded-full border border-outline-variant bg-surface-container-lowest pl-11 pr-4 text-[16px] text-on-surface outline-none placeholder:text-on-surface-variant focus:border-primary" />
             </label>
+          )}
+          {filter}
         </div>
       )}
 
-      {!shown.length && <p role="status" className="mt-6 text-body text-on-surface-variant">No one matches.</p>}
+      {/* Only when a search found no one: an empty group says so in the line under Players. */}
+      {!shown.length && !!rows.length && <p role="status" className="mt-6 text-body text-on-surface-variant">No one matches.</p>}
 
       {/* Phone: cards. */}
-      <ul className="mt-5 space-y-2.5 lg:hidden">
+      <ul className="mt-4 space-y-2.5 lg:hidden">
         {shown.map((p) => (
           <li key={p.id} className={`card flex items-center gap-3 py-4 pl-4 pr-3 ${active(p) ? '' : 'opacity-60'}`}>
             <Link href={`/coach/players/${p.id}`} className="min-w-0 flex-1">
@@ -76,7 +92,7 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
               {active(p) && <span className="mt-1.5 block text-body text-on-surface-variant"><Standing p={p} stacked /></span>}
             </Link>
             {nudgeable(p) && (
-              <NoteButton to={p.id} kind="nudge" className="btn-ghost btn-sm pressable shrink-0">Nudge</NoteButton>
+              <NoteButton to={p.id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton>
             )}
             <Link href={`/coach/players/${p.id}`} aria-label={`Open ${p.name}`} className="pressable -mr-1 flex size-9 shrink-0 items-center justify-center text-on-surface-variant">
               <Chevron />
@@ -85,17 +101,17 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
         ))}
       </ul>
 
-      {/* Laptop: a table, in the open. */}
+      {/* Laptop: a table, in a card so it reads as one surface on the page. */}
       {!!shown.length && (
-        <div className="mt-5 hidden lg:block">
+        <div className="card mt-4 hidden overflow-hidden lg:block">
           <table className="w-full text-left text-body">
             <thead className="eyebrow border-b border-outline-variant">
-              <tr><Th>Player</Th>{showGroups && <Th>Groups</Th>}<Th><span className="sr-only">This week</span><WeekLetters /></Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></tr>
+              <tr><Th>Player</Th>{showGroups && <Th>Groups</Th>}<Th><span className="sr-only">This week</span><WeekLetters today={today} /></Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></tr>
             </thead>
             <tbody className="divide-y divide-outline-variant">
               {shown.map((p) => (
                 <tr key={p.id} className={`group relative cursor-pointer hover:bg-surface-container-low ${active(p) ? '' : 'opacity-60'}`}>
-                  <td className="px-3 py-4">
+                  <td className="py-4 pl-5 pr-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <Link href={`/coach/players/${p.id}`} className="font-bold text-on-surface underline-offset-4 after:absolute after:inset-0 group-hover:underline">{p.name}</Link>
                       <PayTag pay={p.pay} />
@@ -104,10 +120,10 @@ export function Roster({ rows, showGroups }: { rows: RosterRow[]; showGroups: bo
                   {showGroups && <td className="max-w-[14rem] truncate px-3 py-4 text-on-surface-variant">{p.groups.join(', ') || '—'}</td>}
                   <td className="px-3 py-4">{active(p) && <WeekDots week={p.week} />}</td>
                   <td className="px-3 py-4 text-on-surface-variant">{active(p) ? <Standing p={p} /> : '—'}</td>
-                  <td className="px-3 py-4 text-right">
-                    <span className="flex items-center justify-end gap-3">
+                  <td className="py-2 pl-3 pr-5 text-right">
+                    <span className="flex min-h-11 items-center justify-end gap-3">
                       {nudgeable(p) && (
-                        <span className="relative z-10"><NoteButton to={p.id} kind="nudge" className="btn-ghost btn-sm pressable">Nudge</NoteButton></span>
+                        <span className="relative z-10"><NoteButton to={p.id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton></span>
                       )}
                       <span className="text-on-surface-variant transition-transform group-hover:translate-x-0.5 group-hover:text-on-surface"><Chevron /></span>
                     </span>
@@ -143,7 +159,7 @@ function Standing({ p, stacked }: { p: RosterRow; stacked?: boolean }) {
 }
 
 function Th({ children }: { children: React.ReactNode }) {
-  return <th scope="col" className="px-3 pb-3 font-semibold">{children}</th>;
+  return <th scope="col" className="px-3 py-3 font-semibold first:pl-5 last:pr-5">{children}</th>;
 }
 
 /**

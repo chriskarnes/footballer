@@ -13,8 +13,9 @@ export default async function NewDrillPage({ searchParams }: { searchParams: Pro
   return (
     <div className="animate-pop">
       <PageHead back={{ href: to, label }} title="Add a drill" />
-      <div className="mt-6" />
-      <DrillForm back={to} />
+      <div className="card mt-6 p-5">
+        <DrillForm back={to} />
+      </div>
     </div>
   );
 }

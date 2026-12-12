@@ -65,7 +65,8 @@ export function CoachFrame({ brand, children }: { brand: React.ReactNode; childr
         </Link>
       </aside>
 
-      <div className="lg:pl-60">
+      {/* coach-canvas: the grey page the cards sit on (globals.css). */}
+      <div className="coach-canvas lg:pl-60">
         {/* Phone: the wordmark, and the way back to training. */}
         <header className="safe-t safe-x mx-auto flex max-w-lg items-center justify-between px-5 lg:hidden">
           {brand}

@@ -2,9 +2,10 @@ import Link from 'next/link';
 import { shortDate } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { staffOnly } from '@/components/coach/Gate';
-import { AddPlayers, AddedThisWeek, GroupDetails, RemoveMember } from '@/components/coach/GroupParts';
+import { AddedThisWeek, GroupDetails, GroupMembers } from '@/components/coach/GroupParts';
 import { AddToThisWeek } from '@/components/coach/AddToThisWeek';
 import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
+import { NudgeAll } from '@/components/coach/NudgeAll';
 import { InactiveTag, StatusTag } from '@/components/coach/StatusTag';
 import { loadContent } from '@/lib/academy-data';
 import { loadPlayers } from '@/lib/coach-data';
@@ -21,9 +22,10 @@ export const metadata = { title: 'Group', robots: { index: false } };
 /**
  * One group, around what a trainer comes to it for:
  *
- *   - This week: everyone in it, who's on track and who's behind, with Nudge
- *     beside the ones behind and a way out on each row. Adding is at the
- *     foot of that list, by finding a player, not ticking a page of names.
+ *   - This week: everyone in it, who's on track and who's behind. Nudge
+ *     sits on the red rows only; Nudge all, above the list, covers the
+ *     amber ones too. Adding is at the foot, by finding a player, with Edit
+ *     players beside it for taking someone out.
  *   - Beside it, what the group does at home this week: its program's
  *     sessions, what was added for everyone on top (homework after the
  *     session they just had), each with Remove from everyone, and Add to
@@ -74,6 +76,23 @@ export default async function GroupPage({ params }: {
   const sunday = addDays(monday, 6);
   const range = `${fmt(monday, { month: 'short', day: 'numeric' })} – ${fmt(sunday, monday.slice(5, 7) === sunday.slice(5, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
   const startsLater = !!g.starts_on && g.starts_on > today;
+  // When its program runs, first day to last: "Nov 9 – Dec 20". Which week
+  // it's on is in At home this week, so this row adds the dates, not that.
+  const dates = program && g.starts_on
+    ? `${shortDate(g.starts_on)} – ${shortDate(addDays(mondayOf(g.starts_on), program.weeks * 7 - 1))}` : null;
+
+  // Everyone behind on what was set, amber and red. A Nudge on every one of
+  // those rows was a column of pills: red rows keep theirs, and this line's
+  // Nudge all (or Nudge, for one amber) reaches the rest.
+  const behind = g.archived ? [] : training.filter((p) => !p.progress.nothingSet && p.progress.status !== 'good');
+  const LINE = 'inline-flex min-h-11 items-center font-semibold text-on-surface underline underline-offset-4';
+  const nudgeLine = behind.length > 1
+    ? <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))} className={LINE} />
+    : behind.length && behind[0].progress.status === 'warn'
+      ? <NoteButton to={behind[0].user_id} kind="nudge" className={LINE}>Nudge {behind[0].first}</NoteButton>
+      : null;
+  // A word, not a pill: a column of pills read as one more set of buttons.
+  const NUDGE = 'inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm font-semibold text-on-surface underline underline-offset-4 hover:decoration-2';
 
   // What was added for the whole group this week (0045), one entry for each
   // time it was added: one insert, so one created_at. Before 0045, none.
@@ -123,51 +142,44 @@ export default async function GroupPage({ params }: {
       <section className="order-2 mt-8 xl:order-none">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="h-card text-display-sm">This week</h2>
-          <p className="text-body text-on-surface-variant">
-            {range}{!!training.length && ` · ${onTrack} of ${training.length} on track`}
-          </p>
+          {/* A div, not a p: Nudge all brings its own dialog. */}
+          <div className="text-body text-on-surface-variant">
+            {range}{!!training.length && ` · ${onTrack} of ${training.length} on track`}{nudgeLine && <> · {nudgeLine}</>}
+          </div>
         </div>
         <div className="card mt-4 overflow-hidden">
-          {members.length ? (
-            <ul className="divide-y divide-outline-variant">
-              {members.map((p) => {
-                const out = off(p.user_id);
-                const detail = detailOf(p.progress);
-                return (
-                  <li key={p.user_id} className={`flex items-center justify-between gap-3 px-4 py-3 ${out ? 'opacity-60' : ''}`}>
-                    <Link href={`/coach/players/${p.user_id}`} className="group min-w-0 flex-1">
-                      <span className="block truncate text-body-lg font-bold text-on-surface group-hover:underline group-hover:underline-offset-4">{p.name}</span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-on-surface-variant">
-                        {out ? <InactiveTag /> : <><StatusTag status={p.progress.nothingSet ? 'none' : p.progress.status}>{p.progress.reason}</StatusTag>{detail && <span>{detail}</span>}</>}
-                      </span>
-                      {!out && onCustom.has(p.user_id) && <span className="mt-1 block text-body-sm text-on-surface-variant">{CUSTOM_NOTE}</span>}
-                    </Link>
-                    {!out && !g.archived && !p.progress.nothingSet && p.progress.status !== 'good' && (
-                      <NoteButton to={p.user_id} kind="nudge" className="btn-ghost btn-sm pressable shrink-0">Nudge</NoteButton>
-                    )}
-                    {!g.archived && <RemoveMember groupId={g.id} groupName={g.name} userId={p.user_id} name={p.name} />}
-                  </li>
-                );
-              })}
-            </ul>
-          ) : (
-            <p className="px-4 py-4 text-body text-on-surface-variant">No one in it yet. Add players below, and they get its program&rsquo;s sessions from their next one.</p>
-          )}
-          <div className="border-t border-outline-variant px-4 py-3">
-            {g.archived ? (
-              <p className="text-body text-on-surface-variant">Finished, so no one gets its sessions. Bring it back under Group details to change who&rsquo;s in it.</p>
-            ) : players.length ? (
-              <AddPlayers groupId={g.id} groupName={g.name} startOpen={!members.length} people={others.map((p) => {
-                const elsewhere = c.groups.filter((x) => !x.archived
-                  && c.memberships.some((m) => m.group_id === x.id && m.user_id === p.user_id)).map((x) => x.name);
-                const detail = [off(p.user_id) ? 'Inactive' : '', elsewhere.length ? `In ${elsewhere.join(', ')}` : 'Not in a group', onCustom.has(p.user_id) ? 'on built weeks' : '']
-                  .filter(Boolean).join(' · ');
-                return { userId: p.user_id, name: p.name, detail, free: !elsewhere.length && !off(p.user_id) };
-              })} />
-            ) : (
-              <p className="text-body text-on-surface-variant">No players in the academy yet. <Link href="/coach/team" className="font-semibold text-on-surface underline underline-offset-4">Invite them from Settings</Link>.</p>
-            )}
-          </div>
+          <GroupMembers groupId={g.id} groupName={g.name}
+            rows={members.map((p) => {
+              const out = off(p.user_id);
+              const detail = detailOf(p.progress);
+              return {
+                userId: p.user_id, name: p.name, faded: out,
+                body: (
+                  <Link href={`/coach/players/${p.user_id}`} className="group min-w-0 flex-1">
+                    <span className="block truncate text-body-lg font-bold text-on-surface group-hover:underline group-hover:underline-offset-4">{p.name}</span>
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-on-surface-variant">
+                      {out ? <InactiveTag /> : <><StatusTag status={p.progress.nothingSet ? 'none' : p.progress.status}>{p.progress.reason}</StatusTag>{detail && <span>{detail}</span>}</>}
+                    </span>
+                    {!out && onCustom.has(p.user_id) && <span className="mt-1 block text-body-sm text-on-surface-variant">{CUSTOM_NOTE}</span>}
+                  </Link>
+                ),
+                // Red only: never on nothing set (the trainer's to fix) or inactive.
+                action: !out && !g.archived && !p.progress.nothingSet && p.progress.status === 'bad'
+                  ? <NoteButton to={p.user_id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton>
+                  : null,
+              };
+            })}
+            empty={!g.archived && <p className="px-4 py-4 text-body text-on-surface-variant">No one in it yet. Add players below, and they get its program&rsquo;s sessions from their next one.</p>}
+            foot={g.archived ? <p className="py-2.5 text-body text-on-surface-variant">Finished, so no one gets its sessions. Bring it back under Group details to change who&rsquo;s in it.</p>
+              : !players.length ? <p className="py-2.5 text-body text-on-surface-variant">No players yet. <Link href="/coach/team" className="font-semibold text-on-surface underline underline-offset-4">Invite them from Settings</Link>.</p>
+              : undefined}
+            people={g.archived ? [] : others.map((p) => {
+              const elsewhere = c.groups.filter((x) => !x.archived
+                && c.memberships.some((m) => m.group_id === x.id && m.user_id === p.user_id)).map((x) => x.name);
+              const detail = [off(p.user_id) ? 'Inactive' : '', elsewhere.length ? `In ${elsewhere.join(', ')}` : 'Not in a group', onCustom.has(p.user_id) ? 'on built weeks' : '']
+                .filter(Boolean).join(' · ');
+              return { userId: p.user_id, name: p.name, detail, free: !elsewhere.length && !off(p.user_id) };
+            })} />
         </div>
       </section>
      </div>
@@ -207,10 +219,12 @@ export default async function GroupPage({ params }: {
       <div className="order-4 mt-3 xl:order-none xl:mt-0">
         <GroupDetails key={[g.name, g.program_id, g.meets_weekday, g.meets_time, g.starts_on, g.archived].join('|')}
           group={g} programs={c.programs} today={today}
+          // Only what the page doesn't say above: the program is in At home
+          // this week unless it's finished, and the day is in the header line.
           lines={[
-            { label: 'Program', value: program ? program.name : 'None yet' },
-            { label: 'Meets', value: when ?? 'No set day' },
-            { label: 'Week 1', value: g.starts_on ? `${startsLater ? 'Starts' : 'Started'} ${shortDate(g.starts_on)}` : '—' },
+            ...(!program || g.archived || !dates ? [{ label: 'Program', value: program ? program.name : 'None yet' }] : []),
+            ...(when ? [] : [{ label: 'Meets', value: 'No set day' }]),
+            ...(dates ? [{ label: 'Dates', value: dates }] : []),
           ]} />
       </div>
      </aside>

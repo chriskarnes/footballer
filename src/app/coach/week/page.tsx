@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { CheckIcon } from '@/components/Chip';
 import { InactiveTag, STATUS_TONE, StatusTag } from '@/components/coach/StatusTag';
 import { rosterMarks } from '@/lib/membership-server';
+import { GroupFilter } from '@/components/coach/GroupFilter';
 import { GroupGone } from '@/components/coach/GroupGone';
 import { staffOnly } from '@/components/coach/Gate';
 import { PlayersHead } from '@/components/coach/PlayersHead';
@@ -95,23 +95,21 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
           className="font-semibold text-on-surface underline underline-offset-4" /></>}
       </PlayersHead>
 
+      {/* The same filter as the list, a select past five groups. No search here. */}
       {!!groups.length && (
-        <nav className="scroll-x -mx-5 mt-5 flex gap-2 px-5 lg:mx-0 lg:flex-wrap lg:px-0" aria-label="Filter by group">
-          <Link href="/coach/week" aria-current={!inGroup ? 'page' : undefined} className={`chip shrink-0 ${!inGroup ? 'chip-on' : ''}`}><CheckIcon />Everyone</Link>
-          {groups.map((g) => (
-            <Link key={g.id} href={`/coach/week?group=${g.id}`} aria-current={inGroup?.id === g.id ? 'page' : undefined} className={`chip shrink-0 ${inGroup?.id === g.id ? 'chip-on' : ''}`}><CheckIcon />{g.name}</Link>
-          ))}
-        </nav>
+        <div className="mt-5">
+          <GroupFilter path="/coach/week" groups={groups.map((g) => ({ id: g.id, name: g.name }))} on={inGroup?.id} />
+        </div>
       )}
       <GroupGone group={group} groups={content.groups} />
 
       {!players.length ? (
         <div className="mt-6">
           {inGroup
-            ? <Empty title={`No one in ${inGroup.name} yet`} href={`/coach/groups/${inGroup.id}`} cta="Add players">
-                Add players to the group and their week shows here.
+            ? <Empty title={`No one in ${inGroup.name} yet`}>
+                <Link href={`/coach/groups/${inGroup.id}`} className="font-semibold text-on-surface underline underline-offset-4">Add players to the group</Link> and their week shows here.
               </Empty>
-            : <Empty title="No players yet" href="/coach/team" cta="Invite player">
+            : <Empty title="No players yet">
                 Once players join, their week shows here, day by day.
               </Empty>}
         </div>

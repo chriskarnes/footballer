@@ -10,21 +10,72 @@ import { GroupForm } from './GroupForm';
 import { ArchiveGroup } from './ArchiveGroup';
 import { useToast } from './Toast';
 
+type Person = { userId: string; name: string; detail: string; free: boolean };
+
 /**
- * The foot of a group's week: add players by finding them. A search box,
- * not a tick-list of the whole academy: at thirty players the list was a
- * page of checkboxes to scroll. Players in no group come first, since
- * they're the ones most likely to be wanted; each has its own Add. Who's in
- * already is the list above, each with its own way out.
+ * The group's week, a row a player, with Add players at its foot and Edit
+ * players beside it. Taking someone out is rare, so the × waits behind Edit
+ * players instead of sitting on every row; while it's on, each row's × takes
+ * the place of its Nudge. The page draws the rows.
  */
-export function AddPlayers({ groupId, groupName, people, startOpen = false }: {
+export function GroupMembers({ groupId, groupName, rows, people, empty, foot }: {
   groupId: string; groupName: string;
-  /** Open from the start: a group with no one in it is here to be filled. */
-  startOpen?: boolean;
+  /** `action` is the row's own button (Nudge), if it has one. */
+  rows: { userId: string; name: string; faded: boolean; body: React.ReactNode; action?: React.ReactNode }[];
   /** Everyone not in the group, with where else they are. */
-  people: { userId: string; name: string; detail: string; free: boolean }[];
+  people: Person[];
+  /** In place of the list when no one's in it. */
+  empty?: React.ReactNode;
+  /** In place of Add and Edit players: a finished group, or no one to add. */
+  foot?: React.ReactNode;
 }) {
-  const [open, setOpen] = useState(startOpen);
+  // A group with no one in it is here to be filled, so Add players starts open.
+  const [mode, setMode] = useState<'add' | 'edit' | null>(rows.length || foot ? null : 'add');
+  const editing = !foot && mode === 'edit' && rows.length > 0;
+  const adding = !foot && mode === 'add' && people.length > 0;
+  return (
+    <>
+      {rows.length ? (
+        <ul className="divide-y divide-outline-variant">
+          {rows.map((r) => (
+            <li key={r.userId} className={`flex items-center justify-between gap-3 px-4 py-3 ${r.faded ? 'opacity-60' : ''}`}>
+              {r.body}
+              {editing ? <RemoveMember groupId={groupId} groupName={groupName} userId={r.userId} name={r.name} /> : r.action}
+            </li>
+          ))}
+        </ul>
+      ) : empty}
+      <div className={`px-4 py-3 ${rows.length || empty ? 'border-t border-outline-variant' : ''}`}>
+        {foot ?? (adding ? <AddPlayers groupId={groupId} groupName={groupName} people={people} onDone={() => setMode(null)} /> : (
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            {people.length ? (
+              <button type="button" onClick={() => setMode('add')} className="flex min-h-11 items-center gap-1.5 text-body font-bold text-on-surface">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
+                Add players
+              </button>
+            ) : <p className="py-2.5 text-body text-on-surface-variant">All your players are in {groupName}.</p>}
+            {!!rows.length && (
+              <button type="button" onClick={() => setMode(editing ? null : 'edit')}
+                      className="min-h-11 text-body font-semibold text-on-surface-variant underline underline-offset-4">
+                {editing ? 'Done' : 'Edit players'}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/**
+ * Add players by finding them. A search box, not a tick-list of the whole
+ * academy: at thirty players the list was a page of checkboxes to scroll.
+ * Players in no group come first, since they're the ones most likely to be
+ * wanted; each has its own Add.
+ */
+function AddPlayers({ groupId, groupName, people, onDone }: {
+  groupId: string; groupName: string; people: Person[]; onDone: () => void;
+}) {
   const [q, setQ] = useState('');
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -32,14 +83,6 @@ export function AddPlayers({ groupId, groupName, people, startOpen = false }: {
   const [, start] = useTransition();
   const router = useRouter();
   const toast = useToast();
-
-  if (!people.length) return <p className="text-body text-on-surface-variant">Everyone in the academy is in {groupName}.</p>;
-  if (!open) return (
-    <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-body font-bold text-on-surface">
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
-      Add players
-    </button>
-  );
 
   const words = q.trim().toLowerCase();
   const sorted = [...people].sort((a, b) => Number(b.free) - Number(a.free) || a.name.localeCompare(b.name));
@@ -60,7 +103,7 @@ export function AddPlayers({ groupId, groupName, people, startOpen = false }: {
     <div className="py-1">
       <div className="flex items-center justify-between gap-3">
         <p className="text-body font-bold text-on-surface">Add players to {groupName}</p>
-        <button type="button" onClick={() => { setOpen(false); setQ(''); setAll(false); }} className="btn-ghost btn-sm pressable">Done</button>
+        <button type="button" onClick={onDone} className="btn-ghost btn-sm pressable">Done</button>
       </div>
       <label className="text-field mt-3">
         <span className="sr-only">Find a player</span>
@@ -93,8 +136,8 @@ export function AddPlayers({ groupId, groupName, people, startOpen = false }: {
   );
 }
 
-/** Take one player out of the group, from their row. It asks first: their sessions from it stop. */
-export function RemoveMember({ groupId, groupName, userId, name }: { groupId: string; groupName: string; userId: string; name: string }) {
+/** Take one player out of the group, from their row while Edit players is on. It asks first: their sessions from it stop. */
+function RemoveMember({ groupId, groupName, userId, name }: { groupId: string; groupName: string; userId: string; name: string }) {
   const [asking, setAsking] = useState(false);
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
@@ -169,8 +212,8 @@ export function AddedThisWeek({ groupId, groupName, items }: {
 }
 
 /**
- * What the group is, a line each: its program, when it meets, when week 1
- * was. Edit opens the form in place, with Finish this group at its foot.
+ * What the group is, a line each: its program, when it meets, where it is
+ * in the program. Edit opens the form in place, with Finish this group at its foot.
  * Keyed by the page on what's saved, so a save that changes anything shuts it.
  */
 export function GroupDetails({ group, programs, today, lines }: {

@@ -18,8 +18,9 @@ export const metadata = { title: 'Groups', robots: { index: false } };
 
 /**
  * The academy's groups, for a trainer deciding where to look: when each
- * meets (today's says so), where it is in its program, and who in it is
- * behind, by name rather than a count.
+ * meets (today's says so), where it is in its program, and one line of what
+ * needs them: its program ending, else who's behind, by name rather than a
+ * count. The rest is on the group's page.
  *
  * A group is a label: players can be in several, and each one brings its
  * program's week with it. Inactive players (switched off, or nothing paying)
@@ -82,14 +83,17 @@ export default async function GroupsPage() {
                       ? n ? <>{program.name} <span className="text-on-surface-variant">· Week {n} of {program.weeks}</span></>
                         : ending ? program.name
                         : <>{program.name} <span className="text-on-surface-variant">· {g.starts_on && g.starts_on > today ? `starts ${shortDate(g.starts_on)}` : 'ended'}</span></>
-                      : <span className="font-semibold">No program yet, so they get nothing at home</span>}
+                      : <span className="font-semibold">No program yet</span>}
                   </p>
-                  {ending && <p className="mt-1 text-body font-semibold text-on-surface">{ending.short}. Pick what&rsquo;s next.</p>}
+                  {/* One line of what needs the trainer. A program ending comes
+                      first: it's theirs to fix, and who's behind is on the group's page. */}
                   {!!members.length && (
                     <p className="mt-3 flex items-center gap-2 border-t border-outline-variant pt-3 text-body font-semibold text-on-surface">
-                      <StatusDot status={behind.length ? 'warn' : unset ? 'none' : 'good'} />
-                      <span className="min-w-0 truncate">
-                        {behind.length
+                      <StatusDot status={ending ? 'none' : behind.length ? 'warn' : unset ? 'none' : 'good'} />
+                      {/* Names truncate; the ending's call to act wraps rather than lose its end. */}
+                      <span className={`min-w-0 ${ending ? '' : 'truncate'}`}>
+                        {ending ? `${ending.short}. Pick what’s next.`
+                          : behind.length
                           ? `${names(behind.map((p) => p.first))} ${behind.length === 1 ? 'needs' : 'need'} a nudge`
                           : unset ? `${unset} with nothing set this week`
                           : 'Everyone’s on track'}
@@ -103,11 +107,11 @@ export default async function GroupsPage() {
         </ul>
       ) : archived.length ? (
         // Every group has finished: "No groups yet" would read as if they'd gone.
-        <div className="mt-6"><Empty title="No groups running" href="/coach/groups/new" cta="Add group">
+        <div className="mt-6"><Empty title="No groups running">
           Every group has finished. They&rsquo;re under Finished below, with their players and history.
         </Empty></div>
       ) : (
-        <div className="mt-6"><Empty title="No groups yet" href="/coach/groups/new" cta="Add group">
+        <div className="mt-6"><Empty title="No groups yet">
           A group is players who train together, like &ldquo;U12 Tuesday&rdquo;. Give it a program and everyone in it gets that week&rsquo;s homework. A player can be in more than one.
         </Empty></div>
       )}

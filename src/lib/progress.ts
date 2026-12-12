@@ -64,6 +64,10 @@ const daysBetween = (a: string, b: string) => Math.round((toUtc(b) - toUtc(a)) /
 /** A week without any training: red on the trainer's lists, whatever the plan says. */
 export const QUIET_DAYS = 7;
 
+// The reasons that say when they last trained, which summaryOf doesn't repeat.
+const NOT_STARTED = 'Hasn’t started';
+const quiet = (days: number) => `No training in ${days} days`;
+
 export function progress(input: {
   planDays: PlanDay[]; done: Done[]; lastDone: string | null; now?: Date; tz: string;
   /** This week's set sessions done, by the weekday each was done: the same
@@ -143,13 +147,13 @@ export function progress(input: {
   // Given nothing, a player can't be behind on it: the trainer is asked to
   // set something (the Players page), not to nudge them about it.
   if (nothingSet) { status = 'good'; reason = 'Nothing set'; }
-  else if (daysSince === null) { status = 'bad'; reason = 'Hasn’t started'; }
-  else if (daysSince >= QUIET_DAYS) { status = 'bad'; reason = `No training in ${daysSince} days`; }
+  else if (daysSince === null) { status = 'bad'; reason = NOT_STARTED; }
+  else if (daysSince >= QUIET_DAYS) { status = 'bad'; reason = quiet(daysSince); }
   else if (hasPlan || missed) {
     if (missed) { status = missed >= 2 ? 'bad' : 'warn'; reason = missedLabel(missedThisWeek, missedLastWeek); }
     else { status = 'good'; reason = 'On track'; }
   } else if (daysSince <= 3) { status = 'good'; reason = 'Training'; }
-  else { status = 'warn'; reason = `No training in ${daysSince} days`; }
+  else { status = 'warn'; reason = quiet(daysSince); }
 
   return { status, reason, hasPlan, nothingSet, done, planned, due, missed, missedThisWeek, missedLastWeek, daysSince, streak, streakAtLeast, week, weeks, minutesThisWeek };
 }
@@ -193,4 +197,72 @@ export function detailOf(p: Progress): string | null {
   if (p.hasPlan) return `${p.done} of ${p.planned} this week`;
   // No plan: the reason is the days since, unless they trained in the last three.
   return p.daysSince > 3 ? null : `last trained ${sinceLabel(p.daysSince)}`;
+}
+
+/**
+ * The line under a player's name on their page: "2 of 4 this week · trained
+ * 2 days ago · 1 week in a row". A part that doesn't apply is left out: no
+ * plan, no count; no streak, no streak. `tagged`: their reason is in a tag
+ * beside it, so when it already says when they last trained ("No training
+ * in 12 days"), the line doesn't say it again.
+ */
+export function summaryOf(p: Progress, { tagged = false } = {}): string {
+  const said = tagged && (p.reason === NOT_STARTED || (p.daysSince !== null && p.reason === quiet(p.daysSince)));
+  const line = [
+    // Nothing set, the count is their own training's: not a plan they're on.
+    p.hasPlan && !p.nothingSet ? `${p.done} of ${p.planned} this week` : null,
+    said ? null : p.daysSince === null ? 'hasn’t started' : `trained ${sinceLabel(p.daysSince)}`,
+    p.streak ? `${p.streak}${p.streakAtLeast ? '+' : ''} ${p.streak === 1 && !p.streakAtLeast ? 'week' : 'weeks'} in a row` : null,
+  ].filter(Boolean).join(' · ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/** "Dec 7 – 13", or across a month "Nov 30 – Dec 6": a week from its Monday. */
+export function weekRange(monday: string): string {
+  const sunday = addDays(monday, 6);
+  const fmt = (d: string, month: boolean) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...(month ? { month: 'short' } : {}), day: 'numeric' })
+    .format(new Date(toUtc(d)));
+  return `${fmt(monday, true)} – ${fmt(sunday, monday.slice(5, 7) !== sunday.slice(5, 7))}`;
+}
+
+/** A week before this one: what they finished, and what was set when that's still known. */
+export type PastWeek = { monday: string; sessions: Done[]; set: { planned: number; done: number } | null };
+
+/**
+ * Their weeks before this one, newest first, each with its sessions in the
+ * order they did them: the History on a player's page. Up to `count`, and
+ * none from before they joined, nor from before `since` (the start of what
+ * was read), which would look empty when it may not have been.
+ *
+ * What was set is known for last week only (`lastWeek`, built again as the
+ * trainer lists build it for what was missed): older weeks aren't kept, so
+ * they say what was done, not what was asked.
+ */
+export function pastWeeks(input: {
+  done: Done[]; tz: string; now?: Date; count?: number; since?: string;
+  /** When they joined, as a time. */
+  joined?: string | null;
+  lastWeek?: { planned: number; done: number } | null;
+}): PastWeek[] {
+  const { tz } = input;
+  const monday = mondayOf(localDate(input.now ?? new Date(), tz));
+  const joined = input.joined ? localDate(input.joined, tz) : null;
+  const dated = input.done.map((d) => ({ d, day: localDate(d.at, tz) })).sort((a, b) => a.d.at.localeCompare(b.d.at));
+  const weeks: PastWeek[] = [];
+  for (let back = 1; back <= (input.count ?? 8); back++) {
+    const m = addDays(monday, -7 * back), sunday = addDays(m, 6);
+    if ((joined && sunday < joined) || (input.since && m < input.since)) break;
+    weeks.push({
+      monday: m,
+      sessions: dated.filter((x) => x.day >= m && x.day <= sunday).map((x) => x.d),
+      set: back === 1 && input.lastWeek?.planned ? input.lastWeek : null,
+    });
+  }
+  return weeks;
+}
+
+/** "0 of 3" where what was set is known, else "2 done", or "No training". */
+export function pastWeekLine(w: PastWeek): string {
+  if (w.set) return `${w.set.done} of ${w.set.planned}`;
+  return w.sessions.length ? `${w.sessions.length} done` : 'No training';
 }

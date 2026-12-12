@@ -22,13 +22,12 @@ export function PlayerOptions() {
 
   return (
     <div className="card p-5">
-      <div className="h-card">Players can</div>
-
-      <label className="mt-4 flex cursor-pointer items-start justify-between gap-4">
+      {/* Under the page's "Players can" label, so each switch finishes the sentence. */}
+      <label className="flex cursor-pointer items-start justify-between gap-4">
         <span>
           <span className="block text-body font-bold text-on-surface">Browse your library</span>
           <span className="mt-0.5 block text-body-sm leading-snug text-on-surface-variant">
-            {library ? 'Every program and drill, in their Library tab. They can run any of them.' : 'They see only what you set them.'}
+            {library ? 'Every program and drill, in their Library tab.' : 'They see only what you set them.'}
           </span>
         </span>
         <input type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={library}
@@ -37,7 +36,7 @@ export function PlayerOptions() {
 
       <label className="mt-5 flex cursor-pointer items-start justify-between gap-4">
         <span>
-          <span className="block text-body font-bold text-on-surface">Let players add extra sessions</span>
+          <span className="block text-body font-bold text-on-surface">Add extra sessions</span>
           <span className="mt-0.5 block text-body-sm leading-snug text-on-surface-variant">
             {extras
               ? `Up to ${extras} a week, once their set sessions are done.`

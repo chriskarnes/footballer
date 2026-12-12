@@ -13,6 +13,7 @@ import { Chip } from '@/components/Chip';
 import { Field, FormError } from './Field';
 import { DrillForm } from './DrillForm';
 import { Disclose } from './Disclose';
+import { BackLink } from '@/components/BackLink';
 
 /**
  * A session: a name and drills in order. Tap a drill to add it, use the
@@ -35,10 +36,24 @@ export type SessionTarget =
   | { kind: 'placed'; programId: string; week: number; placementId?: string; libraryId?: string | null; alsoIn: string[] }
   | { kind: 'legacy'; programId: string; week: number; id?: string };
 
-export function SessionEditor({ target, session, drills: given, lastNote }: {
+/** The title as the name's own field, as on a drill's page: a fill on hover
+ *  and a pencil say it can be typed into. `font: inherit` with `!` beats the
+ *  iOS 16px floor in globals.css, which is there for small fields. */
+const TITLE_FIELD = 'col-start-1 row-start-1 w-full min-w-0 rounded-small bg-transparent px-1.5 py-1.5 ![font:inherit] text-on-surface '
+  + 'placeholder:text-on-surface-variant hover:bg-surface-container-lowest focus-visible:bg-surface-container-lowest '
+  + 'focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-primary';
+
+/** The drill rows' arrows and remove: borderless, so six drills aren't eighteen circles. 44px to the thumb, as .icon-btn is. */
+const ROW_BTN = 'icon-btn bg-transparent text-on-surface-variant hover:text-on-surface disabled:invisible';
+
+export function SessionEditor({ target, session, drills: given, lastNote, head }: {
   target: SessionTarget;
   /** Said when removing it: it's the week's last session (see the page). */
   lastNote?: string;
+  /** Editing one that has a name: the name is the page's title, typed into in
+   *  place. A title over a "Session name" field said it twice. Without this
+   *  (a new session) the page has its own title and the field stays. */
+  head?: { back: { href: string; label: string }; eyebrow?: string; action?: React.ReactNode };
   session?: { name: string; drill_ids: string[] };
   drills: DrillRow[];
 }) {
@@ -65,7 +80,30 @@ export function SessionEditor({ target, session, drills: given, lastNote }: {
 
   return (
     <div className="space-y-6">
-      <Field label="Session name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Wall work" /></Field>
+      {head ? (
+        // PageHead's order, with the name field as the title.
+        <header>
+          <BackLink href={head.back.href} label={head.back.label} />
+          {head.eyebrow && <p className="eyebrow mb-2">{head.eyebrow}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <h1 className="h-page min-w-0 flex-1 basis-64">
+              <label className="-my-1.5 -ml-1.5 inline-flex max-w-full items-center gap-1.5">
+                {/* An invisible copy sizes the field to the name, so the pencil sits beside it. */}
+                <span className="inline-grid min-w-0">
+                  <span aria-hidden="true" className="invisible col-start-1 row-start-1 min-w-0 overflow-hidden whitespace-pre px-1.5 py-1.5">{name || 'Name this session'}</span>
+                  <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} aria-label="Session name"
+                         placeholder="Name this session" autoComplete="off" size={1} className={TITLE_FIELD} />
+                </span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                     className="h-5 w-5 shrink-0 cursor-text text-on-surface-variant">
+                  <path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </label>
+            </h1>
+            {head.action && <div className="flex shrink-0 flex-wrap gap-2">{head.action}</div>}
+          </div>
+        </header>
+      ) : <Field label="Session name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Wall work" /></Field>}
 
       {drills.length > 1 && (
         <Disclose label="Fill it for me" startOpen={!session?.drill_ids.length}>
@@ -90,9 +128,17 @@ export function SessionEditor({ target, session, drills: given, lastNote }: {
                     <span className="block truncate text-body-lg font-semibold text-on-surface">{d?.name ?? 'Deleted drill'}</span>
                     {d && <span className="block truncate text-body-sm text-on-surface-variant">{[d.amount, `${d.minutes} min`].filter(Boolean).join(' · ')}</span>}
                   </span>
-                  <button type="button" className="icon-btn" aria-label={`Move ${d?.name ?? 'drill'} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-                  <button type="button" className="icon-btn" aria-label={`Move ${d?.name ?? 'drill'} down`} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>↓</button>
-                  <button type="button" className="icon-btn" aria-label={`Remove ${d?.name ?? 'drill'}`} onClick={() => setIds((xs) => xs.filter((_, k) => k !== i))}>×</button>
+                  {/* The end ones' arrows go, rather than sit there greyed. */}
+                  <button type="button" className={ROW_BTN} aria-label={`Move ${d?.name ?? 'drill'} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                    <RowIcon d="M12 19V5M6 11l6-6 6 6" />
+                  </button>
+                  <button type="button" className={ROW_BTN} aria-label={`Move ${d?.name ?? 'drill'} down`} disabled={i === ids.length - 1} onClick={() => move(i, 1)}>
+                    <RowIcon d="M12 5v14M6 13l6 6 6-6" />
+                  </button>
+                  {/* Set off from the arrows, so a reorder doesn't land on it. */}
+                  <button type="button" className={`${ROW_BTN} ml-2`} aria-label={`Remove ${d?.name ?? 'drill'}`} onClick={() => setIds((xs) => xs.filter((_, k) => k !== i))}>
+                    <RowIcon d="M6 6l12 12M18 6L6 18" />
+                  </button>
                 </li>
               );
             })}
@@ -103,8 +149,9 @@ export function SessionEditor({ target, session, drills: given, lastNote }: {
       <section>
         {/* A drawer of parts, set apart from the session above it: a tinted
             panel and small rows with a plus, so a drill doesn't read as
-            another session. */}
-        <div className="rounded-large-increased bg-surface-container-low p-4">
+            another session. -high, since plain surface-container barely
+            showed on the trainer area's grey page. */}
+        <div className="rounded-large-increased bg-surface-container-high p-4">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <div>
             <p className="h-card">Add drills</p>
@@ -226,6 +273,13 @@ export function SessionEditor({ target, session, drills: given, lastNote }: {
   );
 }
 
+function RowIcon({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" aria-hidden="true"
+         stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
+  );
+}
+
 /** `xs` without one of each of `drop`: a drill put in twice by hand keeps its other copy. */
 function without(xs: string[], drop: string[]) {
   const left = [...drop];
@@ -279,7 +333,7 @@ function FillPanel({ drills, ids, name, onFill }: {
   };
 
   return (
-    <div className="rounded-large-increased bg-surface-container-low p-4">
+    <div className="rounded-large-increased bg-surface-container-high p-4">
       <p className="text-body-sm text-on-surface-variant">Picks from your drills by what they work on. Change anything after.</p>
       <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Length">
         {MINUTE_CHOICES.map((m) => <Chip key={m} on={minutes === m} onClick={() => { setMinutes(m); setSaid(''); }}>{m} min</Chip>)}

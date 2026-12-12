@@ -14,22 +14,23 @@ export function StatusDot({ status, className = '' }: { status: Status | 'none';
 
 /**
  * M T W T F S S, once, over a column of <WeekDots>: each letter the width
- * of its dot and the same gap apart, so they line up. Hidden from screen
- * readers, which hear each row's week as one line.
+ * of its dot and the same gap apart, so they line up. Today's is bold, over
+ * the ringed dot. Hidden from screen readers, which hear each row's week as
+ * one line.
  */
-export function WeekLetters() {
+export function WeekLetters({ today }: { today?: number }) {
   return (
-    <span aria-hidden="true" className="flex gap-1.5">
-      {DAY.map((d, i) => <span key={i} className="w-2.5 text-center text-label-sm font-semibold leading-none tracking-normal">{d}</span>)}
+    <span aria-hidden="true" className="flex gap-2">
+      {DAY.map((d, i) => <span key={i} className={`w-2.5 text-center text-label-sm leading-none tracking-normal ${i === today ? 'font-extrabold text-on-surface' : 'font-semibold'}`}>{d}</span>)}
     </span>
   );
 }
 
 /**
- * The week at a glance, Monday to Sunday. Filled: trained. Red ring: a
- * planned day that's passed without a session. Dashed: planned, still to
- * come. Faint: a rest day. Today is only marked by its letter, on the large
- * version — a ring around it was one more thing to read on every card.
+ * The week at a glance, Monday to Sunday: filled for a day they trained,
+ * empty for one they didn't, and a ring round today. No colour: the status
+ * tag beside it carries that, and red rings on missed days said it twice.
+ * A missed day is still said aloud.
  */
 export function WeekDots({ week, large }: { week: Progress['week']; large?: boolean }) {
   const size = large ? 'h-7 w-7' : 'h-2.5 w-2.5';
@@ -39,20 +40,14 @@ export function WeekDots({ week, large }: { week: Progress['week']; large?: bool
   const said = `This week: trained ${trained} ${trained === 1 ? 'day' : 'days'}`
     + (missed.length ? `, missed ${missed.join(', ')}` : '');
   return (
-    <div role="img" aria-label={said} className={`flex ${large ? 'justify-between' : 'gap-1.5'}`}>
-      {week.map((d, i) => {
-        const missed = d.planned > d.covered && !d.future && !d.today;
-        const cls = d.done ? 'bg-on-surface border-on-surface'
-          : missed ? 'border-status-bad border-2'
-          : d.planned ? 'border-outline border-dashed'
-          : 'border-transparent bg-surface-container-high';
-        return (
-          <span key={d.date} className="flex flex-col items-center gap-1.5">
-            <span className={`${size} rounded-full border ${cls}`} />
-            {large && <span className={`text-label-sm ${d.today ? 'font-extrabold text-on-surface' : 'font-semibold text-on-surface-variant'}`}>{DAY[i]}</span>}
-          </span>
-        );
-      })}
+    <div role="img" aria-label={said} className={`flex ${large ? 'justify-between' : 'gap-2'}`}>
+      {week.map((d, i) => (
+        <span key={d.date} className="flex flex-col items-center gap-1.5">
+          <span className={`${size} rounded-full border ${d.done ? 'border-on-surface bg-on-surface' : 'border-outline'}
+            ${d.today ? 'outline outline-[1.5px] outline-offset-[1.5px] outline-on-surface' : ''}`} />
+          {large && <span className={`text-label-sm ${d.today ? 'font-extrabold text-on-surface' : 'font-semibold text-on-surface-variant'}`}>{DAY[i]}</span>}
+        </span>
+      ))}
     </div>
   );
 }

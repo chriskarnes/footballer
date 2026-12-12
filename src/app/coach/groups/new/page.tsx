@@ -14,8 +14,9 @@ export default async function NewGroupPage() {
   return (
     <div className="animate-pop">
       <PageHead back={{ href: '/coach/groups', label: 'Groups' }} title="Add a group" />
-      <div className="mt-6" />
-      <GroupForm programs={c.programs} today={localDate(new Date(), academy.timeZone)} />
+      <div className="card mt-6 p-5 lg:max-w-xl">
+        <GroupForm programs={c.programs} today={localDate(new Date(), academy.timeZone)} />
+      </div>
     </div>
   );
 }

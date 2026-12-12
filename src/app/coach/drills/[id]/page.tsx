@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 import { staffOnly } from '@/components/coach/Gate';
-import { DrillForm } from '@/components/coach/DrillForm';
+import { DeleteDrill, DrillForm, DrillTitle } from '@/components/coach/DrillForm';
 import { DrillSessions, type ProgramWeeks } from '@/components/coach/DrillSessions';
 import { loadContent } from '@/lib/academy-data';
 import type { DrillRow } from '@/lib/academy-week';
@@ -9,8 +9,9 @@ import { PageHead } from '@/components/coach/PageHead';
 export const metadata = { title: 'Drill', robots: { index: false } };
 
 /**
- * One drill: what it is, and which sessions it's in. Straight after making
- * a drill (?new=1) the sessions come first, as the next step, with Skip.
+ * One drill: what it is, and which sessions it's in. The title is the name,
+ * and renames it. Straight after making a drill (?new=1) the sessions come
+ * first, as the next step, with Skip. Delete is last, and quiet.
  */
 export default async function DrillPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }>;
@@ -41,28 +42,37 @@ export default async function DrillPage({ params, searchParams }: {
       })),
     };
   });
-  const sessions = (
-    <section className={`card p-5 ${fresh ? '' : 'mt-10'}`}>
-      <div className="h-card">{fresh ? 'Add it to sessions?' : 'In sessions'}</div>
-      <p className="mb-4 mt-1 text-body leading-snug text-on-surface-variant">
-        {fresh ? 'Tick any it belongs in. It goes at the end of each; you can reorder in the session.'
-          : 'Tick to add it to a session, untick to take it out.'}
-      </p>
-      <DrillSessions drillId={drill.id} library={library} programs={programs} fresh={fresh} />
+  // Just made, it's a question to answer, so it says so in the card; after
+  // that, a section like any other.
+  const sessions = fresh ? (
+    <section className="card p-5">
+      <div className="h-card">Add it to sessions?</div>
+      <p className="mb-4 mt-1 text-body leading-snug text-on-surface-variant">It goes at the end of each.</p>
+      <DrillSessions drillId={drill.id} library={library} programs={programs} fresh />
+    </section>
+  ) : (
+    <section className="mt-9">
+      <p className="eyebrow mb-3">In sessions</p>
+      <div className="card p-5">
+        <DrillSessions drillId={drill.id} library={library} programs={programs} />
+      </div>
     </section>
   );
 
   return (
     <div className="animate-pop">
-      <PageHead back={{ href: '/coach/drills', label: 'Drills' }} title={drill.name} />
+      <PageHead back={{ href: '/coach/drills', label: 'Drills' }} title={<DrillTitle name={drill.name} />} />
       <div className="mt-6" />
       {fresh && sessions}
-      <div className={fresh ? 'mt-10' : ''}>
+      <section className={fresh ? 'mt-9' : ''}>
         {fresh && <p className="eyebrow mb-3">The drill</p>}
-        <DrillForm drill={drill} back="/coach/drills"
-          others={c.drills.filter((d) => d.id !== drill.id).map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name))} />
-      </div>
+        <div className="card p-5">
+          <DrillForm drill={drill} back="/coach/drills" titled
+            others={c.drills.filter((d) => d.id !== drill.id).map((d) => ({ id: d.id, name: d.name })).sort((a, b) => a.name.localeCompare(b.name))} />
+        </div>
+      </section>
       {!fresh && sessions}
+      <div className="mt-9"><DeleteDrill id={drill.id} back="/coach/drills" /></div>
     </div>
   );
 }

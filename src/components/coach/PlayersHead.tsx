@@ -7,8 +7,9 @@ import { PLAYER_VIEWS, ViewTabs } from './ViewTabs';
  * The Players header, the same on the list and the week, so switching views
  * moves nothing but what's under the tabs: the title, + Invite player and
  * Send a note on the right, and the two views as its last line. Nudge all
- * isn't here: it's the action of the headline under the title, the line
- * that says who needs one. Inside a <NoteProvider>, for Send a note.
+ * isn't here: it's beside the words that say who needs one (the list's
+ * Needs you card, the week's line under the title). Inside a
+ * <NoteProvider>, for Send a note.
  */
 export function PlayersHead({ on, group, invite, listed, anyone, children }: {
   on: '/coach' | '/coach/week';

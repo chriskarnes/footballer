@@ -27,7 +27,7 @@ export function YourName({ initial = '' }: {
   return (
     <form className="card mt-5 p-5 lg:max-w-xl" onSubmit={(e) => { e.preventDefault(); save(); }}>
       <div className="h-card">What do your players call you?</div>
-      <p className="mt-0.5 text-body text-on-surface-variant">It goes on the sessions and notes you send them. Players see the first word, so a first name reads best.</p>
+      <p className="mt-0.5 text-body text-on-surface-variant">Players see the first word, so a first name reads best.</p>
       <div className="mt-4 flex gap-2">
         <label className="text-field min-w-0 flex-1">
           <input type="text" value={name} onChange={(e) => { setName(e.target.value); setSaved(false); }} maxLength={60}

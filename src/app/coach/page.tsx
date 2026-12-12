@@ -3,7 +3,7 @@ import { billingOn } from '@/lib/billing-server';
 import { dollars, isLive, monthlyCents } from '@/lib/billing';
 import { Roster, type RosterRow } from '@/components/coach/Roster';
 import Link from 'next/link';
-import { CheckIcon } from '@/components/Chip';
+import { GroupFilter } from '@/components/coach/GroupFilter';
 import { GroupGone } from '@/components/coach/GroupGone';
 import { staffOnly } from '@/components/coach/Gate';
 import { InviteLink } from '@/components/coach/InviteLink';
@@ -25,19 +25,20 @@ import { YourName } from '@/components/coach/YourName';
 export const metadata = { title: 'Players', robots: { index: false } };
 
 /**
- * The trainer's front page: what needs them this week, in the order it
- * needs them. First what's theirs to fix (players with nothing set, a
- * program ending), then people asking to join, then players who need a
- * nudge. The first of these is the bold headline, one short line with its
- * action; the rest are a line each under it.
+ * The trainer's front page. Under the title, one line: how many trained
+ * this week, or that everyone's on track. Then one Needs you card, a row
+ * for each thing that's theirs to do, in the order it needs them: players
+ * with nothing set, a program ending, people asking to join, players who
+ * need a nudge. Each is said once, there, with its action; no card when
+ * there's nothing. Then the list.
  *
  * "Need a nudge" counts the ones in red, who have gone quiet, never started
  * or missed two sessions, on what was set. A player one session behind
  * isn't counted: mid-week that's most of a roster, and "15 players need a
  * nudge" of 17 says nothing. Nudge all still goes to everyone behind. A
  * player given nothing is never counted or nudged: they're the trainer's
- * line. The list is sorted worst first, so the players to act on are at the
- * top and the Nudge button is next to them.
+ * row. The list is sorted worst first, so the red rows, the only ones with
+ * a Nudge of their own, are at the top.
  */
 export default async function CoachPage({ searchParams }: { searchParams: Promise<{ group?: string; ready?: string; unset?: string }> }) {
   const gate = await staffOnly('/coach');
@@ -138,27 +139,28 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     members: content.memberships.filter((m) => m.group_id === g.id && reach.some((p) => p.user_id === m.user_id)).map((m) => m.user_id),
   }));
 
-  // What needs the trainer, in order: theirs to fix, then people asking,
-  // then players to nudge. The first is the headline; the rest are lines.
+  // What needs the trainer, in order: theirs to fix, then (the join
+  // requests' own rows) people asking, then players to nudge. A row each in
+  // the Needs you card, the words on the left and the one action on the right.
   const q = (extra: string) => { const qs = [inGroup && `group=${inGroup.id}`, extra].filter(Boolean).join('&'); return qs ? `/coach?${qs}` : '/coach'; };
   const linkCls = 'font-semibold text-on-surface underline underline-offset-4';
-  type Line = { key: string; text: string; action?: React.ReactNode };
-  const fix: Line[] = [
+  const act = 'btn-ghost btn-sm pressable shrink-0';
+  type Row = { key: string; text: React.ReactNode; action: React.ReactNode };
+  // Only with players training: a failed load or an all-inactive list has nothing to fix or nudge.
+  const counted = !error && !!training.length;
+  const fix: Row[] = !counted ? [] : [
     // One is named, with the way to their page; more are a filter on the list.
     ...(unset.length === 1 ? [{
-      key: 'unset', text: `${unset[0].name} has nothing set this week`,
-      action: <Link href={`/coach/players/${unset[0].user_id}`} className={linkCls}>Pick what&rsquo;s next</Link>,
+      key: 'unset', text: <><b className="font-bold">{unset[0].name}</b> has nothing set this week</>,
+      action: <Link href={`/coach/players/${unset[0].user_id}`} className={act}>Pick what&rsquo;s next</Link>,
     }] : unset.length ? [{
       key: 'unset', text: `${unset.length} players have nothing set this week`,
-      action: unsetOnly ? <Link href={q('')} className={linkCls}>Show everyone</Link> : <Link href={q('unset=1')} className={linkCls}>Show them</Link>,
+      action: unsetOnly ? <Link href={q('')} className={act}>Show everyone</Link> : <Link href={q('unset=1')} className={act}>Show them</Link>,
     }] : []),
-    ...ends.map((e) => ({ key: `${e.kind}:${e.id}:${e.ended}`, text: e.text, action: <Link href={e.href} className={linkCls}>Pick what&rsquo;s next</Link> })),
+    ...ends.map((e) => ({ key: `${e.kind}:${e.id}:${e.ended}`, text: e.text, action: <Link href={e.href} className={act}>Pick what&rsquo;s next</Link> })),
   ];
-  const asks: Line | null = waiting.length && !inGroup
-    ? { key: 'asking', text: waiting.length === 1 ? `${waiting[0].name} is asking to join` : `${waiting.length} people are asking to join` }
-    : null;
   const people = behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }));
-  const nudge: Line | null = !behind.length ? null : {
+  const nudge: Row | null = !counted || !behind.length ? null : {
     key: 'nudge',
     // Both counts when there are both, so they add up to the button's
     // number: "5 players need a nudge · Nudge all 9" read as a mistake.
@@ -166,48 +168,56 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         ? `, ${behind.length - needs} more ${behind.length - needs === 1 ? 'is' : 'are'} behind` : ''}`
       : `${behind.length} ${behind.length === 1 ? 'player is' : 'players are'} ${oneBehind ? 'a session' : 'a little'} behind`,
     action: behind.length === 1
-      ? <NoteButton to={behind[0].user_id} kind="nudge" className={linkCls}>Nudge {behind[0].first}</NoteButton>
-      : <NudgeAll people={people} className={linkCls} label={behind.length === needs ? 'Nudge all' : `Nudge all ${behind.length}`} />,
+      ? <NoteButton to={behind[0].user_id} kind="nudge" className={act}>Nudge {behind[0].first}</NoteButton>
+      : <NudgeAll people={people} className={act} label={behind.length === needs ? 'Nudge all' : `Nudge all ${behind.length}`} />,
   };
-  const lines = [...fix, ...(asks ? [asks] : []), ...(nudge ? [nudge] : [])];
-  // A failed load isn't an empty academy: no "No players yet", no invite card.
-  const lead: Line = error ? { key: 'x', text: 'Couldn’t load your players' }
-    : !players.length ? { key: 'x', text: inGroup ? `No one in ${inGroup.name} yet` : 'No players yet' }
-    // All switched off or past their free days: "Everyone's on track, 0 of 0" said the opposite.
-    : !training.length ? { key: 'x', text: 'No one can train right now' }
-    : lines[0] ?? { key: 'x', text: 'Everyone’s on track' };
-  const rest = (from: Line[]) => from.filter((l) => l !== lead);
-  const attention = (list: Line[]) => !list.length ? null : (
-    <ul className="mt-4 space-y-1.5 text-body text-on-surface lg:max-w-2xl">
-      {list.map((l) => <li key={l.key}>{l.text}{l.action && <> · {l.action}</>}</li>)}
-    </ul>
+  const row = (r: Row) => (
+    <li key={r.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 pl-4 pr-3">
+      <p className="min-w-0 flex-1 basis-60 text-body text-on-surface">{r.text}</p>
+      {r.action}
+    </li>
   );
+
+  // The line under the title, said once: where the week stands. What needs
+  // them is in the card, not repeated here.
+  const calm = !fix.length && !nudge && !waiting.length;
+  const summary = error ? <><b className="font-semibold text-on-surface">Couldn&rsquo;t load your players.</b> Refresh to try again.</>
+    // A failed load isn't an empty academy: no "No players yet", no invite card.
+    : !players.length ? <b className="font-semibold text-on-surface">{inGroup ? `No one in ${inGroup.name} yet.` : 'No players yet.'}</b>
+    // All switched off or past their free days: "Everyone's on track, 0 of 0" said the opposite.
+    : !training.length ? <>
+        <b className="font-semibold text-on-surface">{players.length === 1 ? 'Your one player is' : `All ${players.length} players are`} inactive.</b>
+        {terms?.mode === 'players_pay' && <> <Link href="/coach/billing" className={linkCls}>Billing</Link> shows who hasn&rsquo;t paid.</>}
+      </>
+    : calm ? <><b className="font-semibold text-on-surface">Everyone&rsquo;s on track.</b> {trained} of {training.length} trained this week.</>
+    : <b className="font-semibold text-on-surface">{trained} of {training.length} trained this week.</b>;
 
   return (
     <NoteProvider players={notePlayers} groups={noteGroups}>
     <div className="animate-pop">
-      {/* The headline was the page's title; the title is "Players" on every
-          view now, and where things stand is the line under it, in bold. */}
+      {/* The title is "Players" on every view; where things stand is the line under it. */}
       <PlayersHead on="/coach" group={inGroup?.id} listed={!!players.length} anyone={!!all.length}
                    invite={invite?.code ? `/join/${invite.code}` : null}>
-        <span className="block"><b className="font-semibold text-on-surface">{lead.text}</b>{lead.action ? <> · {lead.action}</> : '.'}</span>
-        {!!players.length && (training.length
-          ? <span className="block">{trained} of {training.length} trained this week.</span>
-          : <span className="block">{players.length === 1 ? 'Your one player is' : `All ${players.length} players are`} inactive.
-              {terms?.mode === 'players_pay' && <> <Link href="/coach/billing" className={linkCls}>Billing</Link> shows who hasn&rsquo;t paid.</>}</span>)}
+        {summary}
       </PlayersHead>
 
-      {/* The rest of what needs them, in the same order: theirs to fix,
-          then who's asking (their rows), then who to nudge. */}
-      {!error && !!training.length && attention(rest(fix))}
-      {/* Anyone who has since joined by link isn't asking any more (0022 clears
-          these; this covers a database that hasn't run it). Drawn with no one
-          waiting too (it draws nothing then), so a player just let in keeps
-          their "Put them in" row when the page comes back without the request. */}
-      <JoinRequests owner={role === 'owner'} requests={waiting.map((r) => ({ ...r, when: ago(r.created_at, academy.timeZone) }))}
-                    groups={groups.map((g) => ({ id: g.id, name: g.name }))}
-                    programs={content.programs.filter((p) => content.sessions.some((s) => s.program_id === p.id)).map((p) => ({ id: p.id, name: p.name }))} />
-      {!error && !!training.length && nudge && nudge !== lead && attention([nudge])}
+      {/* Needs you: one card, a row for each thing that's the trainer's to do,
+          and gone when there's none. Drawn always and hidden while it has no
+          rows, because the join requests' rows are the client's: a player just
+          let in keeps their "Put them in" row when the page comes back without
+          the request, even with nothing else here. Anyone who has since joined
+          by link isn't asking any more (0022 clears these; `waiting` covers a
+          database that hasn't run it). */}
+      <section aria-labelledby="needs-you" className="mt-6 hidden has-[li]:block lg:max-w-2xl">
+        <h2 id="needs-you" className="eyebrow mb-2">Needs you</h2>
+        <ul className="card divide-y divide-outline-variant">
+          {fix.map(row)}
+          <JoinRequests owner={role === 'owner'} requests={waiting.map((r) => ({ ...r, when: ago(r.created_at, academy.timeZone) }))}
+                        groups={groups.map((g) => ({ id: g.id, name: g.name }))}
+                        programs={content.programs.filter((p) => content.sessions.some((s) => s.program_id === p.id)).map((p) => ({ id: p.id, name: p.name }))} />
+          {nudge && row(nudge)}
+        </ul>
+      </section>
 
       {steps && (
         <section className="card mt-5 flex items-center gap-4 p-5 lg:max-w-xl">
@@ -241,20 +251,14 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         </p>
       )}
 
-
-      {!!groups.length && (
-        <nav className="scroll-x -mx-5 mt-6 flex gap-2 px-5 lg:mx-0 lg:flex-wrap lg:px-0" aria-label="Filter by group">
-          <Link href="/coach" aria-current={!inGroup ? 'page' : undefined} className={`chip shrink-0 ${!inGroup ? 'chip-on' : ''}`}><CheckIcon />Everyone</Link>
-          {groups.map((g) => (
-            <Link key={g.id} href={`/coach?group=${g.id}`} aria-current={inGroup?.id === g.id ? 'page' : undefined} className={`chip shrink-0 ${inGroup?.id === g.id ? 'chip-on' : ''}`}><CheckIcon />{g.name}</Link>
-          ))}
-        </nav>
-      )}
       <GroupGone group={group} groups={content.groups} />
 
-      {error && <p className="mt-4 text-body text-on-surface-variant">Couldn&rsquo;t load your players. Refresh to try again.</p>}
-
-      {!!players.length && <Roster rows={rows} showGroups={!inGroup} />}
+      {/* Search and the group filter on one row over the list. Drawn for an
+          empty group too, so the filter is there to leave it by. */}
+      {!error && !!all.length && (
+        <Roster rows={rows} showGroups={!inGroup}
+                filter={<GroupFilter path="/coach" groups={groups.map((g) => ({ id: g.id, name: g.name }))} on={inGroup?.id} />} />
+      )}
 
       {/* The invite link leads only while there's nobody to list; after that it lives under Settings. */}
       {!all.length && !error && (

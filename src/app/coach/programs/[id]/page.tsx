@@ -16,6 +16,9 @@ import { PageHead } from '@/components/coach/PageHead';
 
 export const metadata = { title: 'Program', robots: { index: false } };
 
+/** A week's quiet actions. CopyWeek spells out the same. */
+const TEXT_ACTION = 'text-body font-semibold text-on-surface underline underline-offset-4';
+
 /**
  * A program, week by week. Built weeks list their sessions; an unbuilt week
  * says which week it repeats, so a trainer can see exactly what a player in
@@ -101,21 +104,23 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="animate-pop">
-      <PageHead back={{ href: '/coach/content', label: 'Programs' }} eyebrow={`${p.weeks} ${p.weeks === 1 ? 'week' : 'weeks'}`} title={p.name}
-                action={<DuplicateProgram id={p.id} />}>
+      {/* Title and what it's for lead. The length is said once, over the weeks. */}
+      <PageHead back={{ href: '/coach/content', label: 'Programs' }} title={p.name} action={<DuplicateProgram id={p.id} />}>
         {p.description}
       </PageHead>
       <ProgramPlayers programId={p.id} programName={p.name} groups={groupRows} players={direct} candidates={candidates}
                       anyone={!!members?.length} failed={!members} />
 
-      <h2 className="h-card mt-10 text-display-sm">Weeks</h2>
+      <h2 className="h-card mt-10 text-display-sm">{p.weeks} {p.weeks === 1 ? 'week' : 'weeks'}</h2>
       <ol className="mt-3 space-y-3">
         {Array.from({ length: p.weeks }, (_, i) => i + 1).map((n) => {
           const own = built.has(n);
           const shown = sessionsForWeek(c.sessions, p.id, n);
           const repeats = !own && shown.length ? shown[0].week : null;
           return (
-            <li key={n} id={`week-${n}`} className={own ? 'card p-5' : 'card-flat p-5'}>
+            // A built week is a card; one that only repeats (or is empty) is
+            // a dashed slot on the page, so the built ones stand out.
+            <li key={n} id={`week-${n}`} className={own ? 'card p-5' : 'rounded-large-increased border border-dashed border-outline-variant p-5'}>
               <div className="flex items-baseline justify-between gap-3">
                 <div className="h-card">Week {n}</div>
                 <span className="text-body-sm text-on-surface-variant">
@@ -128,13 +133,9 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
                     const mins = s.drill_ids.reduce((a, d) => a + (drills.get(d)?.minutes ?? 0), 0);
                     return (
                       <li key={s.id}>
-                        <Link href={`/coach/programs/${p.id}/session?id=${s.id}`} className="flex items-center justify-between gap-3 py-3">
-                          <span className="min-w-0">
-                            <span className="block truncate text-body-lg font-semibold text-on-surface">{s.name}</span>
-                            <span className="block truncate text-body-sm text-on-surface-variant">
-                              {s.drill_ids.map((d) => drills.get(d)?.name).filter(Boolean).join(', ')}
-                            </span>
-                          </span>
+                        {/* Name and length: the drills are a tap away. */}
+                        <Link href={`/coach/programs/${p.id}/session?id=${s.id}`} className="group flex min-h-11 items-center justify-between gap-3 py-2.5">
+                          <span className="min-w-0 truncate text-body-lg font-semibold text-on-surface group-hover:underline group-hover:underline-offset-4">{s.name}</span>
                           <span className="shrink-0 text-body-sm text-on-surface-variant">{mins} min</span>
                         </Link>
                       </li>
@@ -142,11 +143,13 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
                   })}
                 </ul>
               )}
-              <div className="mt-3 flex flex-wrap gap-2">
+              {/* Text, not pills: six weeks of buttons was a column of them.
+                  An empty program's week 1 keeps a button: it's where to start. */}
+              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
                 {repeats
                   ? <CopyWeek programId={p.id} from={repeats} to={n} label={`Change week ${n}`} onNow={onWeek(n)} />
-                  : <Link href={`/coach/programs/${p.id}/session?week=${n}`} className="btn-ghost btn-sm pressable">
-                      {own ? 'Add a session' : 'Build this week'}
+                  : <Link href={`/coach/programs/${p.id}/session?week=${n}`} className={!built.size && n === 1 ? 'btn-ghost btn-sm pressable' : TEXT_ACTION}>
+                      {own ? <><span aria-hidden="true" className="mr-1 inline-block">+</span>Add a session</> : 'Build this week'}
                     </Link>}
                 {own && n < p.weeks && !built.has(n + 1) && <CopyWeek programId={p.id} from={n} to={n + 1} onNow={onWeek(n + 1)} />}
               </div>

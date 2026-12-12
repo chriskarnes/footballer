@@ -32,8 +32,8 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
       done: s.you ? `${profile.name} · ${s.timeZone.replace(/_/g, ' ')}` : null,
       body: (
         <>
-          <div className="mt-4"><AvatarPicker name={profile.name} email={email} updatedAt={profile.photoAt}
-                                                    note="Optional. Your players see it next to your name." /></div>
+          {/* The step's line already says where the photo goes. */}
+          <div className="mt-4"><AvatarPicker name={profile.name} email={email} updatedAt={profile.photoAt} note="Optional." /></div>
           <SetupYou name={profile.name} timeZone={s.timeZone} fresh={!s.you} />
           <Link href="/coach/brand" className="mt-3 inline-block text-body font-semibold text-on-surface underline underline-offset-4">
             Your colors and logo
@@ -73,12 +73,9 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
   return (
     <div className="animate-pop">
       {/* Once finished it's finished: a step that later slips (a drill
-          deleted) doesn't turn "All done" into "2 of 3". */}
-      <PageHead eyebrow={s.done ? 'Setup finished' : `${done.filter(Boolean).length} of ${done.length} done`} title={`Set up ${name}`}>
-        {s.done
-          ? 'All done. Change anything here whenever you like.'
-          : 'Your first session, then your players.'}
-      </PageHead>
+          deleted) doesn't turn "Setup finished" into "2 of 3". No line under
+          the title: the eyebrow says where it stands and the steps say the rest. */}
+      <PageHead eyebrow={s.done ? 'Setup finished' : `${done.filter(Boolean).length} of ${done.length} done`} title={`Set up ${name}`} />
       {!s.ready && (
         <p role="status" className="card-flat mt-4 px-4 py-3 text-body font-semibold text-on-surface">
           Your progress here isn’t saved yet. It will be once this is switched on.

@@ -11,11 +11,10 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
 
 /**
  * A group: what it's called, when it meets (optional), and the program its
- * players do at home. The start date is week 1.
+ * players do at home. The start date is week 1, today unless changed.
  *
  * Four things, all in view: a fold called More hid when it meets and when
- * it starts behind a button that read as a dropdown. The start date is
- * today unless changed.
+ * it starts behind a button that read as a dropdown.
  */
 export function GroupForm({ group, programs, today }: {
   group?: GroupRow; programs: { id: string; name: string; weeks: number }[]; today: string;
@@ -49,7 +48,7 @@ export function GroupForm({ group, programs, today }: {
       <Field label="Name">
         <input name="name" required maxLength={40} defaultValue={group?.name} placeholder="e.g. U12 Tuesday, Advanced" />
       </Field>
-      <Field label="Program" hint={programs.length ? 'What they do at home between trainings with you.' : 'Make a program first, under Library.'}>
+      <Field label="Program" hint={programs.length ? undefined : 'Make a program first, under Library.'}>
         <select name="program_id" defaultValue={group?.program_id ?? ''}>
           <option value="">None yet</option>
           {programs.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.weeks} {p.weeks === 1 ? 'week' : 'weeks'})</option>)}
@@ -64,7 +63,8 @@ export function GroupForm({ group, programs, today }: {
         </Field>
         <Field label="At"><input name="meets_time" type="time" defaultValue={group?.meets_time ?? ''} /></Field>
       </div>
-      <Field label="Starts" hint={group?.program_id ? "Week 1 is the week this date is in. A new program starts this week unless you change this too." : "Week 1 is the week this date is in."}>
+      {/* Editing: saveGroup starts a newly picked program this week unless this date changes with it. */}
+      <Field label="Starts" hint={group ? 'A new program starts this week unless you change this too.' : undefined}>
         <input name="starts_on" type="date" defaultValue={group?.starts_on ?? today} />
       </Field>
       <FormError error={state && !state.ok ? state.error : null} />

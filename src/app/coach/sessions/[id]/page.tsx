@@ -4,11 +4,10 @@ import { staffOnly } from '@/components/coach/Gate';
 import { SessionEditor } from '@/components/coach/SessionEditor';
 import { loadContent } from '@/lib/academy-data';
 import { placesOf } from '@/lib/session-library';
-import { PageHead } from '@/components/coach/PageHead';
 
 export const metadata = { title: 'Session', robots: { index: false } };
 
-/** One library session: its drills, and where it's used. */
+/** One library session: its drills, and where it's used. The editor draws the header: its name is the title. */
 export default async function LibrarySessionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ back?: string }> }) {
   const { id } = await params;
   // From the setup checklist (a first session short of three drills): saving goes back to it.
@@ -21,10 +20,11 @@ export default async function LibrarySessionPage({ params, searchParams }: { par
   if (!s) notFound();
   return (
     <div className="animate-pop">
-      <PageHead back={setup ? { href: '/coach/setup', label: 'Setup' } : { href: '/coach/sessions', label: 'Sessions' }} title={s.name}
-                action={!!s.drill_ids.length && <Link href={`/coach/sessions/${s.id}/preview`} className="btn-ghost btn-sm pressable">See it as a player</Link>} />
-      <div className="mt-6" />
-      <SessionEditor session={s} drills={c.drills} target={{ kind: 'library', id: s.id, usedIn: placesOf(c, s.id), back: setup ? '/coach/setup' : undefined }} />
+      <SessionEditor session={s} drills={c.drills} target={{ kind: 'library', id: s.id, usedIn: placesOf(c, s.id), back: setup ? '/coach/setup' : undefined }}
+        head={{
+          back: setup ? { href: '/coach/setup', label: 'Setup' } : { href: '/coach/sessions', label: 'Sessions' },
+          action: !!s.drill_ids.length && <Link href={`/coach/sessions/${s.id}/preview`} className="btn-ghost btn-sm pressable">See it as a player</Link>,
+        }} />
     </div>
   );
 }

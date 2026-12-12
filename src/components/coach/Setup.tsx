@@ -40,14 +40,14 @@ export function SetupYou({ name, timeZone, fresh }: { name: string; timeZone: st
       <label className="text-field">
         <span>Your name</span>
         <input value={n} onChange={(e) => setN(e.target.value)} required maxLength={60} autoComplete="name" />
-        <small className="mt-1.5 block text-body text-on-surface-variant">Use your first name. Players see &ldquo;Mike is getting your training ready.&rdquo;</small>
+        <small className="mt-1.5 block text-body-sm text-on-surface-variant">Players see the first word, so a first name reads best.</small>
       </label>
       <label className="text-field">
         <span>Your time zone</span>
         <select value={tz} onChange={(e) => setTz(e.target.value)}>
           {zones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
         </select>
-        <small className="mt-1.5 block text-body text-on-surface-variant">Your players&rsquo; weeks start on Monday here.</small>
+        <small className="mt-1.5 block text-body-sm text-on-surface-variant">Your players&rsquo; weeks start on Monday here.</small>
       </label>
       <button type="submit" disabled={busy} className="btn-primary pressable w-full">
         {busy ? 'Saving…' : 'Save'}
@@ -65,7 +65,8 @@ export function FinishSetup({ ready }: { ready: boolean }) {
   return (
     <div className="mt-4">
       <Listing on={listed} onChange={setListedOn} />
-      <button type="button" disabled={!ready || busy} className="btn-primary btn-big pressable mt-4 w-full"
+      {/* Every step's button size, not big: the invite link above is what this step is for. */}
+      <button type="button" disabled={!ready || busy} className="btn-primary pressable mt-4 w-full"
               onClick={async () => {
                 setBusy(true); setErr('');
                 try {

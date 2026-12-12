@@ -156,6 +156,13 @@
 
   --md-sys-color-scrim:                     #000000;
   --md-sys-color-shadow:                    #000000;
+
+  /* The trainer area's page (.coach-canvas): a light grey for the white
+     cards to sit on. On a white page with a 4% shadow a card had no edge,
+     and every section of a player's page read as the same thing. The
+     player's own app stays white. The edge is a hairline ring on a card. */
+  --app-canvas:                             #F4F4F4;
+  --app-card-edge:                          rgba(18, 18, 15, .08);
 }
 
 /* ==========================================================================
@@ -222,6 +229,10 @@
   --app-disabled-container:                 #333333;
   --app-disabled-outline:                   transparent;
   --app-on-disabled:                        #999999;
+  /* In the dark a card already sits a step above the page (.card): the
+     trainer area's page stays the page, and the edge is barely there. */
+  --app-canvas:                             var(--md-sys-color-surface);
+  --app-card-edge:                          rgba(255, 255, 255, .06);
 } }
 
 /* ==========================================================================
@@ -721,6 +732,11 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
   border: 1px solid var(--md-sys-color-outline-variant);
   background: var(--md-sys-color-surface-container-lowest);
 }
+/* The trainer area: the page is a light grey and a card has a hairline
+   edge as well as its shadow, so cards read as cards (see --app-canvas).
+   The ring is a shadow, not a border, so no card changes size. */
+body:has(.coach-canvas) { background: var(--app-canvas); }
+.coach-canvas .card { box-shadow: 0 0 0 1px var(--app-card-edge), var(--md-sys-elevation-level1); }
 
 /* ==========================================================================
    CONTROLS

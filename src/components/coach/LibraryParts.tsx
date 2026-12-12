@@ -26,7 +26,25 @@ export function LibraryHead({ on, counts, action, children }: {
   );
 }
 
-type Row = { id: string; href: string; name: string; mark?: React.ReactNode; madeOf: string; size: string; used: string };
+type Row = { id: string; href: string; name: string; mark?: React.ReactNode; madeOf: string; size: string;
+  /** Names (the sessions or programs it's in), or a line said as is. */
+  used: string | string[] };
+
+/**
+ * Where a thing is used, in a line that fits: the first name and how many
+ * more, "Foundations +2". The +2 stays when a long name is cut short, so a
+ * row never passes for one place. The item's own page has the full list.
+ */
+function Used({ used, lead = '' }: { used: string | string[]; lead?: string }) {
+  const [first, more] = typeof used === 'string' ? [used, 0] : [used[0], used.length - 1];
+  return (
+    <>
+      <span className="truncate">{lead}{first}</span>
+      {/* A real space, so it reads "Foundations +2" aloud too. */}
+      {more > 0 && <span className="shrink-0">&nbsp;+{more}</span>}
+    </>
+  );
+}
 
 /**
  * A Library page's list. All three share their columns (the name, what it's
@@ -45,7 +63,7 @@ export function LibraryTable({ cols, rows }: { cols: [string, string, string, st
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-body-lg font-semibold text-on-surface">{r.name}</span>
                 <span className="mt-0.5 block truncate text-body-sm text-on-surface">{r.madeOf}</span>
-                <span className="mt-0.5 block truncate text-body-sm text-on-surface-variant">{r.size} · {r.used}</span>
+                <span className="mt-0.5 flex text-body-sm text-on-surface-variant"><Used used={r.used} lead={`${r.size} · `} /></span>
               </span>
               <span aria-hidden="true" className="text-on-surface-variant">›</span>
             </Link>
@@ -68,9 +86,9 @@ export function LibraryTable({ cols, rows }: { cols: [string, string, string, st
                     <Link href={r.href} className="truncate after:absolute after:inset-0">{r.name}</Link>
                   </span>
                 </td>
-                <td className="truncate px-5 py-3 text-on-surface-variant" title={r.madeOf}>{r.madeOf}</td>
+                <td className="truncate px-5 py-3 text-on-surface-variant">{r.madeOf}</td>
                 <td className="truncate px-5 py-3 text-on-surface-variant">{r.size}</td>
-                <td className="truncate px-5 py-3 text-on-surface-variant" title={r.used}>{r.used}</td>
+                <td className="px-5 py-3 text-on-surface-variant"><span className="flex"><Used used={r.used} /></span></td>
               </tr>
             ))}
           </tbody>
@@ -81,13 +99,15 @@ export function LibraryTable({ cols, rows }: { cols: [string, string, string, st
 }
 
 /**
- * The drill's video as a picture: YouTube's own thumbnail, a link mark for a
- * video somewhere else, an empty frame for none. So a list shows at a glance
- * which drills still need filming.
+ * The drill's video as a picture: YouTube's own thumbnail, or a play mark for
+ * a video somewhere else. Without one, an empty slot the same size: a grey
+ * "No video" on every row was noise, the gap still shows which drills need
+ * filming, and the names stay in line.
  */
 export function Thumb({ url }: { url: string | null }) {
   const yt = youtubeId(url);
   const box = 'flex h-10 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-small bg-surface-container-high text-on-surface-variant';
+  if (!url) return <span aria-hidden="true" className="block h-10 w-[4.5rem] shrink-0" />;
   if (yt) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
@@ -95,10 +115,8 @@ export function Thumb({ url }: { url: string | null }) {
     );
   }
   return (
-    <span className={box} title={url ? 'A video link' : 'No video yet'}>
-      {url
-        ? <svg viewBox="0 0 24 24" className="size-4.5" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
-        : <span className="text-caption font-semibold">No video</span>}
+    <span className={box} title="A video link">
+      <svg viewBox="0 0 24 24" className="size-4.5" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
     </span>
   );
 }

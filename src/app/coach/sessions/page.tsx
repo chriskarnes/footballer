@@ -1,6 +1,5 @@
 import { staffOnly } from '@/components/coach/Gate';
 import { loadContent } from '@/lib/academy-data';
-import { placesOf } from '@/lib/session-library';
 import { AddLink } from '@/components/coach/AddLink';
 import { Empty } from '@/components/coach/Empty';
 import { AddStarters } from '@/components/coach/ContentButtons';
@@ -20,13 +19,16 @@ export default async function SessionsPage() {
   const c = await loadContent(db, academy.id);
   const drills = new Map(c.drills.map((d) => [d.id, d]));
   const rows = c.library.map((s) => {
-    const names = s.drill_ids.map((d) => drills.get(d)?.name).filter((n): n is string => !!n);
+    const n = s.drill_ids.filter((d) => drills.has(d)).length;
+    // The programs it's placed in, in the Programs page's order; which weeks
+    // is on the session's own page.
+    const programs = c.programs.filter((p) => c.sessions.some((x) => x.library_id === s.id && x.program_id === p.id)).map((p) => p.name);
     return {
       id: s.id, href: `/coach/sessions/${s.id}`, name: s.name,
       // Drills since deleted are said, not passed off as an empty session.
-      madeOf: names.length ? names.join(', ') : s.drill_ids.length ? 'Its drills were deleted' : 'No drills yet',
+      madeOf: n ? `${n} ${n === 1 ? 'drill' : 'drills'}` : s.drill_ids.length ? 'Its drills were deleted' : 'No drills yet',
       size: `${s.drill_ids.reduce((a, d) => a + (drills.get(d)?.minutes ?? 0), 0)} min`,
-      used: placesOf(c, s.id).join(', ') || 'Not in a program yet',
+      used: programs.length ? programs : 'Not in a program yet',
     };
   });
 
@@ -35,7 +37,7 @@ export default async function SessionsPage() {
       <LibraryHead on="/coach/sessions"
                    counts={{ programs: c.programs.length, sessions: c.libraryReady ? c.library.length : undefined, drills: c.drills.length }}
                    action={c.libraryReady && <AddLink href="/coach/sessions/new">Add session</AddLink>}>
-        Sessions are drills in order. Each one can go in any week of any program.
+        Drills in order. Each one can go in any week of any program.
       </LibraryHead>
 
       <section className="mt-6">
@@ -46,8 +48,9 @@ export default async function SessionsPage() {
         ) : rows.length ? (
           <LibraryTable cols={['Session', 'Drills', 'Time', 'In programs']} rows={rows} />
         ) : (
-          <Empty title="No sessions yet" href="/coach/sessions/new" cta="Add session" extra={<AddStarters />}>
-            A session is a few drills in order. Build it once here, then add it to any week of any program.
+          // No + of its own: the header's "Add session" is the page's one.
+          <Empty title="No sessions yet" extra={<AddStarters />}>
+            Build your first one, or start from two examples.
           </Empty>
         )}
       </section>

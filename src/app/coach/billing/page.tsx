@@ -70,8 +70,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </div>
           <p className="mt-4 text-body-lg font-semibold text-on-surface">You pay nothing.</p>
           <p className="mt-1 text-body leading-relaxed text-on-surface-variant">
-            Each player trains free for {terms.trialDays} days, then their family adds a card to keep going. A player whose
-            free days are over and who hasn&rsquo;t paid can&rsquo;t open their sessions until they do.
+            Each player trains free for {terms.trialDays} days, then their family adds a card to keep going. Until
+            they do, the player&rsquo;s sessions stay locked.
           </p>
         </section>
         <section className="mt-8">
@@ -139,7 +139,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           {players} active {players === 1 ? 'player' : 'players'} · {dollars(monthlyCents(players))} a month
         </p>
         <p className="mt-1 text-body leading-relaxed text-on-surface-variant">
-          Trainers aren&rsquo;t counted. Make a player inactive, or remove them, and you stop paying for them from your next payment.
+          Trainers aren&rsquo;t counted. An inactive or removed player stops counting from your next payment.
         </p>
       </section>
 

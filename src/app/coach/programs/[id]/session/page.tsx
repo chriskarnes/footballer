@@ -49,15 +49,16 @@ export default async function SessionEditPage({ params, searchParams }: {
       + (who.length ? ` ${who.join(', ')} ${who.length === 1 && !/players on their own$/.test(who[0]) ? 'is' : 'are'} on week ${week} now; what they’ve done of it this week will show as not done.` : '');
   }
 
+  const backTo = { href: `/coach/programs/${p.id}`, label: p.name };
   return (
     <div className="animate-pop">
-      <PageHead back={{ href: `/coach/programs/${p.id}`, label: p.name }} eyebrow={`Week ${week}`}
-                title={session ? session.name : 'Add a session'} />
-      <div className="mt-6" />
+      {/* Editing one, the editor draws the header: the name is the title. */}
+      {!session && <div className="mb-6"><PageHead back={backTo} eyebrow={`Week ${week}`} title="Add a session" /></div>}
 
       {(() => {
         const editor = (
           <SessionEditor session={session} drills={c.drills} lastNote={lastNote}
+            head={session ? { back: backTo, eyebrow: `Week ${week}` } : undefined}
             target={c.libraryReady
               ? { kind: 'placed', programId: p.id, week, placementId: session?.id, libraryId: session?.library_id,
                   alsoIn: session?.library_id ? placesOf(c, session.library_id, session.id) : [] }

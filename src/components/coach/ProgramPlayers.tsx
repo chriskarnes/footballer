@@ -76,12 +76,14 @@ export function ProgramPlayers({ programId, programName, groups, players, candid
               </li>
             ))}
             {shown.map((p) => (
-              <li key={p.userId} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <li key={p.userId} className="flex items-center justify-between gap-3 px-4 py-3">
                 <Link href={`/coach/players/${p.userId}`} className="group min-w-0 flex-1">
                   <span className="block truncate text-body-lg font-semibold text-on-surface group-hover:underline group-hover:underline-offset-4">{p.name}</span>
                   <span className="block text-body-sm leading-snug text-on-surface-variant">{p.line}</span>
                 </Link>
-                <button type="button" disabled={busy} onClick={() => { setErr(''); setRemoving(p); }} className="btn-ghost btn-sm pressable shrink-0"
+                {/* Quiet text, as the weeks' actions are: a pill on every row was a column of them. */}
+                <button type="button" disabled={busy} onClick={() => { setErr(''); setRemoving(p); }}
+                        className="shrink-0 text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
                         aria-label={`Take ${first(p.name)} off ${programName}`}>Take off</button>
               </li>
             ))}

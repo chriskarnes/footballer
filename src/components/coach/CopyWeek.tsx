@@ -29,7 +29,8 @@ export function CopyWeek({ programId, from, to, label, onNow = [] }: { programId
   });
   return (
     <>
-      <button type="button" disabled={busy} className="btn-ghost btn-sm pressable"
+      {/* Text, like a week's "+ Add a session" beside it (the program page). */}
+      <button type="button" disabled={busy} className="text-body font-semibold text-on-surface underline underline-offset-4 disabled:text-on-surface-variant"
               onClick={() => (onNow.length ? setAsking(true) : go())}>
         {busy ? 'Copying…' : label ?? `Copy to week ${to}`}
       </button>

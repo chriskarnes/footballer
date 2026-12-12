@@ -13,12 +13,24 @@ import { PreviewDialog, type PreviewAsk } from './PreviewDialog';
 import { drillTags, setItems, type CustomRow, type DrillRow, type LibrarySession, type TeamDays, type WeekItem } from '@/lib/academy-week';
 import { MINUTE_CHOICES, progressAmount, swapFor, type Target } from '@/lib/week-builder';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
+import { weekRange } from '@/lib/progress';
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const label = (t: string) => FOCUS_LABELS[t as FocusArea] ?? t;
 const FEEL = { easy: 'felt too easy', right: 'felt about right', hard: 'felt too hard' } as const;
-/** A name that opens the player's view of it: underlined lightly, so it reads as tappable without shouting. */
-const LINK = 'underline decoration-outline underline-offset-4 hover:decoration-current';
+/** A name that opens the player's view of it: underlined only under a pointer or focus, so a week of them stays quiet. */
+const LINK = 'decoration-outline underline-offset-4 hover:underline focus-visible:underline';
+/** A glyph button that stays out of the way: no fill, 44px to the thumb (.icon-btn), always shown since a phone has no hover. */
+const QUIET = 'icon-btn bg-transparent text-on-surface-variant';
+const PENCIL = (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-[18px] w-[18px]">
+    <path d="M4 20l1-4L15.5 5.5a2.12 2.12 0 0 1 3 3L8 19z" /><path d="M13.5 7.5l3 3" />
+  </svg>
+);
+const CHEVRON = (open: boolean) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"
+       className={`h-4 w-4 shrink-0 text-on-surface-variant transition-transform ${open ? 'rotate-90' : ''}`}><path d="M9 6l6 6-6 6" /></svg>
+);
 
 type Mode = 'program' | 'custom' | 'auto';
 type Result = { ok: boolean; error?: string; why?: string };
@@ -26,22 +38,23 @@ type Result = { ok: boolean; error?: string; why?: string };
 /**
  * One player's week, for their trainer, around what a trainer comes to do:
  *
- *   - This week, day by day: every session on its day, done, missed or to
- *     do, with their soccer beside it. Extras and what they added themselves
- *     sit on their day too, so nothing is listed twice. A session built for
- *     them opens to move its day, change its drills or swap it for one from
- *     the Library; an extra can go. "Add to this week" puts a Library
- *     session or a drill on top, however the week is set (0045); it opens
- *     like a built one, and can always be taken out. Tapping a session's
- *     name opens it as they'd get it, in a dialog.
- *   - Their plan, in a line: what their sessions come from, with Change
- *     plan. That opens the two ways a week is set (a program, or built
- *     weeks) worded as choices, with each one's controls under it.
+ *   - Their plan, in a line: what their sessions come from, with Change.
+ *     That opens the two ways a week is set (a program, or built weeks)
+ *     worded as choices, with each one's controls under it, Rebuild included.
+ *   - This week, day by day: every session on its day, done or missed, with
+ *     their soccer beside it. Extras and what they added themselves sit on
+ *     their day too, so nothing is listed twice. A session built for them
+ *     opens to move its day, change its drills or swap it for one from the
+ *     Library; an extra can go. "Add to this week" puts a Library session or
+ *     a drill on top, however the week is set (0045); it opens like a built
+ *     one, and can always be taken out. Tapping a session's name opens it as
+ *     they'd get it, in a dialog. Next week is a line at the foot, opening
+ *     to its sessions.
  *
  * With nothing set (no program, not on built weeks, nothing this week) the
- * plan comes first, already open on its choices: that's the fix. With no
- * program but built sessions this week anyway, the week was built from the
- * trainer's drills to fill the gap, and the plan says so.
+ * plan opens on its choices: that's the fix. With no program but built
+ * sessions this week anyway, the week was built from the trainer's drills
+ * to fill the gap, and the plan says so.
  *
  * The engine underneath is unchanged: mode, groups, own programs and built
  * weeks are saved as before. The page just stops leading with them.
@@ -64,7 +77,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
   week: WeekItem[];
   /** This week's Monday, YYYY-MM-DD. */
   monday: string;
-  /** "0 of 2 done". */
+  /** "3 sessions done" when the header line has no count (no plan, or nothing set); empty otherwise. */
   summary: string;
   target: Target; defaults: Target; own: boolean; focus: string[];
   /** Which number is their own. One set by hand doesn't pin the other to
@@ -100,7 +113,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
   const [rebuild, setRebuild] = useState(false);
   // The built session open for editing, by id.
   const [editing, setEditing] = useState<string | null>(null);
-  // The plan's choices, open under Change plan; and which one is being looked at.
+  // The plan's choices, open under Change; and which one is being looked at.
   const custom = mode !== 'program';
   // What's set for this week: not their own extras, nor drills on top.
   const due = setItems(week);
@@ -110,9 +123,10 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
   // What was added on top isn't a built week.
   const stopgap = !custom && (!planLine || !!planLine.starts)
     && due.some((it) => it.kind === 'custom' && !it.added) && !due.some((it) => it.kind === 'session');
-  // Nothing set at all: the plan leads, open on its choices.
+  // Nothing set at all: the plan opens on its choices. So does a built week
+  // that isn't there: building it is in them.
   const unset = !custom && !planLine && !due.length;
-  const [changing, setChanging] = useState(unset);
+  const [changing, setChanging] = useState(unset || (custom && !thisWeek.length));
   const [pick, setPick] = useState<'program' | 'custom'>(custom || (unset && !anyPrograms) ? 'custom' : 'program');
   const [showNext, setShowNext] = useState(false);
   const toast = useToast();
@@ -192,18 +206,40 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     return buildWeeksFor(userId);
   }, () => setChanging(false), `${first} is on built weeks now.`, undefined, 'settings');
 
-  const sunday = new Date(Date.parse(monday) + 6 * 86400000);
-  const md = (d: Date, withMonth: boolean) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...(withMonth ? { month: 'short' } : {}), day: 'numeric' }).format(d);
-  const mon = new Date(Date.parse(monday));
-  const range = `${md(mon, true)} – ${md(sunday, mon.getUTCMonth() !== sunday.getUTCMonth())}`;
-  const settingsLine = [`${target.sessions} ${target.sessions === 1 ? 'session' : 'sessions'} a week, ${target.minutes} min each`,
-    savedFocus.length ? `working on ${savedFocus.map(label).join(', ')}` : null].filter(Boolean).join(' · ');
+  // "Built weeks · 3 × 45 min · Ball Mastery, Dribbling", or the program and where they are in it.
+  const planTitle = custom ? 'Built weeks'
+    : stopgap ? (planLine ? `Built weeks until ${planLine.title} starts` : 'Built weeks until you choose a program')
+    : planLine ? (planLine.href
+      ? <Link href={planLine.href} className="underline decoration-outline-variant underline-offset-4 hover:decoration-current">{planLine.title}</Link>
+      : planLine.title)
+    : 'No plan yet';
+  const planMore = custom
+    ? [`${target.sessions} × ${target.minutes} min`, savedFocus.length ? savedFocus.map(label).join(', ') : null].filter(Boolean).join(' · ')
+    : planLine ? planLine.sub ?? 'Nothing from it this week' : null;
+
+  const planCard = (
+    <section aria-label="Their plan" className="card mt-6 px-5 py-3">
+      <div className="flex items-center justify-between gap-4">
+        <p className="min-w-0 text-body leading-snug text-on-surface-variant">
+          <span className="font-semibold text-on-surface">{planTitle}</span>
+          {planMore && <> · {planMore}</>}
+        </p>
+        <button type="button" aria-expanded={changing} aria-label={changing ? undefined : 'Change plan'}
+                onClick={() => (changing ? close() : setChanging(true))}
+                className="btn-ghost btn-sm pressable shrink-0">{changing ? 'Close' : 'Change'}</button>
+      </div>
+      {changing && choices()}
+      {why && <p role="status" className="mt-3 text-body-sm text-on-surface-variant">{why}.</p>}
+      {err && !errAt && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
+    </section>
+  );
 
   const thisWeekCard = (
-    <section>
+    <section className="mt-8">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="h-card text-display-sm">This week</h2>
-        <p className="text-body text-on-surface-variant">{range} · {summary}</p>
+        {/* The count is in the header line when they're on a plan; the page sends one only when it isn't. */}
+        <p className="text-body text-on-surface-variant">{[weekRange(monday), summary].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="card mt-4 overflow-hidden">
         <ol className="divide-y divide-outline-variant">
@@ -213,10 +249,13 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
             const context = busy.games.includes(d) ? 'Game' : busy.trainer.includes(d) || busy.meets.includes(d) ? 'With you' : busy.practice.includes(d) ? 'Practice' : null;
             const today = d === todayWeekday;
             const day = `${name} ${new Date(Date.parse(monday) + d * 86400000).getUTCDate()}`;
+            // Today: tinted, and ruled down its left edge in the brand colour, so it's found at a glance.
+            const mark = today && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-primary" />;
             // Nothing on it: one thin line, the day and its soccer.
             if (!items.length) return (
               <li key={d} aria-current={today ? 'date' : undefined}
-                  className={`grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-3 px-4 py-1.5 text-body-sm text-on-surface-variant ${today ? 'bg-surface-container-low' : ''}`}>
+                  className={`relative grid grid-cols-[4.25rem_minmax(0,1fr)] items-baseline gap-3 px-4 py-1.5 text-body-sm text-on-surface-variant ${today ? 'bg-surface-container-low' : ''}`}>
+                {mark}
                 <span className="font-semibold">{day}</span>
                 <span>
                   {today && <b className="font-bold text-primary">Today</b>}
@@ -227,7 +266,8 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
             );
             return (
               <li key={d} aria-current={today ? 'date' : undefined}
-                  className={`grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-4 py-3 ${today ? 'bg-surface-container-low' : ''}`}>
+                  className={`relative grid grid-cols-[4.25rem_minmax(0,1fr)] gap-3 px-4 py-3 ${today ? 'bg-surface-container-low' : ''}`}>
+                {mark}
                 <div className="pt-0.5">
                   <div className="text-body font-bold text-on-surface">{day}</div>
                   {today && <div className="text-caption font-bold text-primary">Today</div>}
@@ -241,51 +281,15 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
         <div className="space-y-3 border-t border-outline-variant px-4 py-3">
           {add}
         </div>
+        {nextWeekFoot()}
       </div>
-    </section>
-  );
-
-  const planCard = (
-    <section className={`card p-5 ${unset ? '' : 'mt-4'}`}>
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2 className="text-body-sm font-semibold text-on-surface-variant">Their plan</h2>
-          <p className="mt-0.5 text-title-sm font-bold leading-snug text-on-surface">
-            {custom ? 'Built weeks'
-              : stopgap ? (planLine ? `Built weeks until ${planLine.title} starts` : 'Built weeks until you choose a program')
-              : planLine ? (planLine.href
-                ? <Link href={planLine.href} className="underline decoration-outline-variant underline-offset-4 hover:decoration-current">{planLine.title}</Link>
-                : planLine.title)
-              : 'No plan yet'}
-          </p>
-          {(custom || planLine) && (
-            <p className="mt-0.5 text-body-sm leading-snug text-on-surface-variant">
-              {custom ? settingsLine : planLine?.sub ?? 'Nothing from it this week.'}
-            </p>
-          )}
-        </div>
-        <button type="button" aria-expanded={changing} onClick={() => (changing ? close() : setChanging(true))}
-                className="btn-ghost btn-sm pressable shrink-0">{changing ? 'Close' : 'Change plan'}</button>
-      </div>
-
-      {changing ? choices() : custom && (
-        <>
-          <div className="mt-4 divide-y divide-outline-variant border-t border-outline-variant">
-            {weekRow('this')}
-            {weekRow('next')}
-          </div>
-          {buildButton()}
-        </>
-      )}
-      {why && <p role="status" className="mt-3 text-body-sm text-on-surface-variant">{why}.</p>}
-      {err && !errAt && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
     </section>
   );
 
   return (
     <div>
-      {/* Nothing set: the fix first, then the empty week. */}
-      {unset ? <>{planCard}<div className="mt-8">{thisWeekCard}</div></> : <>{thisWeekCard}{planCard}</>}
+      {planCard}
+      {thisWeekCard}
 
       <ConfirmSheet open={confirm} title="Back to their program?" confirmLabel="Back to program" busy={pending}
         body={`${first}’s built weeks from this week on are taken away, and their program is their week again. What they’ve done stays in their history.`}
@@ -302,6 +306,14 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
       <PreviewDialog ask={peeking} who={first} onClose={() => setPeeking(null)} />
     </div>
   );
+
+  // A built session's way in: a pencil, and once open, Done.
+  function editButton(open: boolean, name: string, toggle: () => void) {
+    return (
+      <button type="button" aria-expanded={open} aria-label={`${open ? 'Done with' : 'Edit'} ${name}`} onClick={toggle}
+              className={open ? 'btn-ghost btn-sm pressable' : QUIET}>{open ? 'Done' : PENCIL}</button>
+    );
+  }
 
   // One session on its day. A plain function, not a component: redrawn, never remounted.
   function item(it: WeekItem) {
@@ -323,16 +335,14 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
             <Link href={previewHref(it.kind, it.ref)} onClick={peek(it.kind, it.ref)} className={`text-body-lg font-semibold leading-snug ${LINK} ${it.done ? 'text-on-surface-variant' : 'text-on-surface'}`}>{it.title}</Link>
             <div className="text-body-sm text-on-surface-variant">{meta}</div>
           </div>
+          {/* A day still ahead says nothing: only what's happened gets a word. */}
           <div className="flex shrink-0 items-center gap-2">
             {it.done ? <StatusTag status="good">{it.doneOn !== undefined && it.doneOn !== it.weekday ? `Done ${DAYS[it.doneOn]}` : 'Done'}</StatusTag>
               : missed ? <StatusTag status="bad">Missed</StatusTag>
-              : <span className="text-body-sm text-on-surface-variant">{late ? 'Not done' : 'To do'}</span>}
-            {row && !it.done && (
-              <button type="button" aria-expanded={open} onClick={() => setEditing(open ? null : it.ref)}
-                      className="btn-ghost btn-sm pressable">{open ? 'Done' : 'Edit'}</button>
-            )}
+              : late && <span className="text-body-sm text-on-surface-variant">Not done</span>}
+            {row && !it.done && editButton(open, it.title, () => setEditing(open ? null : it.ref))}
             {it.kind === 'addon' && !it.done && (
-              <button type="button" disabled={pending} className="icon-btn" aria-label={`Remove ${it.title}`}
+              <button type="button" disabled={pending} className={QUIET} aria-label={`Remove ${it.title}`}
                       onClick={() => run(() => removeAddon(it.ref), undefined, 'Removed.')}>×</button>
             )}
           </div>
@@ -506,31 +516,31 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     );
   }
 
-  // Built weeks: where this week and next stand, built or not, in a line each.
-  function weekRow(which: 'this' | 'next') {
-    const rows = which === 'this' ? thisWeek : nextWeek;
-    const sorted = [...rows].sort((a, b) => a.weekday - b.weekday || a.position - b.position);
-    const how = [rows.some((r) => r.made_by === 'trainer') && 'edited', rows.some((r) => r.light) && 'a lighter week'].filter(Boolean).join(', ');
-    const name = which === 'this' ? 'This week' : 'Next week';
-    const line = rows.length
-      ? which === 'this' ? `${rows.length} ${rows.length === 1 ? 'session' : 'sessions'}, shown above${how ? ` · ${how}` : ''}`
-        : `${rows.length} ${rows.length === 1 ? 'session' : 'sessions'} · ${sorted.map((r) => DAYS[r.weekday]).join(', ')}${how ? ` · ${how}` : ''}`
-      // The daily job builds a missing week (cron/daily, builtWeeks): this
-      // one on its next run, next week on its Monday.
-      : which === 'next' ? 'Builds itself on Monday. Build it now to see it first.'
-      : 'Not built yet. It builds itself by tomorrow, or build it now.';
+  // Next week, at the foot of this one: a line that opens to its sessions,
+  // each editable as this week's are. On built weeks, or when the daily job
+  // built it to fill a gap.
+  function nextWeekFoot() {
+    if (!custom && !nextWeek.length) return null;
+    // The daily job builds it on its Monday (cron/daily, builtWeeks); Build is under Change.
+    if (!nextWeek.length) return (
+      <p className="border-t border-outline-variant px-4 py-3 text-body-sm text-on-surface-variant">
+        <b className="font-bold text-on-surface">Next week</b> · builds itself on Monday
+      </p>
+    );
+    const sorted = [...nextWeek].sort((a, b) => a.weekday - b.weekday || a.position - b.position);
+    const how = [nextWeek.some((r) => r.made_by === 'trainer') && 'edited', nextWeek.some((r) => r.light) && 'a lighter week'].filter(Boolean).join(', ');
     return (
-      <div key={which} className="py-3.5">
-        <div className="min-w-0">
-          <div className="text-body font-bold text-on-surface">{name}</div>
-          <div className="text-body-sm leading-snug text-on-surface-variant">{line}</div>
-          {which === 'next' && !!rows.length && (
-            <button type="button" aria-expanded={showNext} onClick={() => setShowNext(!showNext)}
-                    className="mt-1 text-body-sm font-semibold text-on-surface underline underline-offset-4">{showNext ? 'Hide its sessions' : 'See its sessions'}</button>
-          )}
-        </div>
-        {which === 'next' && showNext && !!rows.length && (
-          <ul className="mt-3 space-y-2">
+      <div className="border-t border-outline-variant">
+        <button type="button" aria-expanded={showNext} onClick={() => setShowNext(!showNext)}
+                className="flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2.5 text-left">
+          <span className="min-w-0 text-body-sm text-on-surface-variant">
+            <b className="text-body font-bold text-on-surface">Next week</b>
+            {` · ${sorted.length} ${sorted.length === 1 ? 'session' : 'sessions'} · ${sorted.map((r) => DAYS[r.weekday]).join(', ')}${how ? ` · ${how}` : ''}`}
+          </span>
+          {CHEVRON(showNext)}
+        </button>
+        {showNext && (
+          <ul className="space-y-2 px-4 pb-3">
             {sorted.map((s) => {
               const total = s.drill_ids.reduce((a, id) => a + (byId.get(id)?.minutes ?? 0), 0);
               const open = editing === s.id;
@@ -541,8 +551,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
                       <Link href={previewHref('custom', s.id)} onClick={peek('custom', s.id)} className={`block truncate text-body font-semibold text-on-surface ${LINK}`}>{DAYS[s.weekday]} · {s.name}</Link>
                       <span className="text-body-sm text-on-surface-variant">{total} min</span>
                     </span>
-                    <button type="button" aria-expanded={open} onClick={() => setEditing(open ? null : s.id)}
-                            className="btn-ghost btn-sm pressable shrink-0">{open ? 'Done' : 'Edit'}</button>
+                    {editButton(open, s.name, () => setEditing(open ? null : s.id))}
                   </div>
                   {open && editor(s, 'next')}
                 </li>
@@ -561,10 +570,16 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     const missing = (['this', 'next'] as const).filter((w) => !(w === 'this' ? thisWeek : nextWeek).length);
     const label = !missing.length ? 'Rebuild weeks'
       : missing.length === 2 ? 'Build weeks' : missing[0] === 'this' ? 'Build this week' : 'Build next week';
+    // The daily job builds a missing week (cron/daily, builtWeeks): this
+    // one on its next run, next week on its Monday.
+    const line = !missing.length ? null
+      : missing.includes('this') ? 'This week isn’t built yet. It builds itself by tomorrow, or build it now.'
+      : 'Next week builds itself on Monday. Build it now to see it first.';
     return (
-      <div className="border-t border-outline-variant pt-3.5">
-        <div className="flex justify-end">
-          <button type="button" disabled={pending} className={`${missing.length ? 'btn-primary' : 'btn-ghost'} btn-sm pressable`}
+      <div className="mt-6 border-t border-outline-variant pt-4">
+        <div className="flex items-center justify-between gap-4">
+          <p className="min-w-0 text-body-sm leading-snug text-on-surface-variant">{line}</p>
+          <button type="button" disabled={pending} className={`${missing.length ? 'btn-primary' : 'btn-ghost'} btn-sm pressable shrink-0`}
                   onClick={() => missing.length
                     ? run(() => buildWeeksFor(userId, [...missing]), undefined, missing.length === 2 ? 'Weeks built.' : 'Week built.', undefined, 'weeks')
                     : setRebuild(true)}>
@@ -576,15 +591,15 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     );
   }
 
-  // Change plan: the two ways a week is set, as choices with a line each,
-  // and the one looked at's controls under them.
+  // Change: the two ways a week is set, as choices with a line each, and
+  // the one looked at's controls under them.
   function choices() {
     const CHOICES = [
       { key: 'program', title: 'Follow a program', line: 'Their group’s program, or one of their own.' },
       { key: 'custom', title: 'Built weeks', line: 'Sessions made for them from how much they train and what they work on.' },
     ] as const;
     return (
-      <div className="mt-5 border-t border-outline-variant pt-5">
+      <div className="mb-2 mt-3 border-t border-outline-variant pt-5">
         <div role="radiogroup" aria-label={`How ${first}’s sessions are set`} className="grid gap-2.5 sm:grid-cols-2">
           {CHOICES.map((c) => {
             const on = pick === c.key;
@@ -620,9 +635,10 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
                 <button type="button" disabled={pending} onClick={toCustom} className="btn-primary pressable mt-6 w-full">
                   {pending ? 'Building…' : 'Switch to built weeks'}
                 </button>
-              ) : dirty && (
+              ) : dirty ? (
                 <button type="button" disabled={pending} onClick={save} className="btn-primary pressable mt-6 w-full">{pending ? 'Saving…' : 'Save'}</button>
-              )}
+              // Saved first: a rebuild is made from what's saved.
+              ) : buildButton()}
             </>
           )}
           {err && errAt === 'settings' && <p role="alert" className="mt-2.5 text-body font-semibold text-on-surface">{err}</p>}

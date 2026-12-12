@@ -117,7 +117,7 @@ export function SettingsBar({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div ref={mark} aria-hidden="true" className="-mb-px h-px" />
-      <div className={`sticky top-0 z-20 -mx-5 -mt-2 border-b bg-surface px-5 pb-3 pt-2 transition-colors lg:-mx-10 lg:-mt-4 lg:px-10 lg:pt-4 ${
+      <div className={`sticky top-0 z-20 -mx-5 -mt-2 border-b bg-[var(--app-canvas)] px-5 pb-3 pt-2 transition-colors lg:-mx-10 lg:-mt-4 lg:px-10 lg:pt-4 ${
         stuck ? 'border-outline-variant' : 'border-transparent'}`}>
         {children}
       </div>

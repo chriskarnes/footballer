@@ -10,7 +10,7 @@ export default async function NewProgramPage() {
   return (
     <div className="animate-pop">
       <PageHead back={{ href: '/coach/content', label: 'Programs' }} title="Add a program">
-        Weeks of at-home work. Give it to a group, or to one player.
+        Weeks of at-home work, for a group or one player.
       </PageHead>
       <div className="mt-6"><ProgramForm /></div>
     </div>

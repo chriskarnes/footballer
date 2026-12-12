@@ -22,6 +22,9 @@ type Place = { kind: 'group' | 'program'; id: string; name: string };
  * A player let in stays on as a light question: a group to put them in or a
  * program to give them, one tap each, or Later. Nothing waits on it: left
  * alone, they're on automatic weeks like anyone with neither.
+ *
+ * Rows only (<li>s), for the Players page's Needs you card to hold between
+ * its other rows; nothing at all when no one is asking or being placed.
  */
 export function JoinRequests({ requests, owner, groups = [], programs = [] }: {
   requests: JoinRequest[]; owner: boolean;
@@ -69,38 +72,36 @@ export function JoinRequests({ requests, owner, groups = [], programs = [] }: {
   return (
     // A row each, as compact as a list row: who, who's asking, their message
     // on one line (its whole text on hover), and the two answers small.
-    <section id="asking" className="mt-5 lg:max-w-2xl">
-      <p className="eyebrow mb-2">{left.length ? 'Asking to join' : 'Just let in'}</p>
-      <ul className="card divide-y divide-outline-variant">
-        {rows.map(({ r, placing: open }) => open ? chooser(r) : (
-          // On a phone the answers go under the words: beside them, the name was squeezed out.
-          <li key={r.user_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 pl-4 pr-3">
-            <div className="min-w-0 flex-1 basis-full sm:basis-0">
-              <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="truncate text-body font-bold text-on-surface">{r.name}</span>
-                <span className="text-body-sm text-on-surface-variant">
-                  {r.role === 'trainer' ? 'As a trainer' : r.as_who === 'parent' ? 'A parent, for their player' : 'Player'} · {r.when}
-                </span>
-              </p>
-              {r.message && <p className="truncate text-body-sm text-on-surface-variant" title={r.message}>{r.message}</p>}
-              {r.role === 'trainer' && !owner && <p className="text-body-sm text-on-surface-variant">Only the owner can let trainers in.</p>}
+    <>
+      {rows.map(({ r, placing: open }) => open ? chooser(r) : (
+        // On a phone the answers go under the words: beside them, the name was squeezed out.
+        <li key={r.user_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 pl-4 pr-3">
+          <div className="min-w-0 flex-1 basis-full sm:basis-0">
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <span className="truncate text-body font-bold text-on-surface">{r.name}</span>
+              {/* The card has no "Asking to join" over it any more, so each row says it. */}
+              <span className="text-body-sm text-on-surface-variant">
+                {r.role === 'trainer' ? 'Asking to join as a trainer' : r.as_who === 'parent' ? 'A parent, asking for their player' : 'Asking to join'} · {r.when}
+              </span>
+            </p>
+            {r.message && <p className="truncate text-body-sm text-on-surface-variant" title={r.message}>{r.message}</p>}
+            {r.role === 'trainer' && !owner && <p className="text-body-sm text-on-surface-variant">Only the owner can let trainers in.</p>}
+          </div>
+          {!(r.role === 'trainer' && !owner) && (
+            <div className="flex shrink-0 gap-2">
+              {/* Named, so a list of them reads "Let Sam in", not "Let in, Let in". */}
+              <button type="button" disabled={busy} className="btn-ghost btn-sm pressable font-bold" onClick={() => answer(r.user_id, true)}
+                      aria-label={r.role === 'trainer' ? `Let ${r.name} in as trainer` : `Let ${r.name} in`}>
+                Let in
+              </button>
+              <button type="button" disabled={busy} className="btn-ghost btn-sm pressable" onClick={() => answer(r.user_id, false)}
+                      aria-label={`Decline ${r.name}`}>Decline</button>
             </div>
-            {!(r.role === 'trainer' && !owner) && (
-              <div className="flex shrink-0 gap-2">
-                {/* Named, so a list of them reads "Let Sam in", not "Let in, Let in". */}
-                <button type="button" disabled={busy} className="btn-ghost btn-sm pressable font-bold" onClick={() => answer(r.user_id, true)}
-                        aria-label={r.role === 'trainer' ? `Let ${r.name} in as trainer` : `Let ${r.name} in`}>
-                  Let in
-                </button>
-                <button type="button" disabled={busy} className="btn-ghost btn-sm pressable" onClick={() => answer(r.user_id, false)}
-                        aria-label={`Decline ${r.name}`}>Decline</button>
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
-      {err && <p role="alert" className="mt-2 text-body font-semibold text-on-surface">{err}</p>}
-    </section>
+          )}
+        </li>
+      ))}
+      {err && <li role="alert" className="py-2.5 pl-4 pr-3 text-body font-semibold text-on-surface">{err}</li>}
+    </>
   );
 
   // Where a player just let in goes, as one wrapping line of chips: groups,
