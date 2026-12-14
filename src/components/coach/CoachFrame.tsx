@@ -45,7 +45,7 @@ export function CoachFrame({ brand, children }: { brand: React.ReactNode; childr
     <ToastProvider>
       <a href="#main" className="skip-link">Skip to the page</a>
       {/* Desktop: the sidebar. */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-outline-variant bg-surface-container-low px-3 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-outline-variant coach-rail px-3 py-6 lg:flex">
         <div className="px-3">{brand}</div>
         <p className="mt-1 px-3 text-caption font-semibold text-on-surface-variant">Trainer</p>
         <nav className="mt-8 flex flex-col gap-1" aria-label="Trainer area">

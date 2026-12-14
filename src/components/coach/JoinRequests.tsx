@@ -1,4 +1,5 @@
 'use client';
+import { NeedIcon } from './NeedIcon';
 import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
 import { useToast } from '@/components/coach/Toast';
@@ -75,29 +76,32 @@ export function JoinRequests({ requests, owner, groups = [], programs = [] }: {
     <>
       {rows.map(({ r, placing: open }) => open ? chooser(r) : (
         // On a phone the answers go under the words: beside them, the name was squeezed out.
-        <li key={r.user_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 pl-4 pr-3">
-          <div className="min-w-0 flex-1 basis-full sm:basis-0">
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="truncate text-body font-bold text-on-surface">{r.name}</span>
-              {/* The card has no "Asking to join" over it any more, so each row says it. */}
-              <span className="text-body-sm text-on-surface-variant">
-                {r.role === 'trainer' ? 'Asking to join as a trainer' : r.as_who === 'parent' ? 'A parent, asking for their player' : 'Asking to join'} · {r.when}
-              </span>
-            </p>
-            {r.message && <p className="truncate text-body-sm text-on-surface-variant" title={r.message}>{r.message}</p>}
-            {r.role === 'trainer' && !owner && <p className="text-body-sm text-on-surface-variant">Only the owner can let trainers in.</p>}
-          </div>
-          {!(r.role === 'trainer' && !owner) && (
-            <div className="flex shrink-0 gap-2">
-              {/* Named, so a list of them reads "Let Sam in", not "Let in, Let in". */}
-              <button type="button" disabled={busy} className="btn-ghost btn-sm pressable font-bold" onClick={() => answer(r.user_id, true)}
-                      aria-label={r.role === 'trainer' ? `Let ${r.name} in as trainer` : `Let ${r.name} in`}>
-                Let in
-              </button>
-              <button type="button" disabled={busy} className="btn-ghost btn-sm pressable" onClick={() => answer(r.user_id, false)}
-                      aria-label={`Decline ${r.name}`}>Decline</button>
+        <li key={r.user_id} className="flex items-start gap-3 py-3 pl-3.5 pr-3 sm:items-center">
+          <NeedIcon kind="join" />
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="min-w-0 flex-1 basis-full sm:basis-0">
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="truncate text-body font-bold text-on-surface">{r.name}</span>
+                {/* The card has no "Asking to join" over it any more, so each row says it. */}
+                <span className="text-body-sm text-on-surface-variant">
+                  {r.role === 'trainer' ? 'Asking to join as a trainer' : r.as_who === 'parent' ? 'A parent, asking for their player' : 'Asking to join'} · {r.when}
+                </span>
+              </p>
+              {r.message && <p className="truncate text-body-sm text-on-surface-variant" title={r.message}>{r.message}</p>}
+              {r.role === 'trainer' && !owner && <p className="text-body-sm text-on-surface-variant">Only the owner can let trainers in.</p>}
             </div>
-          )}
+            {!(r.role === 'trainer' && !owner) && (
+              <div className="flex shrink-0 gap-2">
+                {/* Named, so a list of them reads "Let Sam in", not "Let in, Let in". */}
+                <button type="button" disabled={busy} className="btn-ghost btn-sm pressable font-bold" onClick={() => answer(r.user_id, true)}
+                        aria-label={r.role === 'trainer' ? `Let ${r.name} in as trainer` : `Let ${r.name} in`}>
+                  Let in
+                </button>
+                <button type="button" disabled={busy} className="btn-ghost btn-sm pressable" onClick={() => answer(r.user_id, false)}
+                        aria-label={`Decline ${r.name}`}>Decline</button>
+              </div>
+            )}
+          </div>
         </li>
       ))}
       {err && <li role="alert" className="py-2.5 pl-4 pr-3 text-body font-semibold text-on-surface">{err}</li>}

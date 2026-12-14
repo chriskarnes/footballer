@@ -10,7 +10,8 @@ import { fillSession, joinTags } from '@/lib/session-fill';
 import { DEFAULT_TARGET, MINUTE_CHOICES } from '@/lib/week-builder';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 import { Chip } from '@/components/Chip';
-import { Field, FormError } from './Field';
+import { Field } from './Field';
+import { SaveBar } from './SaveBar';
 import { DrillForm } from './DrillForm';
 import { Disclose } from './Disclose';
 import { BackLink } from '@/components/BackLink';
@@ -197,7 +198,6 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
         </div>
       </section>
 
-      <FormError error={err} />
       {(() => {
         const run = (fn: () => Promise<{ ok: boolean; error?: string } | void>) => start(async () => {
           setErr('');
@@ -205,14 +205,22 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
           if (r && !r.ok) setErr(r.error ?? 'Couldn’t save.');
         });
         const body = { name, drillIds: ids };
+        // Save stays in view while the drill list runs on under it (SaveBar).
+        const summary = `${ids.length} ${ids.length === 1 ? 'drill' : 'drills'} · ${minutes} min`;
+        const elsewhere = (places: string[]) => !places.length ? undefined
+          : places.length === 1 ? `Also changes ${places[0]}` : `Also changes it in ${places.length} programs`;
+        const save = (onClick: () => void) => (
+          <button type="button" disabled={busy} className="btn-primary btn-sm pressable shrink-0 px-7" onClick={onClick}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+        );
         if (target.kind === 'legacy') {
           const { programId, week, id } = target;
           return (
             <>
-              <button type="button" disabled={busy} className="btn-primary pressable w-full"
-                      onClick={() => run(() => saveSession({ id, programId, week, ...body }))}>
-                {busy ? 'Saving…' : 'Save'}
-              </button>
+              <SaveBar summary={summary} error={err}>
+                {save(() => run(() => saveSession({ id, programId, week, ...body })))}
+              </SaveBar>
               {id && <Remove label="Delete this session" title="Delete this session?" confirm="Delete"
                              body={`It comes out of week ${week}. The drills stay.${lastNote ? ` ${lastNote}` : ''}`}
                              run={() => deleteSession(id)} then={`/coach/programs/${programId}#week-${week}`} />}
@@ -228,10 +236,9 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
                   Used in <b className="font-semibold text-on-surface">{usedIn.join(', ')}</b>. Saving changes it there too.
                 </p>
               )}
-              <button type="button" disabled={busy} className="btn-primary pressable w-full"
-                      onClick={() => run(() => saveLibrarySession({ libraryId: id, ...body, back: target.back ?? '/coach/sessions' }))}>
-                {busy ? 'Saving…' : 'Save'}
-              </button>
+              <SaveBar summary={summary} note={elsewhere(usedIn)} error={err}>
+                {save(() => run(() => saveLibrarySession({ libraryId: id, ...body, back: target.back ?? '/coach/sessions' })))}
+              </SaveBar>
               {id && (usedIn.length
                 ? <p className="text-center text-body text-on-surface-variant">To delete it, take it out of those weeks first.</p>
                 : <Remove label="Delete this session" title="Delete this session?" confirm="Delete"
@@ -250,13 +257,12 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
                 Also used in <b className="font-semibold text-on-surface">{alsoIn.join(', ')}</b>.
               </p>
             )}
-            <button type="button" disabled={busy} className="btn-primary pressable w-full"
-                    onClick={() => run(() => saveLibrarySession(
-                      !placementId ? { ...body, place: { programId, week }, back }
-                        : libraryId ? { libraryId, ...body, back }
-                        : { relink: placementId, ...body, back }))}>
-              {busy ? 'Saving…' : 'Save'}
-            </button>
+            <SaveBar summary={summary} note={shared ? elsewhere(alsoIn) : undefined} error={err}>
+              {save(() => run(() => saveLibrarySession(
+                !placementId ? { ...body, place: { programId, week }, back }
+                  : libraryId ? { libraryId, ...body, back }
+                  : { relink: placementId, ...body, back })))}
+            </SaveBar>
             {shared && placementId && (
               <button type="button" disabled={busy} className="btn-ghost pressable w-full"
                       onClick={() => run(() => saveLibrarySession({ relink: placementId, ...body, back }))}>

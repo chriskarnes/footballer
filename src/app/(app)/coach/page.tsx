@@ -1,3 +1,4 @@
+import { NeedIcon, type NeedKind } from '@/components/coach/NeedIcon';
 import { rosterMarks } from '@/lib/membership-server';
 import { billingOn } from '@/lib/billing-server';
 import { dollars, isLive, monthlyCents } from '@/lib/billing';
@@ -151,23 +152,23 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   const q = (extra: string) => { const qs = [inGroup && `group=${inGroup.id}`, extra].filter(Boolean).join('&'); return qs ? `/coach?${qs}` : '/coach'; };
   const linkCls = 'font-semibold text-on-surface underline underline-offset-4';
   const act = 'btn-ghost btn-sm pressable shrink-0';
-  type Row = { key: string; text: React.ReactNode; action: React.ReactNode };
+  type Row = { key: string; kind: NeedKind; text: React.ReactNode; action: React.ReactNode };
   // Only with players training: a failed load or an all-inactive list has nothing to fix or nudge.
   const counted = !error && !!training.length;
   const fix: Row[] = !counted ? [] : [
     // One is named, with the way to their page; more are a filter on the list.
     ...(unset.length === 1 ? [{
-      key: 'unset', text: <><b className="font-bold">{unset[0].name}</b> has nothing set this week</>,
+      key: 'unset', kind: 'unset' as const, text: <><b className="font-bold">{unset[0].name}</b> has nothing set this week</>,
       action: <Link href={`/coach/players/${unset[0].user_id}`} className={act}>Pick what&rsquo;s next</Link>,
     }] : unset.length ? [{
-      key: 'unset', text: `${unset.length} players have nothing set this week`,
+      key: 'unset', kind: 'unset' as const, text: `${unset.length} players have nothing set this week`,
       action: unsetOnly ? <Link href={q('')} className={act}>Show everyone</Link> : <Link href={q('unset=1')} className={act}>Show them</Link>,
     }] : []),
-    ...ends.map((e) => ({ key: `${e.kind}:${e.id}:${e.ended}`, text: e.text, action: <Link href={e.href} className={act}>Pick what&rsquo;s next</Link> })),
+    ...ends.map((e) => ({ key: `${e.kind}:${e.id}:${e.ended}`, kind: 'ending' as const, text: e.text, action: <Link href={e.href} className={act}>Pick what&rsquo;s next</Link> })),
   ];
   const people = behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }));
   const nudge: Row | null = !counted || !behind.length ? null : {
-    key: 'nudge',
+    key: 'nudge', kind: 'nudge',
     // Both counts when there are both, so they add up to the button's
     // number: "5 players need a nudge · Nudge all 9" read as a mistake.
     text: needs ? `${needs} ${needs === 1 ? 'player needs' : 'players need'} a nudge${behind.length > needs
@@ -177,10 +178,15 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       ? <NoteButton to={behind[0].user_id} kind="nudge" className={act}>Nudge {behind[0].first}</NoteButton>
       : <NudgeAll people={people} className={act} label={behind.length === needs ? 'Nudge all' : `Nudge all ${behind.length}`} />,
   };
+  // What it's about in a circle, then the words, with the action beside them
+  // when there's room and under them (not under the circle) when there isn't.
   const row = (r: Row) => (
-    <li key={r.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 pl-4 pr-3">
-      <p className="min-w-0 flex-1 basis-60 text-body text-on-surface">{r.text}</p>
-      {r.action}
+    <li key={r.key} className="flex items-start gap-3 py-3 pl-3.5 pr-3 sm:items-center">
+      <NeedIcon kind={r.kind} />
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="min-w-0 flex-1 basis-52 text-body text-on-surface">{r.text}</p>
+        {r.action}
+      </div>
     </li>
   );
 

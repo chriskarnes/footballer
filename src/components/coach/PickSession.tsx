@@ -3,13 +3,15 @@ import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
 import { placeSessions } from '@/app/(app)/coach/content-actions';
 import { TickMark } from '@/components/TickMark';
+import { SaveBar } from './SaveBar';
 
 type Row = { id: string; name: string; drills: number; minutes: number; here: boolean };
 
 /**
  * The trainer's sessions, to tick for this program week. Nothing is added
  * until the button at the bottom is pressed: tapping one used to add it and
- * leave for the program page, mid-way through picking.
+ * leave for the program page, mid-way through picking. The button floats
+ * at the bottom while the list runs on, so a long library needs no scroll.
  */
 export function PickSession({ programId, week, sessions }: { programId: string; week: number; sessions: Row[] }) {
   const [busy, start] = useTransition();
@@ -18,6 +20,7 @@ export function PickSession({ programId, week, sessions }: { programId: string; 
   const [err, setErr] = useState('');
   const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const n = picked.length;
+  const minutes = sessions.filter((s) => picked.includes(s.id)).reduce((t, s) => t + s.minutes, 0);
   return (
     <>
       <ul className="space-y-2.5">
@@ -39,16 +42,20 @@ export function PickSession({ programId, week, sessions }: { programId: string; 
           );
         })}
       </ul>
-      {err && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">{err}</p>}
-      <button type="button" disabled={busy || !n} className="btn-primary pressable mt-6 w-full"
-              onClick={() => start(async () => {
-                setErr('');
-                // On success the action goes back to the program, at this week.
-                const r = await placeSessions(picked, programId, week).catch(offline);
-                if (r && !r.ok) setErr(r.error);
-              })}>
-        {busy ? 'Adding…' : n ? `Add ${n} ${n === 1 ? 'session' : 'sessions'} to week ${week}` : 'Tick the sessions to add'}
-      </button>
+      {/* In view while the list runs on (SaveBar): it used to be under the last session. */}
+      <SaveBar className="mt-6" error={err}
+               summary={n ? `${n} ${n === 1 ? 'session' : 'sessions'} · ${minutes} min` : 'Tick the sessions to add'}
+               note={n > 1 ? 'In the order ticked' : undefined}>
+        <button type="button" disabled={busy || !n} className="btn-primary btn-sm pressable shrink-0 px-7"
+                onClick={() => start(async () => {
+                  setErr('');
+                  // On success the action goes back to the program, at this week.
+                  const r = await placeSessions(picked, programId, week).catch(offline);
+                  if (r && !r.ok) setErr(r.error);
+                })}>
+          {busy ? 'Adding…' : `Add to week ${week}`}
+        </button>
+      </SaveBar>
     </>
   );
 }

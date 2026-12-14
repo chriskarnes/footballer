@@ -68,7 +68,7 @@ export default async function GroupsPage() {
             const isToday = g.meets_weekday === weekday;
             return (
               <li key={g.id}>
-                <Link href={`/coach/groups/${g.id}`} className="card pressable block h-full p-5">
+                <Link href={`/coach/groups/${g.id}`} className="card pressable flex h-full flex-col p-5">
                   <div className="flex items-start justify-between gap-3">
                     <span className="min-w-0">
                       <span className="block truncate text-title-sm font-bold text-on-surface">{g.name}</span>
@@ -78,17 +78,28 @@ export default async function GroupsPage() {
                     </span>
                     {isToday && <span className="shrink-0 rounded-full bg-primary px-2.5 py-0.5 text-caption font-bold text-on-primary">Today</span>}
                   </div>
-                  <p className="mt-3 text-body text-on-surface">
-                    {program
-                      ? n ? <>{program.name} <span className="text-on-surface-variant">· Week {n} of {program.weeks}</span></>
-                        : ending ? program.name
-                        : <>{program.name} <span className="text-on-surface-variant">· {g.starts_on && g.starts_on > today ? `starts ${shortDate(g.starts_on)}` : 'ended'}</span></>
-                      : <span className="font-semibold">No program yet</span>}
-                  </p>
+                  {/* The program, with how far through it they are as a bar,
+                      not a third line of text: a week of six reads at a glance. */}
+                  <div className="mt-4">
+                    {program ? (
+                      <>
+                        <p className="flex items-baseline justify-between gap-3 text-body-sm">
+                          <span className="min-w-0 truncate font-semibold text-on-surface">{program.name}</span>
+                          <span className="shrink-0 text-on-surface-variant">
+                            {n ? `Week ${n} of ${program.weeks}` : ending ? 'Finishing' : g.starts_on && g.starts_on > today ? `Starts ${shortDate(g.starts_on)}` : 'Ended'}
+                          </span>
+                        </p>
+                        <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-container-high">
+                          <span className="block h-full rounded-full bg-primary"
+                                style={{ width: `${Math.round(100 * (n ?? (ending || !(g.starts_on && g.starts_on > today) ? program.weeks : 0)) / program.weeks)}%` }} />
+                        </span>
+                      </>
+                    ) : <p className="text-body-sm font-semibold text-on-surface">No program yet</p>}
+                  </div>
                   {/* One line of what needs the trainer. A program ending comes
                       first: it's theirs to fix, and who's behind is on the group's page. */}
                   {!!members.length && (
-                    <p className="mt-3 flex items-center gap-2 border-t border-outline-variant pt-3 text-body font-semibold text-on-surface">
+                    <p className="mt-auto flex items-center gap-2 pt-4 text-body-sm font-semibold text-on-surface">
                       <StatusDot status={ending ? 'none' : behind.length ? 'warn' : unset ? 'none' : 'good'} />
                       {/* Names truncate; the ending's call to act wraps rather than lose its end. */}
                       <span className={`min-w-0 ${ending ? '' : 'truncate'}`}>

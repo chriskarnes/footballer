@@ -1,4 +1,5 @@
 'use client';
+import { Avatar } from '@/components/Avatar';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Progress, Status } from '@/lib/progress';
@@ -81,6 +82,9 @@ export function Roster({ rows, showGroups, filter }: {
       <ul className="mt-4 space-y-2.5 lg:hidden">
         {shown.map((p) => (
           <li key={p.id} className={`card flex items-center gap-3 py-4 pl-4 pr-3 ${active(p) ? '' : 'opacity-60'}`}>
+            <Link href={`/coach/players/${p.id}`} tabIndex={-1} aria-hidden="true" className="self-start">
+              <Avatar name={p.name} soft className="size-10 text-body-lg" />
+            </Link>
             <Link href={`/coach/players/${p.id}`} className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="truncate text-body-lg font-bold text-on-surface">{p.name}</span>
@@ -113,6 +117,7 @@ export function Roster({ rows, showGroups, filter }: {
                 <tr key={p.id} className={`group relative cursor-pointer hover:bg-surface-container-low ${active(p) ? '' : 'opacity-60'}`}>
                   <td className="py-4 pl-5 pr-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <Avatar name={p.name} soft className="mr-1 size-8 text-body" />
                       <Link href={`/coach/players/${p.id}`} className="font-bold text-on-surface underline-offset-4 after:absolute after:inset-0 group-hover:underline">{p.name}</Link>
                       <PayTag pay={p.pay} />
                     </span>

@@ -738,6 +738,46 @@ label:has(> input.sr-only:focus-visible) { outline: 3px solid var(--md-sys-color
 body:has(.coach-canvas) { background: var(--app-canvas); }
 .coach-canvas .card { box-shadow: 0 0 0 1px var(--app-card-edge), var(--md-sys-elevation-level1); }
 
+/* A long builder's Save (SaveBar.tsx): at the end of the builder, and stuck
+   to the bottom of the screen while the builder runs on past it. On a phone
+   it clears the floating tab bar: the bar's 24px (or the home indicator)
+   under it, and 66px of bar, and a gap. Frosted like the tab bar, so the
+   list scrolling under it stays visible. */
+.save-bar {
+  position: sticky;
+  z-index: 30;
+  bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.875rem);
+  padding: .5rem;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 88%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow: 0 0 0 1px var(--app-card-edge), var(--md-sys-elevation-level2);
+}
+@media (min-width: 1024px) { .save-bar { bottom: 1.5rem; } }
+
+/* The trainer area in the academy's own colours, a little: it was all grey
+   and ink, and read as a spreadsheet of someone else's. Three touches, each
+   from a role the brand already sets (brand-colors.ts), so every academy's
+   and the dark scheme's come out right without a value chosen here:
+     - page titles in the brand face, heavy and a touch wide, as the player
+       app's headlines are (without their capitals: these are working pages);
+     - the small section labels in the brand's ink;
+     - the sidebar washed with the brand's pale tint. */
+.coach-canvas .h-page {
+  font-family: var(--md-ref-typeface-brand);
+  font-weight: 800;
+  font-stretch: 116%;
+  letter-spacing: -.015em;
+}
+.coach-canvas .eyebrow:not(thead) { color: var(--md-sys-color-primary); }
+.coach-rail { background: color-mix(in srgb, var(--md-sys-color-primary-container) 45%, var(--md-sys-color-surface)); }
+/* Dark's container is a deep, saturated tone of the brand: at 45% the rail
+   was a slab of claret beside the page. A fifth of it is a tint. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .coach-rail { background: color-mix(in srgb, var(--md-sys-color-primary-container) 20%, var(--md-sys-color-surface)); }
+}
+
 /* ==========================================================================
    CONTROLS
 
