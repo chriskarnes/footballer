@@ -1,0 +1,188 @@
+import Link from 'next/link';
+
+/**
+ * What the marketing pages are built from: blocks of navy, gold, white and
+ * paper, rounded tiles, and small pictures of the app drawn here rather than
+ * photographed. Everything in those pictures is made up.
+ */
+
+/** Runs a box from screen edge to screen edge, whatever column it sits in. */
+export const FULL = 'mx-[calc(50%_-_50dvw)]';
+/** And brings what's inside it back to the page's column. */
+export const COLUMN = 'mx-auto w-full max-w-7xl px-5 sm:px-8';
+/** A section's headline. */
+export const H2 = 'site-loud text-balance text-[clamp(35px,4.3vw,56px)]';
+export const TILE = 'relative isolate flex min-h-[390px] sm:min-h-[320px] flex-col overflow-hidden rounded-[28px] p-7 sm:p-8 lg:min-h-[520px]';
+
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** Made-up players, and the days each one finished a session. */
+const WEEK: [string, number[]][] = [['Leo', [0, 2, 5]], ['Maya', [1, 3]], ['Sam', [2, 4, 6]]];
+
+/** A made-up session, for the picture of one. */
+const SESSION = [
+  { name: 'Toe taps', amount: '3 × 40 sec' },
+  { name: 'Wall passes, two touch', amount: '3 × 20 each foot' },
+  { name: 'Turn and go', amount: '3 × 8 each way' },
+];
+
+
+/** The navy top of a page: words on the left, one thing to look at or fill in on the right. */
+export function Hero({ children, aside, top, flush }: {
+  children: React.ReactNode; aside: React.ReactNode;
+  /** Both sides start at the top, for a tall form. */
+  top?: boolean;
+  /** The only thing on its page: runs straight into the footer, over the gap above it. */
+  flush?: boolean;
+}) {
+  return (
+    // Not .site-dark on the whole of it: a white form in the aside keeps the light colours.
+    <section className={`${FULL} bg-site-ink ${flush ? '-mb-24' : ''}`}>
+      <div className={`${COLUMN} grid gap-x-10 gap-y-10 pb-16 pt-8 sm:pb-20 md:grid-cols-[1fr_1.12fr] lg:gap-x-14 lg:pb-24 lg:pt-12 ${top ? 'items-start' : 'items-center'}`}>
+        <div className="site-dark">{children}</div>
+        {aside}
+      </div>
+    </section>
+  );
+}
+
+/** The size of a page's first line, for every page. */
+export const H1 = 'site-loud text-[clamp(52px,16vw,72px)] text-white md:text-[7.4vw] lg:text-[clamp(72px,7vw,92px)]';
+
+/** A section's label and headline, with a sentence beside it where there's room. */
+export function SectionTop({ tag, title, children }: { tag: string; title: string; children?: React.ReactNode }) {
+  return (
+    <div className="gap-10 lg:flex lg:items-end lg:justify-between">
+      <div>
+        <span className="site-tag text-site-ink">{tag}</span>
+        <h2 className={`${H2} mt-5 text-site-ink`}>{title}</h2>
+      </div>
+      {children && <p className="mt-4 max-w-[27rem] text-[17px] leading-relaxed text-on-surface-variant lg:mb-2">{children}</p>}
+    </div>
+  );
+}
+
+/** What it costs, once, so the homepage and /trainers can't disagree. */
+export function PriceSection({ onWhite }: { onWhite?: boolean }) {
+  return (
+    <section id="pricing" className={`${FULL} scroll-mt-0 py-20 sm:py-28 ${onWhite ? '' : 'bg-site-paper'}`}>
+      <div className={`${COLUMN} grid gap-10 lg:grid-cols-[1fr_1.7fr] lg:gap-16`}>
+        <div>
+          <span className="site-tag text-site-ink">Pricing</span>
+          <h2 className={`${H2} mt-5 text-site-ink`}>Pick who pays</h2>
+          <p className="mt-5 max-w-[26rem] text-[17px] leading-relaxed text-on-surface-variant">
+            Every player&rsquo;s first 7 days are free. There&rsquo;s no setup fee and no contract.
+          </p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <Price dark onWhite={onWhite} who="Families pay" price="$10" lines={['You pay nothing', 'Each family pays us by card', 'A player who leaves stops being charged']} />
+          <Price onWhite={onWhite} who="You pay" price="$5" lines={['Charge your players what you like', 'We send you one bill', 'Families never get one from us']} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The closing ask. */
+export function GoldAsk({ title = 'Tell us how you train', href = '/start', cta = 'Get started', children }: {
+  title?: string; href?: string; cta?: string; children?: React.ReactNode;
+}) {
+  return (
+    <section className="pt-20 sm:pt-28">
+      <div className="relative rounded-[28px] bg-site-accent px-7 py-10 text-site-ink sm:px-12 sm:py-14">
+        <div>
+          <h2 className={H2}>{title}</h2>
+          <p className="mt-4 max-w-[30rem] text-[17px] font-medium leading-relaxed">
+            {children ?? <>We&rsquo;re new, and we set up every trainer by hand. Send us a few lines and we&rsquo;ll email you within a day or two.</>}
+          </p>
+          <Link href={href} className="site-pill mt-7 bg-site-ink text-white hover:bg-site-deep">{cta}</Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function TileWords({ title, ink, children }: { title: string; ink?: boolean; children: React.ReactNode }) {
+  return (
+    <div className="relative pt-8">
+      <h3 className="site-loud text-[27px] sm:text-[31px]">{title}</h3>
+      <p className={`mt-2.5 max-w-[24rem] text-[16px] leading-relaxed ${ink ? 'font-medium' : 'text-site-pale'}`}>{children}</p>
+    </div>
+  );
+}
+
+/** The week at a glance: a check on each day a player finished a session, and nothing more. */
+export function WeekReport({ title = 'This week', rows = WEEK }: { title?: string; rows?: [string, number[]][] }) {
+  return (
+    <div className="rounded-[20px] bg-white p-5 text-site-ink sm:p-6">
+      <p className="site-loud text-[26px]">{title}</p>
+      <div aria-hidden className="mt-4 grid grid-cols-7 text-center text-[13px] font-medium text-site-ink/65">
+        {DAYS.map((d) => <span key={d}>{d[0]}</span>)}
+      </div>
+      <ul className="mt-1 divide-y divide-site-ink/10">
+        {rows.map(([name, done]) => (
+          <li key={name} className="py-2.5">
+            <p className="text-[14.5px] font-semibold">{name}<span className="sr-only"> trained on {done.map((i) => DAYS[i]).join(', ')}</span></p>
+            <div aria-hidden className="mt-1.5 grid grid-cols-7 justify-items-center">
+              {DAYS.map((d, i) => done.includes(i)
+                ? <span key={d} className="flex size-6 items-center justify-center rounded-full bg-site-ink text-white"><Check /></span>
+                : <span key={d} className="size-6 rounded-full bg-site-ink/10" />)}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** A session as a player sees it, part way through unless told how many are done. */
+export function SessionCard({ done = 2 }: { done?: number }) {
+  return (
+    <div className="rounded-[20px] bg-white p-5 text-site-ink sm:p-6">
+      <div className="flex items-baseline justify-between">
+        <p className="site-loud text-[26px]">First touch</p>
+        <p className="text-[14px] font-semibold text-site-mid">20 min</p>
+      </div>
+      <ul className="mt-4 divide-y divide-site-ink/10">
+        {SESSION.map((d, i) => (
+          <li key={d.name} className="flex items-center gap-3 py-3">
+            {i < done ? <Tick small /> : <span aria-hidden className="size-6 shrink-0 rounded-full border-2 border-site-ink/25" />}
+            <span className="min-w-0">
+              <span className="block text-[14.5px] font-semibold leading-snug">{d.name}</span>
+              <span className="block text-[13px] text-site-ink/65">{d.amount}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function Tick({ small }: { small?: boolean }) {
+  return (
+    <span aria-hidden className={`flex shrink-0 items-center justify-center rounded-full bg-site-accent text-site-ink ${small ? 'size-6' : 'size-7'}`}>
+      <Check />
+    </span>
+  );
+}
+
+export function Check() {
+  return <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" className="size-3.5"><path d="M20 6L9 17l-5-5" /></svg>;
+}
+
+function Price({ who, price, lines, dark, onWhite }: {
+  who: string; price: string; lines: string[]; dark?: boolean; onWhite?: boolean;
+}) {
+  return (
+    <div className={`rounded-[28px] p-7 sm:p-9 ${dark ? 'bg-site-ink text-white' : onWhite ? 'bg-site-paper text-site-ink' : 'bg-white text-site-ink'}`}>
+      <h3 className={`text-[16px] font-semibold ${dark ? 'text-site-accent' : ''}`}>{who}</h3>
+      <p className="mt-3 flex items-end gap-3">
+        <span className="site-loud text-[66px] !leading-[.95]">{price}</span>
+        <span className={`pb-1 text-[14.5px] leading-snug ${dark ? 'text-site-pale' : 'text-on-surface-variant'}`}>a month<br />per player</span>
+      </p>
+      <ul className={`mt-7 space-y-3.5 border-t pt-7 text-[15.5px] ${dark ? 'border-white/15' : 'border-site-ink/10'}`}>
+        {lines.map((l) => <li key={l} className="flex items-center gap-3"><Tick small />{l}</li>)}
+      </ul>
+    </div>
+  );
+}

@@ -30,8 +30,8 @@ export function StartForm({ slug: claimed = '' }: { slug?: string }) {
 
   if (state?.ok) {
     return (
-      <div className="card p-6 sm:p-8" role="status">
-        <h2 className="h-card text-on-surface">Thanks. We&rsquo;ll be in touch.</h2>
+      <div className="rounded-[28px] bg-white p-7 sm:p-9" role="status">
+        <h2 className="site-loud text-[31px] text-site-ink">Thanks. We&rsquo;ll be in touch.</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-on-surface-variant">
           Expect an email within a day or two with the link to your page. A short checklist there gets your first sessions in before you send it to anyone.
         </p>
@@ -40,7 +40,7 @@ export function StartForm({ slug: claimed = '' }: { slug?: string }) {
   }
 
   return (
-    <form onSubmit={keepOnError(action)} className="card space-y-5 p-6 sm:p-8">
+    <form onSubmit={keepOnError(action)} className="space-y-5 rounded-[28px] bg-white p-7 sm:p-9">
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Your name"><input name="name" required autoComplete="name" /></Field>
         <Field label="Email"><input name="email" type="email" required autoComplete="email" /></Field>
@@ -93,7 +93,7 @@ export function StartForm({ slug: claimed = '' }: { slug?: string }) {
 
       {state?.error && <p role="alert" className="text-[14px] font-semibold text-on-surface">{state.error}</p>}
 
-      <button type="submit" disabled={pending} className="btn-accent w-full sm:w-auto">
+      <button type="submit" disabled={pending} className="site-pill w-full bg-site-ink text-white hover:bg-site-deep disabled:opacity-60 sm:w-auto">
         {pending ? 'Sending…' : 'Send'}
       </button>
     </form>

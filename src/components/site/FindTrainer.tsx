@@ -25,34 +25,34 @@ export function FindTrainer() {
   }, [q]);
 
   return (
-    <div>
+    <div className="site-light rounded-[24px] bg-white p-5 text-site-ink sm:p-6">
       <label className="text-field">
         <span>Your trainer&rsquo;s name, their business, or your town</span>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
                placeholder="e.g. Riverside, or Mike Evans" />
       </label>
 
-      <div aria-live="polite" className="mt-4">
+      <div aria-live="polite">
         {results && results.length > 0 && (
-          <ul className="card divide-y divide-outline-variant">
+          <ul className="mt-3 divide-y divide-site-ink/10">
             {results.map((r) => (
               <li key={r.slug}>
                 <a href={`${academyOrigin(r.slug, here)}/request`}
-                   className="flex items-center justify-between gap-4 px-5 py-4">
+                   className="flex items-center justify-between gap-4 py-3.5">
                   <span className="min-w-0">
                     <span className="block truncate text-[15px] font-bold text-on-surface">{r.name}</span>
                     <span className="mt-0.5 block truncate text-[13px] text-on-surface-variant">
                       {[r.city, `${r.slug}.${ROOT_DOMAIN}`].filter(Boolean).join(' · ')}
                     </span>
                   </span>
-                  <span className="btn-ghost btn-sm shrink-0">Ask to join</span>
+                  <span className="site-pill shrink-0 !min-h-10 !px-4 bg-site-accent">Ask to join</span>
                 </a>
               </li>
             ))}
           </ul>
         )}
         {results && results.length === 0 && !busy && (
-          <p className="card-flat px-5 py-4 text-[14.5px] leading-relaxed text-on-surface-variant">
+          <p className="mt-4 text-[14.5px] leading-relaxed text-on-surface-variant">
             No trainer by that name yet. Check the spelling, or ask your trainer for their link.
           </p>
         )}

@@ -13,72 +13,36 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const home = process.env.VERCEL_ENV === 'production' ? '/' : '/site';
   return (
     <div className="safe-x flex min-h-dvh flex-col overflow-x-clip">
-      {/* On the navy: every page opens dark (see SiteHero). */}
       <div className="site-dark bg-site-ink">
-        <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 pb-2 pt-6 sm:px-8">
-          <Link href={home} className="font-brand text-[20px] tracking-brand-snug text-white">
-            <span className="font-extrabold">Train</span><span className="font-medium text-site-accent">.futbol</span>
+        <header className="mx-auto grid w-full max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-5 py-4 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
+          <Link href={home} className="site-loud justify-self-start text-[25px] text-white">
+            Train<span className="text-site-accent">.futbol</span>
           </Link>
-          <nav className="flex items-center gap-5 text-[14px] font-semibold text-white/85">
-            <Link href="/trainers" className="hidden hover:text-white sm:inline">Trainers</Link>
-            <Link href="/players" className="hidden hover:text-white sm:inline">Players</Link>
-            <Link href="/start" className="inline-flex min-h-11 items-center rounded-full bg-site-accent px-4 text-[13.5px] font-extrabold text-site-ink">Get started</Link>
+          <nav aria-label="Pages" className="hidden gap-8 text-[14px] font-medium text-white/80 sm:flex">
+            <Link href="/trainers" className="inline-flex min-h-11 items-center hover:text-white">Trainers</Link>
+            <Link href="/players" className="inline-flex min-h-11 items-center hover:text-white">Players</Link>
+            <Link href="/trainers#pricing" className="inline-flex min-h-11 items-center hover:text-white">Pricing</Link>
           </nav>
+          <Link href="/start" className="site-pill justify-self-end bg-white text-site-ink hover:bg-site-pale">Get started</Link>
         </header>
       </div>
-      <main className="mx-auto w-full max-w-5xl flex-1 px-5 sm:px-8">{children}</main>
-      {/* And closes dark. */}
-      <footer className="site-dark mt-24 bg-site-ink text-[13px] text-site-pale">
-        <div className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <span>Drills from your private trainer, for the days between sessions.</span>
-            <span className="flex gap-5">
-              <Link href="/trainers" className="font-semibold text-white">Trainers</Link>
-              <Link href="/players" className="font-semibold text-white">Players</Link>
-              <Link href="/start" className="font-semibold text-white">Get started</Link>
-              <Link href="/privacy" className="font-semibold text-white">Privacy</Link>
-              <Link href="/terms" className="font-semibold text-white">Terms</Link>
-            </span>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-5 sm:px-8">{children}</main>
+      <footer className="site-dark mt-24 border-t border-white/10 bg-site-ink text-site-pale">
+        <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+          <div className="flex flex-col justify-between gap-10 sm:flex-row">
+            <p className="max-w-[22rem] text-[16px] leading-relaxed">Drills from your private trainer, for the days between sessions.</p>
+            <div className="grid grid-cols-2 gap-x-16 text-[15px] font-medium text-white">
+              {[['/trainers', 'Trainers'], ['/privacy', 'Privacy'], ['/players', 'Players'], ['/terms', 'Terms'], ['/start', 'Get started']].map(([to, name]) => (
+                <Link key={to} href={to} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">{name}</Link>
+              ))}
+            </div>
           </div>
+          {/* The name once more. Said in the header already, so not read out twice. */}
+          <p aria-hidden className="site-loud mt-10 whitespace-nowrap text-[34px] text-white sm:text-[40px] sm:mt-14">
+            Train<span className="text-site-accent">.futbol</span>
+          </p>
         </div>
       </footer>
     </div>
-  );
-}
-
-/** A section heading: the line that says it, and no label over it. The one gold label is the hero's. */
-export function SectionHead({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <div className="max-w-[40rem]">
-      <h2 className="font-brand text-[30px] font-extrabold leading-[1.06] tracking-brand-snug text-site-ink sm:text-[38px]">{title}</h2>
-      {children && <p className="mt-3 text-[16px] leading-relaxed text-on-surface-variant">{children}</p>}
-    </div>
-  );
-}
-
-/** Things worth saying one after another: a plain list with thin lines, the name on the left where there's room. */
-export function Rows({ children }: { children: React.ReactNode }) {
-  return <dl className="mt-8 divide-y divide-outline-variant border-y border-outline-variant">{children}</dl>;
-}
-
-export function Row({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="py-6 sm:grid sm:grid-cols-[14rem_1fr] sm:gap-10">
-      <dt className="text-[17px] font-bold leading-snug text-on-surface">{title}</dt>
-      <dd className="mt-1.5 max-w-[38rem] text-[16px] leading-relaxed text-on-surface-variant sm:mt-0">{children}</dd>
-    </div>
-  );
-}
-
-/** One step of a numbered list. */
-export function Step({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
-  return (
-    <li className="flex gap-4 py-6">
-      <span aria-hidden className="w-5 shrink-0 text-[17px] font-bold leading-snug text-site-mid">{n}.</span>
-      <div className="sm:grid sm:flex-1 sm:grid-cols-[14rem_1fr] sm:gap-10">
-        <h3 className="text-[17px] font-bold leading-snug text-on-surface">{title}</h3>
-        <p className="mt-1.5 max-w-[38rem] text-[16px] leading-relaxed text-on-surface-variant sm:mt-0">{children}</p>
-      </div>
-    </li>
   );
 }

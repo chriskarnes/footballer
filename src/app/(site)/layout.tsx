@@ -1,6 +1,6 @@
 import type { Viewport } from 'next';
 import '../globals.css';
-import { fontVars } from '@/lib/fonts';
+import { siteFontVars } from '@/lib/site-fonts';
 import { SiteChrome } from '@/components/site/SiteChrome';
 import { baseMetadata } from '@/lib/site-metadata';
 
@@ -36,8 +36,8 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
   return (
     // Always the light scheme at the root: the site sets its own dark parts
     // (.site-dark), so a dark-mode phone sees the same navy-to-paper page.
-    <html lang="en" data-theme="light" className={fontVars}>
-      <body className="min-h-dvh bg-site-paper antialiased"><SiteChrome>{children}</SiteChrome></body>
+    <html lang="en" data-theme="light" className={siteFontVars}>
+      <body className="min-h-dvh bg-white antialiased"><SiteChrome>{children}</SiteChrome></body>
     </html>
   );
 }
