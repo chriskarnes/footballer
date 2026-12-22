@@ -15,8 +15,8 @@ import { AccountSection } from '@/components/AccountSection';
 import { finishedRows, readWorkouts, toRow, type WorkoutRaw } from '@/lib/workout-rows';
 import { ProfileSetup, type ProfileValues } from '@/components/ProfileSetup';
 import { SavedPlans, type SavedPlan } from '@/components/SavedPlans';
-import { CalendarSection, type CalendarFeed } from '@/components/CalendarSection';
 import { NoteBanner } from '@/components/NoteBanner';
+import { getLatestNote } from '@/lib/notes';
 import { getViewer } from '@/lib/viewer';
 import { safeNext } from '@/lib/safe-next';
 import { SignOut } from '@/components/SignOut';
@@ -24,7 +24,6 @@ import { rootHref } from '@/lib/root-link';
 import { getAcademy } from '@/lib/branding-server';
 import { avatarSrc } from '@/lib/avatar';
 import { libraryAllowed } from '@/lib/library-gate';
-import { speedAllowed } from '@/lib/speed-gate';
 import { myMembership } from '@/lib/membership-server';
 import { membershipLine } from '@/lib/membership';
 
@@ -37,8 +36,8 @@ import { membershipLine } from '@/lib/membership';
  *   soccer week      trainer, practice and game days, tapped to change
  *   saved sessions   kept from Train to do later
  *   your plans       every saved week
- *   history          the last five, and See all
- *   account          email, add to home screen, sign out (leaving and
+ *   history          the last three, and See all
+ *   account          calendar, add to home screen, sign out (leaving and
  *                    deleting are on My profile)
  *
  * Saved and finished sessions used to share one "Do it again" list, so a
@@ -110,8 +109,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
   let staffAnywhere = false;
   let role: string | null = null;
   // undefined: the calendar table doesn't exist yet (migration 0003), so no
-  // section. null: it does, and this player hasn't turned it on.
-  let calendar: CalendarFeed | null | undefined;
+  // row. false: it does, and this player hasn't turned it on.
+  let calendar: boolean | undefined;
 
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
     try {
@@ -124,7 +123,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           db.from('plans').select('id,name,active,created_at').eq('user_id', user.id)
             .order('active', { ascending: false }).order('created_at', { ascending: false }),
           getViewer(),
-          db.from('calendar_feeds').select('token, include_plan, include_speed, start_time, time_zone')
+          db.from('calendar_feeds').select('user_id')
             .eq('user_id', user.id).maybeSingle(),
           readAvatarAt(db, user.id),
           getMyWeek().catch(() => null),
@@ -145,7 +144,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         const { data: staffRows } = await db.from('academy_members').select('role').eq('user_id', user.id).in('role', ['owner', 'trainer']).limit(1);
         staffAnywhere = !!staffRows?.length;
         role = viewer.role;
-        if (!cal.error) calendar = cal.data ?? null;
+        if (!cal.error) calendar = !!cal.data;
         workouts = rows;
         profile = prof;
         plans = planRows ?? [];
@@ -155,7 +154,8 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
 
   if (!user) {
     // The bare domain has no academy: signing in there doesn't sign you in at one.
-    const onAcademyHost = !!(await getAcademy().catch(() => ({ academy: null }))).academy;
+    const here = (await getAcademy().catch(() => ({ academy: null }))).academy;
+    const onAcademyHost = !!here;
     return (
       <div>
         <BrandBand>
@@ -185,6 +185,12 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
           </p>
         )}
         <div className="mt-5"><SignIn next={next} recall={linkFailed} /></div>
+        {/* No account here yet: how in, as Train and Library say it. */}
+        {here && !here.selfServe && !/^\/(coach|join|claim)/.test(next) && (
+          <p className="mt-5 text-center text-body text-on-surface-variant">
+            New here? <Link href="/request" className="font-semibold text-on-surface underline underline-offset-4">Ask to join</Link>
+          </p>
+        )}
       </div>
     );
   }
@@ -222,6 +228,13 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
 
   const finished = finishedRows(workouts);
   const progress = myProgress(finished, timeZone);
+  // Only what they have: back after two weeks off, "0 sessions this week" says
+  // what they haven't done. The total always stays.
+  const stats: [string, string][] = [];
+  if (progress.thisWeek) stats.push([String(progress.thisWeek), progress.thisWeek === 1 ? 'session this week' : 'sessions this week']);
+  if (progress.weeks) stats.push([String(progress.weeks), progress.weeks === 1 ? 'week in a row' : 'weeks in a row']);
+  stats.push(progress.touches > 0 ? [formatTouches(progress.touches), 'touches so far']
+    : [String(progress.sessions), progress.sessions === 1 ? 'session so far' : 'sessions so far']);
   const saved = workouts.filter((w) => w.status !== 'completed').map(toRow);
 
   const name = profile?.display_name?.trim();
@@ -240,7 +253,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         </div>
       </BrandBand>
       {/* Every section 40px from the last. NoteBanner keeps its own gap below. */}
-      <div className="mt-10"><NoteBanner /></div>
+      <div className="mt-10"><NoteBanner latest /></div>
 
       {/* Their soccer days, once answered on Train: it's a setting from then on. */}
       {myWeek?.schedule && (
@@ -275,20 +288,20 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       {/* What they have to show for it: this week, the run of weeks, and all of it. */}
       {finished.length > 0 && (
         <section className="mt-10" aria-label="Your progress">
-          <dl className="grid grid-cols-3 gap-2.5">
-            {([
-              [String(progress.thisWeek), progress.thisWeek === 1 ? 'session this week' : 'sessions this week'],
-              [String(progress.weeks), progress.weeks === 1 ? 'week in a row' : 'weeks in a row'],
-              progress.touches > 0
-                ? [formatTouches(progress.touches), 'touches so far']
-                : [String(progress.sessions), progress.sessions === 1 ? 'session so far' : 'sessions so far'],
-            ] as const).map(([value, label]) => (
-              <div key={label} className="card flex flex-col-reverse px-3 py-4 text-center">
-                <dt className="mt-1.5 text-body-sm font-semibold leading-tight text-on-surface-variant">{label}</dt>
-                <dd className="font-brand text-display-sm font-extrabold leading-none tracking-brand-snug text-on-surface">{value}</dd>
-              </div>
-            ))}
-          </dl>
+          {stats.length === 1 ? (
+            <p className="card px-4 py-4 text-body-lg font-semibold text-on-surface-variant">
+              <span className="font-brand text-headline font-extrabold text-on-surface">{stats[0][0]}</span> {stats[0][1]}
+            </p>
+          ) : (
+            <dl className={`grid gap-2.5 ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+              {stats.map(([value, label]) => (
+                <div key={label} className="card flex flex-col-reverse px-3 py-4 text-center">
+                  <dt className="mt-1.5 text-body-sm font-semibold leading-tight text-on-surface-variant">{label}</dt>
+                  <dd className="font-brand text-display-sm font-extrabold leading-none tracking-brand-snug text-on-surface">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </section>
       )}
 
@@ -315,8 +328,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         )}
       </section>
 
-      {calendar !== undefined && <CalendarSection initial={calendar} plan={library} speed={await speedAllowed().catch(() => true)} />}
-
       {await myMembership().then((m) => m && (
         <Link href="/membership" className="card pressable mt-6 flex min-h-14 items-center justify-between gap-4 px-4 py-3">
           <span className="min-w-0">
@@ -327,11 +338,12 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         </Link>
       ))}
 
-      <AccountSection email={user.email} canBrand={canBrand} role={selfServe && role === 'player' ? null : role} admin={admin}
+      <AccountSection email={user.email} canBrand={canBrand} calendar={calendar}
+                      notes={role === 'player' && !selfServe && !(await getLatestNote())} role={selfServe && role === 'player' ? null : role} admin={admin}
                       legal={{ privacy: await rootHref('/privacy'), terms: await rootHref('/terms') }} />
     </div>
   );
 }
 
 /** Enough to find the session you did last week; the rest is a tap away. */
-const HISTORY_ON_ME = 5;
+const HISTORY_ON_ME = 3;

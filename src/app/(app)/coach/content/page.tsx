@@ -3,7 +3,8 @@ import { loadContent } from '@/lib/academy-data';
 import { Pending } from '@/components/coach/Pending';
 import { AddLink } from '@/components/coach/AddLink';
 import { Empty } from '@/components/coach/Empty';
-import { LibraryHead, LibraryTable, ProgramTile } from '@/components/coach/LibraryParts';
+import { LibraryHead, ProgramTile } from '@/components/coach/LibraryParts';
+import { LibraryTable } from '@/components/coach/LibraryTable';
 
 export const metadata = { title: 'Programs', robots: { index: false } };
 
@@ -35,7 +36,7 @@ export default async function ProgramsPage() {
       // Every session in its built weeks, as the program's page counts them
       // week by week: a count, where a row of names was cut off anyway.
       madeOf: own.length ? `${own.length} ${own.length === 1 ? 'session' : 'sessions'}` : 'No sessions yet',
-      length: `${p.weeks} ${p.weeks === 1 ? 'week' : 'weeks'}${own.length && built < p.weeks ? ` · ${built} built` : ''}`,
+      length: own.length && built < p.weeks ? `${built} of ${p.weeks} weeks built` : `${p.weeks} ${p.weeks === 1 ? 'week' : 'weeks'}`,
       followed: [groups && `${groups} ${groups === 1 ? 'group' : 'groups'}`, solo && `${solo} ${solo === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · '),
     };
   });
@@ -51,9 +52,9 @@ export default async function ProgramsPage() {
 
       <section className="mt-6">
         {programs.length ? (
-          <LibraryTable cols={['Program', 'Sessions', 'Length', 'Followed by']}
+          <LibraryTable cols={['Program', 'Sessions', 'Length', 'Followed by']} noun={['program', 'programs']} widths={['w-[36%]', 'w-[16%]', 'w-[22%]']}
                         rows={programs.map((p) => ({
-                          id: p.id, href: `/coach/programs/${p.id}`, name: p.name, mark: <ProgramTile id={p.id} name={p.name} />,
+                          id: p.id, href: `/coach/programs/${p.id}`, name: p.name, mark: <ProgramTile key="mark" id={p.id} name={p.name} />,
                           madeOf: p.madeOf,
                           size: p.length, used: p.followed || 'No one yet',
                         }))} />

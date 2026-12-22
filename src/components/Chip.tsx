@@ -21,7 +21,7 @@ export function CheckIcon({ className = 'chip-check' }: { className?: string }) 
 }
 
 export function Chip({
-  on, onClick, children, label, disabled,
+  on, onClick, children, label, disabled, className = '',
 }: {
   on: boolean;
   /** While its change is saving: a second tap would send it again from the old value. */
@@ -30,10 +30,11 @@ export function Chip({
   children: React.ReactNode;
   /** Accessible name, when the visible label reads oddly out of context. */
   label?: string;
+  className?: string;
 }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={on} aria-label={label} disabled={disabled}
-            className={`chip pressable ${on ? 'chip-on' : ''}`}>
+            className={`chip pressable ${on ? 'chip-on' : ''} ${className}`}>
       <CheckIcon />
       {children}
     </button>

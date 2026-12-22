@@ -20,9 +20,17 @@ export type ProgramEnd = {
   text: string;
   /** The same without the name, where the name is already said: "Finishes its program Sunday". */
   short: string;
-  /** Where to pick what's next: the group, or the player. */
-  href: string;
+  /** Where to pick what's next: the group's program field, or the player.
+   *  Null for a group in its last week: it holds one program, so picking the
+   *  next one now would take the rest of this week away (PICK_LATER instead). */
+  href: string | null;
 };
+
+/** Said in place of a button while a group's last week is still running. */
+export const PICK_LATER = 'Pick the next one from Monday.';
+
+/** When a program in its last week finishes, said on `today`. */
+export const finishDay = (today: string) => (weekdayOf(today) === 6 ? 'today' : 'Sunday');
 
 /** Which week of a program today is in, from 1, and past its length once it's over. */
 const weekNow = (startsOn: string, today: string) =>
@@ -45,7 +53,7 @@ export function programEnds(input: {
 }): ProgramEnd[] {
   const { today } = input;
   const follows = input.follows ?? (() => true);
-  const when = weekdayOf(today) === 6 ? 'today' : 'Sunday';
+  const when = finishDay(today);
   const programs = new Map(input.programs.map((p) => [p.id, p]));
   const stage = (startsOn: string, programId: string) => {
     const p = programs.get(programId);
@@ -61,8 +69,8 @@ export function programEnds(input: {
     if (!at) continue;
     if (!input.memberships.some((m) => m.group_id === g.id && follows(m.user_id))) continue;
     out.push(at === 'ended'
-      ? { kind: 'group', id: g.id, ended: true, text: `${possessive(g.name)} program has ended`, short: 'Its program has ended', href: `/coach/groups/${g.id}` }
-      : { kind: 'group', id: g.id, ended: false, text: `${g.name} finishes its program ${when}`, short: `Finishes its program ${when}`, href: `/coach/groups/${g.id}` });
+      ? { kind: 'group', id: g.id, ended: true, text: `${possessive(g.name)} program has ended`, short: 'Its program has ended', href: `/coach/groups/${g.id}?next=1` }
+      : { kind: 'group', id: g.id, ended: false, text: `${g.name} finishes its program ${when}`, short: `Finishes its program ${when}`, href: null });
   }
 
   const seen = new Set<string>();

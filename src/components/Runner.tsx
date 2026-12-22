@@ -66,8 +66,12 @@ function glide(el: () => Element | null | undefined, block: ScrollLogicalPositio
 
 export function Runner({
   title, note, drills, workoutId, sessionRef, back, doneHref, rounds = 1, source,
-  completedDay = null, completedAt, trainer, spec, owner, preview = false, onBack,
+  completedDay = null, completedAt, trainer, spec, owner, preview = false, onBack, week,
 }: {
+  /** How the player's week stood when they opened this, for the finish:
+   *  what was set and done, whether this one adds to it, and what's next
+   *  (with its day, when that's still to come). */
+  week?: { done: number; planned: number; counts: boolean; next: { title: string; day: string | null } | null } | null;
   /** A trainer looking at their own session as a player would: nothing is saved. */
   preview?: boolean;
   /** Shown in a dialog over the page it came from: every way out closes it
@@ -148,6 +152,8 @@ export function Runner({
   const rerunRef = useRef(false);
   const doneBefore = completedDay !== null || !!(completedAt?.length && firstThisWeek(completedAt) !== null);
   useEffect(() => {
+    // A trainer's look at it starts clean each time.
+    if (preview) return;
     try {
       const raw = localStorage.getItem(tickKey);
       if (!raw) return;
@@ -163,6 +169,7 @@ export function Runner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tickKey]);
   const keepTicks = (next: Set<string>) => {
+    if (preview) return;
     try {
       if (next.size) localStorage.setItem(tickKey, JSON.stringify({ at: Date.now(), ids: [...next], again: doneBefore }));
       else localStorage.removeItem(tickKey);
@@ -404,6 +411,16 @@ export function Runner({
             {doneTouches > 0 && <span className="block">{doneTouches.toLocaleString('en-US')} touches on the ball</span>}
           </p>
 
+          {/* How the week stands, once this one's kept: not over a save that failed. */}
+          {week && (save === 'saved' || save === 'queued') && (() => {
+            const n = week.done + (week.counts ? 1 : 0);
+            return (
+              <p className="mt-4 text-title-sm font-bold text-on-surface-brand">
+                {n >= week.planned ? 'That’s your whole week done.' : `${n} of ${week.planned} this week.`}
+                {n < week.planned && week.next && <> Next up{week.next.day ? ` ${week.next.day}` : ''}: {week.next.title}.</>}
+              </p>
+            );
+          })()}
           {preview && <p className="mt-4 text-body font-semibold text-on-surface-brand-variant">This was a preview. Nothing was saved.</p>}
           {/* A trainer's session goes to the trainer: say so, while it's on its
               way or there. If it didn't save, the line below says that instead. */}
@@ -448,7 +465,7 @@ export function Runner({
               {([['easy', 'Easy'], ['right', 'Just right'], ['hard', 'Hard']] as const).map(([k, l]) => (
                 <button key={k} type="button" aria-pressed={feel === k}
                         className={`pressable min-h-[60px] rounded-large border-2 text-body-lg font-bold
-                                    ${feel === k ? 'border-on-surface bg-on-surface text-surface' : 'border-outline text-on-surface'}`}
+                                    ${feel === k ? 'border-primary bg-primary text-on-primary' : 'border-outline text-on-surface'}`}
                         onClick={() => pickFeel(k)}>{l}</button>
               ))}
             </div>
@@ -499,6 +516,11 @@ export function Runner({
     <div className="animate-pop">
       {backControl}
       <h1 className="h-page">{title}</h1>
+      {total > 0 && (
+        <p className="mt-1 text-title-sm font-semibold text-on-surface-variant">
+          {Math.round(total / 60)} min · {drills.length} {drills.length === 1 ? 'drill' : 'drills'}
+        </p>
+      )}
       {/* The trainer once, here, with what they said about it; not on every drill. */}
       {face ? (
         <div className="mt-3 flex items-center gap-3">

@@ -6,6 +6,7 @@ import { addLibrarySession, buildWeeksFor, removeBuiltSession, saveBuiltSession,
 import { removeAddon } from '@/app/(app)/coach/content-actions';
 import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
+import { PickFromList, PickList } from './PickFromList';
 import { useToast } from './Toast';
 import { StatusTag } from './StatusTag';
 import { PreviewDialog, type PreviewAsk } from './PreviewDialog';
@@ -161,7 +162,9 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     setPeeking({ kind, id });
   };
   const minutesOf = (ids: string[]) => ids.reduce((a, id) => a + (byId.get(id)?.minutes ?? 0), 0);
-  const libLabel = (l: LibrarySession) => `${l.name} · ${minutesOf(l.drill_ids)} min`;
+  const libItems = library.map((l) => ({ id: l.id, name: l.name, detail: `${l.drill_ids.length} ${l.drill_ids.length === 1 ? 'drill' : 'drills'} · ${minutesOf(l.drill_ids)} min` }));
+  /** The session whose swap list is open. */
+  const [swapping, setSwapping] = useState<string | null>(null);
 
   // Only tags some drill works on: a focus with nothing behind it builds nothing.
   const tags = useMemo(() => {
@@ -406,26 +409,32 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     const swap = (id: string) => {
       const pick = library.find((l) => l.id === id);
       if (!pick) return;
+      setSwapping(null);
       if (runs?.[s.id]) { fault('They’ve done this session, so it stays as it was.', s.id); return; }
       run(() => swapLibrarySession(s.id, pick.id), undefined, `Swapped for ${pick.name}.`, undefined, s.id);
     };
     return (
       <div className="mt-3">
-        <label className="flex items-center justify-between gap-3 text-body font-semibold text-on-surface">
+        <div className="flex items-center justify-between gap-3 text-body font-semibold text-on-surface">
           Session
           {library.length ? (
-            <select aria-label={`Swap ${s.name} for a session from your Library`} value="" disabled={pending}
-                    onChange={(e) => swap(e.target.value)}
-                    className="h-10 min-w-0 max-w-[15rem] truncate rounded-full border border-outline bg-surface pl-3.5 pr-2 text-body font-semibold">
-              <option value="">{pending ? 'Swapping…' : 'Swap for one of yours'}</option>
-              {library.map((l) => <option key={l.id} value={l.id}>{libLabel(l)}</option>)}
-            </select>
+            <button type="button" id={`swap-${s.id}`} aria-expanded={swapping === s.id} disabled={pending}
+                    onClick={() => setSwapping(swapping === s.id ? null : s.id)} className="btn-ghost btn-sm pressable">
+              {pending ? 'Swapping…' : swapping === s.id ? 'Close' : 'Swap for one of yours'}
+              <span className="sr-only"> ({s.name})</span>
+            </button>
           ) : (
             <span className="text-right text-body-sm font-normal text-on-surface-variant">
               Make sessions under <Link href="/coach/sessions" className="font-semibold text-on-surface underline underline-offset-4">Library</Link> to swap one in.
             </span>
           )}
-        </label>
+        </div>
+        {swapping === s.id && (
+          <div className="mt-3">
+            <PickList items={libItems} placeholder="Find a session" disabled={pending} onPick={swap}
+                      onEscape={() => { setSwapping(null); document.getElementById(`swap-${s.id}`)?.focus(); }} />
+          </div>
+        )}
       </div>
     );
   }
@@ -460,13 +469,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     return (
       <div className="space-y-4 py-1">
         <p className="text-body font-bold text-on-surface">A session from your Library, on top of {first}&rsquo;s week</p>
-        <label className="text-field">
-          <span>Session</span>
-          <select value={addPick} onChange={(e) => setAddPick(e.target.value)}>
-            <option value="">Choose a session</option>
-            {library.map((l) => <option key={l.id} value={l.id}>{libLabel(l)}</option>)}
-          </select>
-        </label>
+        <PickFromList label="Session" items={libItems} value={addPick} onPick={setAddPick} empty="Choose a session" placeholder="Find a session" />
         <label className="text-field">
           <span>Day</span>
           <select value={addDay} onChange={(e) => setAddDay(Number(e.target.value))}>

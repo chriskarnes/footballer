@@ -1,107 +1,117 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { SectionHead, Step } from '@/components/site/SiteChrome';
+import { Row, Rows, SectionHead } from '@/components/site/SiteChrome';
 import { DarkCta, Accent, PhotoBand, SiteHero } from '@/components/site/Photo';
 import strike from '@/assets/site/strike.jpg';
 import teams from '@/assets/site/teams.jpg';
+import players from '@/assets/site/app-players.png';
+import playersPhone from '@/assets/site/app-players-phone.png';
+import train from '@/assets/site/app-train.png';
 
 export const metadata = {
   title: 'Train.futbol: keep your players training between sessions',
   description: 'For private soccer trainers. Give your players drills to do at home between sessions, and see who did them.',
 };
 
+const LIST_ALT = 'A trainer’s list of six players. Two have a Nudge button: one hasn’t started, one has missed sessions. Two missed one last week, and two are on track.';
+
 /**
  * The front door. Written to the private trainer who sees a player about once
- * a week: this is how they stay with that player on the other six days. The
- * player's door is the second thing on the page.
+ * a week: this is how they stay with that player on the other six days. Said
+ * once, in plain words: what a week is like, what it costs, how to start.
+ * Players and parents get a line under the button.
  */
 export default function SiteHome() {
   return (
     <>
-      <SiteHero photo={strike}
+      <SiteHero photo={strike} buttonUp
                 video={{ src: '/site/match.mp4', poster: '/site/match-poster.jpg', delay: 5000, position: '70% 50%' }}
-                alt="A young player in a training bib strikes a ball on an artificial pitch" position="62% 45%"
-                cards={[{ kind: 'done', title: 'Touch and pass', sub: 'Tuesday · 15 min · done', at: { top: 40, right: -12 } }]}>
+                alt="A young player in a training bib strikes a ball on an artificial pitch" position="62% 45%">
         <span className="marker">For private soccer trainers</span>
-        <h1 className="site-wide mt-5 max-w-[15ch] text-[40px] uppercase leading-[.94] text-white sm:text-[64px]">
+        <h1 className="site-wide mt-4 max-w-[15ch] text-[36px] uppercase leading-[.94] text-white sm:mt-5 sm:text-[64px]">
           One session a week. <Accent>Training all week.</Accent>
         </h1>
-        <p className="mt-6 max-w-[31rem] text-[17px] leading-relaxed text-site-pale sm:text-[19px]">
+        <p className="mt-4 max-w-[31rem] text-[16px] leading-relaxed text-site-pale sm:mt-6 sm:text-[19px]">
           Most players see their private trainer once a week. Train.futbol is for the other six days.
           You pick drills for your players to do at home, and you see who did them.
         </p>
+        <Link href="/start" className="btn-accent mt-5 sm:mt-8">Get started</Link>
+        <p className="mt-5 text-[15px] text-site-pale">
+          Player or parent? <Link href="/players" className="font-semibold text-white underline underline-offset-4">Find your trainer</Link>.
+        </p>
       </SiteHero>
 
-      {/* The two doors sit across the fold, half in the dark and half out. */}
-      <section className="relative -mt-24 grid gap-4 sm:-mt-28 sm:grid-cols-2">
-        <Door href="/trainers" dark eyebrow="I'm a trainer" title="Train them all week"
-              body="Give them drills to do at home between sessions, and see who did them." cta="How it works" />
-        <Door href="/players" eyebrow="I'm a player or parent" title="Find your trainer"
-              body="Get the drills your trainer picked for you, and do them before your next session." cta="Find my trainer" />
+      <section className="mt-12 sm:mt-16">
+        <SectionHead title="How a week goes" />
+        <Rows>
+          <Row title="After you train them">
+            Pick two or three short sessions for them to do at home. Use the drills you already teach.
+            If you&rsquo;ve filmed one, paste the YouTube link and it plays right in the session.
+          </Row>
+          <Row title="While they&rsquo;re at home">
+            They open your page on their phone, watch the drill, do it and tick it off. A session takes 15 to 30 minutes.
+          </Row>
+          <Row title="Before you see them again">
+            Your list shows who trained and who didn&rsquo;t. If someone&rsquo;s gone quiet, the reminder is already
+            written. You read it over and send it.
+          </Row>
+        </Rows>
+      </section>
+
+      {/* The app itself, from the Kestrel demo academy (npm run seed:kestrel), light
+          mode, at 2x. The list is one group, U12 Technical, cropped to its rows:
+          whole pages were too small to read here. The two versions of it are the
+          same six players, and only the one that shows is downloaded. */}
+      <section className="mt-24">
+        <SectionHead title="What you see, and what they see" />
+        <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_17rem] lg:items-start lg:gap-12">
+          <div>
+            <figure>
+              <div className="hidden overflow-hidden rounded-[24px] border border-site-ink/15 bg-white sm:block">
+                <Image src={players} alt={LIST_ALT} sizes="(min-width: 1024px) 640px, 100vw" className="h-auto w-full" />
+              </div>
+              <div className="overflow-hidden rounded-[24px] border border-site-ink/15 bg-white sm:hidden">
+                <Image src={playersPhone} alt={LIST_ALT} sizes="100vw" className="h-auto w-full" />
+              </div>
+              <figcaption className="mt-4 max-w-[34rem] text-[16px] leading-relaxed text-on-surface-variant">
+                <b className="font-bold text-on-surface">Your list.</b> Whoever needs you is at the top. Nudge opens the reminder,
+                ready for you to read and send.
+              </figcaption>
+            </figure>
+            <p className="mt-6 max-w-[34rem] text-[14px] leading-relaxed text-on-surface-variant">
+              This is Kestrel, a training group we made up for demos, so none of these players are real.
+            </p>
+          </div>
+          <figure>
+            <div className="max-w-[17rem] overflow-hidden rounded-[24px] border border-site-ink/15 bg-white">
+              <Image src={train} alt="A player&rsquo;s phone: done for today, two of five sessions finished this week, and the next one set for Thursday."
+                     sizes="272px" className="h-auto w-full" />
+            </div>
+            <figcaption className="mt-4 max-w-[34rem] text-[16px] leading-relaxed text-on-surface-variant">
+              <b className="font-bold text-on-surface">Their week.</b> Under your name and in your colors.
+            </figcaption>
+          </figure>
+        </div>
       </section>
 
       <PhotoBand photo={teams} alt="Young players from two teams around a goal during a match" position="45% 55%"
-                 eyebrow="Between sessions" title="Players improve on the days you don&rsquo;t see them.">
-        In an hour with you, a player learns what to work on. The touches at home are what make it stick.
-        Your drills keep them on the right things until you see them again.
+                 title="Players improve on the days you don&rsquo;t see them">
+        In an hour with you, a player learns what to work on. How well it sticks depends on how much they touch
+        the ball before the next one.
       </PhotoBand>
 
+      {/* The same price as /trainers#pricing: change one, change both. */}
       <section className="mt-24">
-        <SectionHead eyebrow="What it does" title="Make one session go further." />
-        <ul className="mt-8 grid gap-4 sm:grid-cols-3">
-          <Point title="More time on the ball">
-            Two or three sessions at home add 30 to 90 minutes on the ball a week.
-          </Point>
-          <Point title="Sessions that build">
-            Players practice what you showed them last week. When you see them next, you move on to the next thing.
-          </Point>
-          <Point title="Their trainer all week">
-            Your drills, your videos and your notes are on their phone every day, on a page with your name on it.
-          </Point>
-        </ul>
+        <SectionHead title="Free for trainers">
+          Families pay $10 a month for each player, and the first 7 days are free. If you&rsquo;d rather charge your
+          players yourself, we bill you $5 a month for each one instead. There&rsquo;s no setup fee and no contract.
+        </SectionHead>
+        <Link href="/trainers#pricing" className="mt-4 inline-flex min-h-11 items-center text-[15px] font-semibold text-site-ink underline underline-offset-4">More about pricing</Link>
       </section>
 
-      <section className="mt-24">
-        <SectionHead eyebrow="How it works" title="How a week goes." />
-        <ol className="mt-8 grid gap-4 sm:grid-cols-3">
-          <Step n="1" title="You pick the drills">
-            After your session, pick two or three short sessions for the week, like ball mastery or first touch.
-          </Step>
-          <Step n="2" title="Your player trains at home">
-            Each session is a list of drills, with videos that play right in the app. A session takes 15 to 30 minutes.
-          </Step>
-          <Step n="3" title="You see who did it">
-            When a player finishes a session, you see it. If a player falls behind, you can send a reminder in one tap.
-          </Step>
-        </ol>
-      </section>
-
-      <DarkCta title="Set up your first week." href="/start" cta="Get started">
-        Tell us how you train. We&rsquo;ll build your page and your first sessions with you.
-        Player or parent? <Link href="/players" className="font-semibold text-white underline underline-offset-4">Find your trainer</Link>.
+      <DarkCta title="Tell us how you train" href="/start" cta="Get started">
+        We&rsquo;re new, and we set up every trainer by hand. Send us a few lines and we&rsquo;ll email you within a day or two.
       </DarkCta>
     </>
-  );
-}
-
-function Door({ href, eyebrow, title, body, cta, dark }: { href: string; eyebrow: string; title: string; body: string; cta: string; dark?: boolean }) {
-  return (
-    <Link href={href} className={`pressable group relative flex flex-col overflow-hidden rounded-[26px] p-7 sm:p-9
-      shadow-[0_8px_24px_-16px_rgb(var(--site-ink-rgb)/.3)] ${dark ? 'bg-site-deep text-white ring-1 ring-white/10' : 'bg-site-accent text-site-ink'}`}>
-      <span className={`text-[11.5px] font-extrabold uppercase tracking-[.16em] ${dark ? 'text-site-accent' : 'text-site-ink/70'}`}>{eyebrow}</span>
-      <span className="site-wide mt-3 text-[26px] uppercase leading-[1] sm:text-[30px]">{title}</span>
-      <span className={`mt-3 text-[15px] leading-relaxed ${dark ? 'text-site-pale' : 'text-site-ink/80'}`}>{body}</span>
-      <span className={`mt-7 inline-flex min-h-[44px] items-center self-start rounded-full border px-5 text-[14px] font-bold transition-colors
-        ${dark ? 'border-white/45 text-white group-hover:bg-white/10' : 'border-site-ink text-site-ink group-hover:bg-site-ink/[.08]'}`}>{cta}</span>
-    </Link>
-  );
-}
-
-/** One thing the trainer gets out of it: a plain card, no number. */
-function Point({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <li className="card-flat p-6">
-      <h3 className="h-card text-on-surface">{title}</h3>
-      <p className="mt-2 text-[14.5px] leading-relaxed text-on-surface-variant">{children}</p>
-    </li>
   );
 }

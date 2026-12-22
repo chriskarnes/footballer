@@ -23,21 +23,15 @@ export function Duotone({ photo, alt, position = '50% 50%', tone = 'pale', sizes
 }
 
 /**
- * A row lifted straight from the app, worded exactly as the app words it:
- * `done` is a finished session in a player's week, `player` is a line on the
- * trainer's dashboard. `at` places it in the hero (wide screens only), clear
- * of the photo's subject.
- */
-export type HeroCard = { at: React.CSSProperties; title: string; sub: string; kind: 'done' | 'player' };
-
-/**
  * The top of every site page: deep navy under the header, a duotone photo
  * bleeding off the right, and the navy fading to paper below it, so each
  * page goes from dark to light. Without a photo it is the same dark top, for
  * forms.
  */
-export function SiteHero({ photo, video, alt, position, cards = [], children }: {
-  photo?: StaticImageData; alt?: string; position?: string; cards?: HeroCard[]; children: React.ReactNode;
+export function SiteHero({ photo, video, alt, position, buttonUp = false, children }: {
+  photo?: StaticImageData; alt?: string; position?: string; children: React.ReactNode;
+  /** On a phone, the words start higher over the photo, so the button under them is on the first screen. */
+  buttonUp?: boolean;
   /**
    * A short silent loop in place of the photo, with the same treatment. Given
    * a photo as well and a `delay` (ms), the photo shows first and the loop
@@ -51,18 +45,20 @@ export function SiteHero({ photo, video, alt, position, cards = [], children }: 
   // for up front, ahead of the clip. (A photo is preloaded by <Duotone>.)
   if (video && !photo) preload(video.poster, { as: 'image', fetchPriority: 'high' });
   return (
-    <section className={`site-dark relative isolate ${media ? 'pt-[250px] sm:pt-20' : 'pt-12 sm:pt-16'} pb-32 sm:pb-40`}>
+    <section className={`site-dark relative isolate ${media ? `${buttonUp ? 'pt-[160px]' : 'pt-[250px]'} sm:pt-20` : 'pt-12 sm:pt-16'} pb-28 [--fade:7rem] sm:pb-36 sm:[--fade:9rem]`}>
       {/* The ground: navy, a blue glow where the photo is, then paper. (A warm
           glow over navy reads muddy.) */}
       <div aria-hidden className={`absolute ${BLEED} -top-px bottom-0 -z-30`}
            style={{ background: [
              'radial-gradient(60% 55% at 78% 30%, rgb(var(--site-sky-rgb) / .16), transparent 70%)',
+             // All of it below the words (--fade is the bottom padding), so pale text is
+             // never on the pale part, however tall the page's words are.
              // Navy all the way down to the paper, through mid and pale, never grey:
              // the two middle stops are mixed in oklab so they keep the hue.
-             'linear-gradient(to bottom, var(--site-ink) 0%, var(--site-deep) 55%, '
-               + 'color-mix(in oklab, var(--site-deep) 45%, var(--site-mid)) 70%, '
-               + 'color-mix(in oklab, var(--site-mid) 38%, var(--site-pale)) 84%, '
-               + 'var(--site-pale) 93%, var(--site-paper) 100%)',
+             'linear-gradient(to bottom, var(--site-ink) 0%, var(--site-deep) calc(100% - var(--fade)), '
+               + 'color-mix(in oklab, var(--site-deep) 45%, var(--site-mid)) calc(100% - .68 * var(--fade)), '
+               + 'color-mix(in oklab, var(--site-mid) 38%, var(--site-pale)) calc(100% - .38 * var(--fade)), '
+               + 'var(--site-pale) calc(100% - .16 * var(--fade)), var(--site-paper) 100%)',
            ].join(', ') }} />
 
       {media && (
@@ -75,30 +71,8 @@ export function SiteHero({ photo, video, alt, position, cards = [], children }: 
         </div>
       )}
 
-      {/* Little pieces of the app, pinned over the photo. */}
-      {cards.map((c, i) => (
-        <div key={i} aria-hidden className="pointer-events-none absolute z-10 hidden lg:block" style={c.at}>
-          <Card c={c} />
-        </div>
-      ))}
-
       <div className="relative">{children}</div>
     </section>
-  );
-}
-
-function Card({ c }: { c: HeroCard }) {
-  return (
-    <div className="flex w-[260px] -rotate-2 items-center gap-3 rounded-2xl border border-white/15 bg-white/10 px-4 py-3
-                    shadow-[0_6px_18px_-10px_rgba(0,0,0,.35)] backdrop-blur-md">
-      {c.kind === 'done'
-        ? <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-site-accent text-[14px] font-black text-site-ink">✓</span>
-        : <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-site-accent" />}
-      <span className="min-w-0">
-        <span className={`block truncate text-[14px] font-bold text-white ${c.kind === 'done' ? 'line-through decoration-white/40' : ''}`}>{c.title}</span>
-        <span className="block text-[12px] text-site-pale/80">{c.sub}</span>
-      </span>
-    </div>
   );
 }
 
@@ -108,11 +82,11 @@ export function Accent({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * A loud photo band between light sections: sky duotone, an accent label, and
- * the line in wide type on a dark foot.
+ * A loud photo band between light sections: sky duotone, and one line with a
+ * sentence under it on a dark foot.
  */
-export function PhotoBand({ photo, alt, position = '50% 50%', eyebrow, title, children }: {
-  photo: StaticImageData; alt: string; position?: string; eyebrow: string; title: string; children?: React.ReactNode;
+export function PhotoBand({ photo, alt, position = '50% 50%', title, children }: {
+  photo: StaticImageData; alt: string; position?: string; title: string; children?: React.ReactNode;
 }) {
   return (
     <section className="relative isolate mt-24 flex min-h-[420px] items-end overflow-hidden rounded-[28px] sm:min-h-[500px]">
@@ -122,8 +96,7 @@ export function PhotoBand({ photo, alt, position = '50% 50%', eyebrow, title, ch
       <div className="absolute inset-0 -z-10"
            style={{ background: 'linear-gradient(to top, rgb(var(--site-ink-rgb) / .96) 0%, rgb(var(--site-ink-rgb) / .75) 38%, rgb(var(--site-ink-rgb) / 0) 72%)' }} />
       <div className="max-w-[44rem] p-7 sm:p-10">
-        <span className="marker">{eyebrow}</span>
-        <h2 className="site-wide mt-4 text-[30px] uppercase leading-[.98] text-white sm:text-[48px]">{title}</h2>
+        <h2 className="font-brand text-[28px] font-extrabold leading-[1.08] tracking-brand-snug text-white sm:text-[34px]">{title}</h2>
         {children && <p className="mt-4 max-w-[34rem] text-[16px] leading-relaxed text-site-pale">{children}</p>}
       </div>
     </section>
@@ -135,10 +108,8 @@ export function DarkCta({ title, children, href, cta }: {
   title: string; children: React.ReactNode; href: string; cta: string;
 }) {
   return (
-    <section className="relative isolate mt-24 overflow-hidden rounded-[28px] bg-site-ink px-7 py-12 sm:px-12 sm:py-16">
-      <div aria-hidden className="absolute inset-0 -z-10"
-           style={{ background: 'radial-gradient(70% 90% at 100% 0%, rgb(var(--site-sky-rgb) / .14), transparent 60%)' }} />
-      <h2 className="site-wide max-w-[16ch] text-[32px] uppercase leading-[.98] text-white sm:text-[46px]">{title}</h2>
+    <section className="site-dark mt-24 rounded-[28px] bg-site-ink px-7 py-12 sm:px-12 sm:py-16">
+      <h2 className="font-brand text-[30px] font-extrabold leading-[1.06] tracking-brand-snug text-white sm:text-[38px]">{title}</h2>
       <p className="mt-4 max-w-[34rem] text-[16px] leading-relaxed text-site-pale">{children}</p>
       <Link href={href} className="btn-accent mt-8">{cta}</Link>
     </section>

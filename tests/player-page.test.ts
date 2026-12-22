@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { pastWeekLine, pastWeeks, progress, summaryOf, weekRange, type PlanDay } from '../src/lib/progress';
+import { foldQuiet, pastWeekLine, pastWeeks, progress, summaryOf, weekRange, type PlanDay } from '../src/lib/progress';
 
 const now = new Date('2026-12-09T18:00:00Z'); // a Wednesday; this week starts Mon Dec 7
 const plan = (...days: number[]): PlanDay[] => days.map((weekday) => ({ weekday, slot: 0, kind: 'technical' }));
@@ -66,4 +66,15 @@ test('history: no week from before they joined, or before what was read', () => 
   assert.deepEqual(read.map((w) => w.monday), ['2026-11-30', '2026-11-23']);
   // Joined this week: nothing to show.
   assert.deepEqual(pastWeeks({ done: [], tz: 'UTC', now, joined: '2026-12-08T10:00:00Z' }), []);
+});
+
+test('quiet weeks in a row are one row; one alone, and one where something was set, stay', () => {
+  const week = (monday: string, n = 0, set: { planned: number; done: number } | null = null) =>
+    ({ monday, sessions: Array.from({ length: n }, () => at(monday)), set });
+  const say = (r: ReturnType<typeof foldQuiet>) => r.map((x) => ('week' in x ? x.week.monday : `${x.from}..${x.to} ${x.weeks}`));
+  assert.deepEqual(say(foldQuiet([week('2026-12-07'), week('2026-11-30', 1)])), ['2026-12-07', '2026-11-30']);
+  assert.deepEqual(say(foldQuiet([week('2026-12-14', 0, { planned: 3, done: 0 }), week('2026-12-07'), week('2026-11-30'), week('2026-11-23', 2)])),
+    ['2026-12-14', '2026-11-30..2026-12-07 2', '2026-11-23']);
+  assert.deepEqual(say(foldQuiet([week('2026-12-07'), week('2026-11-30'), week('2026-11-23')])), ['2026-11-23..2026-12-07 3']);
+  assert.equal(weekRange('2026-11-30', '2026-12-07'), 'Nov 30 – Dec 13');
 });

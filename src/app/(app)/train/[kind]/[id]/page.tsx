@@ -12,10 +12,12 @@ import type { DrillRow } from '@/lib/academy-week';
 import type { Exercise } from '@/lib/types';
 import { asExercise } from '@/lib/as-exercise';
 import { getMyWeek, getTrainer } from '@/lib/player-week';
+import { setItems } from '@/lib/academy-week';
 
 export const metadata = { title: 'Session', robots: { index: false } };
 
-/** A trainer's drill, in the shape the runner draws. */
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
 /**
  * Runs a session from the trainer's week: /train/session/<id> for a program
  * session, /train/custom/<id> for one from a week built for them, /train/addon/<id> for a "just for you" drill. RLS decides what
@@ -80,7 +82,14 @@ export default async function TrainerSessionPage({ params, searchParams }: {
   // What the trainer said about this session, said once at the top of it.
   // Who's signed in goes with it: a finish kept on the phone (no signal, or
   // the sign-in lapsed) is theirs even when the phone's own session is gone.
-  const mine = { trainer, completedDay, note: item?.note ?? null, owner: v.user.id };
+  // For the finish: where the week will stand, and what's next in it.
+  const set = week && !history ? setItems(week.items) : [];
+  const next = set.find((i) => !i.done && i !== item);
+  const stands = week && set.length ? {
+    done: set.filter((i) => i.done).length, planned: set.length, counts: !!item && set.includes(item) && !item.done,
+    next: next ? { title: next.title, day: next.weekday > week.today ? DAYS[next.weekday] : next.weekday === week.today ? 'today' : null } : null,
+  } : null;
+  const mine = { week: stands, trainer, completedDay, note: item?.note ?? null, owner: v.user.id };
 
   // Not in this academy. A player in two academies sees both in their
   // history, and "Do it again" lands here on whichever address they're on:

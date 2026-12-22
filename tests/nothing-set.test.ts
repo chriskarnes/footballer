@@ -44,11 +44,11 @@ const base = { programs, memberships, playerPrograms: [] };
 test('a group in its last week finishes Sunday; the week after, it has ended', () => {
   // Four weeks from Oct 26: Nov 16 to 22 is week 4.
   const last = programEnds({ ...base, today: '2026-11-18', groups: groups('2026-10-26') });
-  assert.deepEqual(last.map((e) => [e.text, e.short, e.ended, e.href]), [['U14 Attackers finishes its program Sunday', 'Finishes its program Sunday', false, '/coach/groups/g1']]);
+  assert.deepEqual(last.map((e) => [e.text, e.short, e.ended, e.href]), [['U14 Attackers finishes its program Sunday', 'Finishes its program Sunday', false, null]]);
   const sunday = programEnds({ ...base, today: '2026-11-22', groups: groups('2026-10-26') });
   assert.equal(sunday[0].text, 'U14 Attackers finishes its program today');
   const after = programEnds({ ...base, today: '2026-11-25', groups: groups('2026-10-26', 'U10 Ball Masters') });
-  assert.deepEqual(after.map((e) => [e.text, e.ended]), [['U10 Ball Masters’ program has ended', true]]);
+  assert.deepEqual(after.map((e) => [e.text, e.ended, e.href]), [['U10 Ball Masters’ program has ended', true, '/coach/groups/g1?next=1']]);
 });
 
 test('running, not started, archived, or nobody left following it: nothing said', () => {

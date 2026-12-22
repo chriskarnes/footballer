@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { shortDate } from '@/lib/dates';
 import { notFound } from 'next/navigation';
 import { staffOnly } from '@/components/coach/Gate';
-import { AddedThisWeek, GroupDetails, GroupMembers } from '@/components/coach/GroupParts';
+import { AddedThisWeek, GroupDetails, GroupMembers, PickProgram } from '@/components/coach/GroupParts';
 import { AddToThisWeek } from '@/components/coach/AddToThisWeek';
 import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
 import { NudgeAll } from '@/components/coach/NudgeAll';
@@ -11,8 +11,9 @@ import { loadContent } from '@/lib/academy-data';
 import { loadPlayers } from '@/lib/coach-data';
 import { LoadFailed } from '@/components/coach/LoadFailed';
 import { groupAddDay, isBuilt, meetingLabel, programWeek, sessionsForWeek, teamDays } from '@/lib/academy-week';
-import { programEnds } from '@/lib/program-end';
+import { PICK_LATER, programEnds } from '@/lib/program-end';
 import { addDays, detailOf, localDate, byAttention, mondayOf, weekdayOf } from '@/lib/progress';
+import { Avatar } from '@/components/Avatar';
 import { PageHead } from '@/components/coach/PageHead';
 import { rosterMarks } from '@/lib/membership-server';
 import { nudgeDraft } from '@/lib/nudge';
@@ -35,11 +36,14 @@ export const metadata = { title: 'Group', robots: { index: false } };
  * they do on the player list: "Hasn't started" in red beside someone who
  * can't open their training was noise.
  */
-export default async function GroupPage({ params }: {
+export default async function GroupPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
+  /** next=1: here to pick its next program, so the form opens at it. */
+  searchParams: Promise<{ next?: string }>;
 }) {
   const { id } = await params;
-  const gate = await staffOnly(`/coach/groups/${id}`);
+  const pick = (await searchParams).next === '1';
+  const gate = await staffOnly(`/coach/groups/${id}${pick ? '?next=1' : ''}`);
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
   // One round: loadPlayers is handed the content's promise (on its own it
@@ -86,6 +90,9 @@ export default async function GroupPage({ params }: {
   const sunday = addDays(monday, 6);
   const range = `${fmt(monday, { month: 'short', day: 'numeric' })} – ${fmt(sunday, monday.slice(5, 7) === sunday.slice(5, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
   const startsLater = !!g.starts_on && g.starts_on > today;
+  // Nothing to follow: no program, or one that's over.
+  const needsProgram = !g.archived && !n && !startsLater;
+  const PICK = 'font-semibold text-on-surface underline underline-offset-4';
   // When its program runs, first day to last: "Nov 9 – Dec 20". Which week
   // it's on is in At home this week, so this row adds the dates, not that.
   const dates = program && g.starts_on
@@ -139,8 +146,9 @@ export default async function GroupPage({ params }: {
                 action={!!members.length && <NoteButton group={g.id} className="btn-ghost btn-sm pressable">Send a note</NoteButton>}>
         {[when && `Meets ${when}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ')}
         {ending && (
-          <span role="status" className="mt-1 block">
-            <b className="font-semibold text-on-surface">{ending.short}.</b> Choose what&rsquo;s next under Group details.
+          <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span role="status"><b className="font-semibold text-on-surface">{ending.short}.</b>{!ending.ended && ` ${PICK_LATER}`}</span>
+            {ending.ended && <PickProgram className="btn-primary btn-sm pressable">Pick what&rsquo;s next</PickProgram>}
           </span>
         )}
       </PageHead>
@@ -161,23 +169,26 @@ export default async function GroupPage({ params }: {
               return {
                 userId: p.user_id, name: p.name, faded: out,
                 body: (
-                  <Link href={`/coach/players/${p.user_id}`} className="group min-w-0 flex-1">
+                  <Link key="body" href={`/coach/players/${p.user_id}`} className="group flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar name={p.name} soft className="size-10 text-body-lg" />
+                    <span className="min-w-0 flex-1">
                     <span className="block truncate text-body-lg font-bold text-on-surface group-hover:underline group-hover:underline-offset-4">{p.name}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-on-surface-variant">
                       {out ? <InactiveTag /> : <><StatusTag status={p.progress.nothingSet ? 'none' : p.progress.status}>{p.progress.reason}</StatusTag>{detail && <span>{detail}</span>}</>}
                     </span>
                     {!out && onCustom.has(p.user_id) && <span className="mt-1 block text-body-sm text-on-surface-variant">{CUSTOM_NOTE}</span>}
+                    </span>
                   </Link>
                 ),
                 // Red only: never on nothing set (the trainer's to fix) or inactive.
                 action: !out && !g.archived && !p.progress.nothingSet && p.progress.status === 'bad'
-                  ? <NoteButton to={p.user_id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton>
+                  ? <NoteButton key="action" to={p.user_id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton>
                   : null,
               };
             })}
             empty={!g.archived && <p className="px-4 py-4 text-body text-on-surface-variant">No one in it yet. Add players below, and they get its program&rsquo;s sessions from their next one.</p>}
             foot={g.archived ? <p className="py-2.5 text-body text-on-surface-variant">Finished, so no one gets its sessions. Bring it back under Group details to change who&rsquo;s in it.</p>
-              : !players.length ? <p className="py-2.5 text-body text-on-surface-variant">No players yet. <Link href="/coach/team" className="font-semibold text-on-surface underline underline-offset-4">Invite them from Settings</Link>.</p>
+              : !players.length ? <p className="py-2.5 text-body text-on-surface-variant">No players yet. <Link href="/coach" className="font-semibold text-on-surface underline underline-offset-4">Invite them from Players</Link>.</p>
               : undefined}
             people={g.archived ? [] : others.map((p) => {
               const elsewhere = c.groups.filter((x) => !x.archived
@@ -196,10 +207,10 @@ export default async function GroupPage({ params }: {
         <h2 className="h-card">At home this week</h2>
         <p className="mt-0.5 text-body-sm leading-snug text-on-surface-variant">
           {g.archived ? 'Finished, so no one gets its sessions.'
-            : !program ? (pushed.length ? 'No program yet. Choose one under Group details.' : 'No program yet, so players get nothing at home. Choose one under Group details.')
+            : !program ? <>{pushed.length ? 'No program yet.' : 'No program yet, so players get nothing at home.'} <PickProgram className={PICK}>Choose one</PickProgram></>
             : n ? `${program.name} · Week ${n} of ${program.weeks}`
             : startsLater ? `${program.name} starts ${shortDate(g.starts_on!)}`
-            : `${program.name} has ended. Choose another under Group details.`}
+            : <>{program.name} has ended.{!ending && <> <PickProgram className={PICK}>Choose another</PickProgram></>}</>}
         </p>
         {!!homework.length && (
           <ul className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
@@ -224,7 +235,7 @@ export default async function GroupPage({ params }: {
 
       <div className="order-4 mt-3 xl:order-none xl:mt-0">
         <GroupDetails key={[g.name, g.program_id, g.meets_weekday, g.meets_time, g.starts_on, g.archived].join('|')}
-          group={g} programs={c.programs} today={today}
+          group={g} programs={c.programs} today={today} pick={pick && needsProgram}
           // Only what the page doesn't say above: the program is in At home
           // this week unless it's finished, and the day is in the header line.
           lines={[

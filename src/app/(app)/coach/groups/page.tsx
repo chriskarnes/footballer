@@ -86,7 +86,7 @@ export default async function GroupsPage() {
                         <p className="flex items-baseline justify-between gap-3 text-body-sm">
                           <span className="min-w-0 truncate font-semibold text-on-surface">{program.name}</span>
                           <span className="shrink-0 text-on-surface-variant">
-                            {n ? `Week ${n} of ${program.weeks}` : ending ? 'Finishing' : g.starts_on && g.starts_on > today ? `Starts ${shortDate(g.starts_on)}` : 'Ended'}
+                            {n ? `Week ${n} of ${program.weeks}` : g.starts_on && g.starts_on > today ? `Starts ${shortDate(g.starts_on)}` : 'Ended'}
                           </span>
                         </p>
                         <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-container-high">
@@ -103,7 +103,7 @@ export default async function GroupsPage() {
                       <StatusDot status={ending ? 'none' : behind.length ? 'warn' : unset ? 'none' : 'good'} />
                       {/* Names truncate; the ending's call to act wraps rather than lose its end. */}
                       <span className={`min-w-0 ${ending ? '' : 'truncate'}`}>
-                        {ending ? `${ending.short}. Pick what’s next.`
+                        {ending ? (ending.ended ? `${ending.short}. Pick what’s next.` : ending.short)
                           : behind.length
                           ? `${names(behind.map((p) => p.first))} ${behind.length === 1 ? 'needs' : 'need'} a nudge`
                           : unset ? `${unset} with nothing set this week`

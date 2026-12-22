@@ -23,8 +23,7 @@ export default async function PlayersPage() {
   return (
     <>
       <SiteHero video={{ src: '/site/goal.mp4', poster: '/site/goal-poster.jpg' }}
-                alt="A young player cuts past a defender and scores, the cut and shot in slow motion" position="55% 50%"
-                cards={[{ kind: 'done', title: 'Both feet', sub: 'Wed · 24 min · U12 Tuesday', at: { top: 40, right: -12 } }]}>
+                alt="A young player cuts past a defender and scores, the cut and shot in slow motion" position="55% 50%">
         <span className="marker">For players and parents</span>
         <h1 className="site-wide mt-5 max-w-[12ch] text-[40px] uppercase leading-[.94] text-white sm:text-[64px]">
           Find your <Accent>trainer.</Accent>
@@ -42,8 +41,8 @@ export default async function PlayersPage() {
       </SiteHero>
 
       <section className="mt-24">
-        <SectionHead eyebrow="What you get" title="Your trainer's drills, for the days between sessions." />
-        <ol className="mt-8 grid gap-4 sm:grid-cols-3">
+        <SectionHead title="Your trainer&rsquo;s drills, for the days between sessions" />
+        <ol className="mt-8 divide-y divide-outline-variant border-y border-outline-variant">
           <Step n="1" title="Your trainer picks your week">
             After your session, your trainer picks drills for the days ahead. Open the app and today&rsquo;s session is ready.
           </Step>

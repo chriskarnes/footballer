@@ -31,7 +31,9 @@ const PLACES = [
 // Pages that use the width: tables and two-column views.
 const WIDE = [/^\/coach$/, /^\/coach\/week$/, /^\/coach\/groups$/, /^\/coach\/content$/, /^\/coach\/sessions$/, /^\/coach\/drills$/, /^\/coach\/players\/[^/]+$/,
   // One group: its week beside its details, as a player's page is. Not /new, which is a form.
-  /^\/coach\/groups\/(?!new$)[^/]+$/];
+  /^\/coach\/groups\/(?!new$)[^/]+$/,
+  // The session builder: the session beside the drills to put in it.
+  /^\/coach\/sessions\/[^/]+$/, /^\/coach\/programs\/[^/]+\/session$/];
 
 function isOn(path: string, match: readonly string[]) {
   return match.some((m) => m === '/coach' ? path === '/coach' : path === m || path.startsWith(`${m}/`));
@@ -48,7 +50,7 @@ export function CoachFrame({ brand, children }: { brand: React.ReactNode; childr
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-outline-variant coach-rail px-3 py-6 lg:flex">
         <div className="px-3">{brand}</div>
         <p className="mt-1 px-3 text-caption font-semibold text-on-surface-variant">Trainer</p>
-        <nav className="mt-8 flex flex-col gap-1" aria-label="Trainer area">
+        <nav className="coach-nav mt-8 flex flex-col gap-1" aria-label="Trainer area">
           {PLACES.map((p) => {
             const on = isOn(path, p.match);
             return (
@@ -82,7 +84,7 @@ export function CoachFrame({ brand, children }: { brand: React.ReactNode; childr
           player's is (TabBar): every place named under its icon, and the one
           you're on in the brand's ink with a short bar under it. Only the
           lit one used to be named, which left three icons to guess at. */}
-      <nav className="safe-b safe-x pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center lg:hidden" aria-label="Trainer area">
+      <nav className="coach-nav safe-b safe-x pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center lg:hidden" aria-label="Trainer area">
         <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-outline-variant tabbar-surface p-1.5 shadow-level2 backdrop-blur-xl">
           {PLACES.map((p) => {
             const on = isOn(path, p.match);

@@ -35,7 +35,7 @@ export async function staffOnly(next: string) {
       </div></Note> };
   }
   if (!v.user) {
-    return { page: <Note title={`${v.academy.name} trainers`}>Sign in with your trainer account.<div className="mt-5"><SignIn next={next} /></div></Note> };
+    return { page: <Note title="Sign in">Use your trainer account for {v.academy.name}.<div className="mt-5"><SignIn next={next} /></div></Note> };
   }
   if (!v.staff) {
     // A player who wandered in has somewhere to go back to: their own training.
@@ -51,9 +51,10 @@ export async function staffOnly(next: string) {
   return { viewer: v as typeof v & { academy: NonNullable<typeof v.academy>; user: NonNullable<typeof v.user> } };
 }
 
+/** data-gate hides the trainer menu (globals.css): none of it opens from here. */
 function Note({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="pt-6">
+    <div data-gate className="pt-6">
       <p className="eyebrow mb-3">Trainer</p>
       <h1 className="h-page">{title}</h1>
       <div className="mt-3 text-body leading-relaxed text-on-surface-variant">{children}</div>

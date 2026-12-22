@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { PageHead } from './PageHead';
 import { LIBRARY_VIEWS, ViewTabs } from './ViewTabs';
 import { youtubeId } from '@/lib/video';
@@ -23,78 +22,6 @@ export function LibraryHead({ on, counts, action, children }: {
               tabs={<ViewTabs tabs={LIBRARY_VIEWS.map((t, i) => ({ ...t, count: count[i] }))} on={on} />}>
       {children}
     </PageHead>
-  );
-}
-
-type Row = { id: string; href: string; name: string; mark?: React.ReactNode; madeOf: string; size: string;
-  /** Names (the sessions or programs it's in), or a line said as is. */
-  used: string | string[] };
-
-/**
- * Where a thing is used, in a line that fits: the first name and how many
- * more, "Foundations +2". The +2 stays when a long name is cut short, so a
- * row never passes for one place. The item's own page has the full list.
- */
-function Used({ used, lead = '' }: { used: string | string[]; lead?: string }) {
-  const [first, more] = typeof used === 'string' ? [used, 0] : [used[0], used.length - 1];
-  return (
-    <>
-      <span className="truncate">{lead}{first}</span>
-      {/* A real space, so it reads "Foundations +2" aloud too. */}
-      {more > 0 && <span className="shrink-0">&nbsp;+{more}</span>}
-    </>
-  );
-}
-
-/**
- * A Library page's list. All three share their columns (the name, what it's
- * made of, how big, where it's used), so programs, sessions and drills read
- * alike, each pointing at the next. On a phone, a list with the same facts
- * under each name.
- */
-export function LibraryTable({ cols, rows }: { cols: [string, string, string, string]; rows: Row[] }) {
-  return (
-    <>
-      <ul className="card divide-y divide-outline-variant lg:hidden">
-        {rows.map((r) => (
-          <li key={r.id}>
-            <Link href={r.href} className="flex items-center gap-3.5 px-4 py-3.5">
-              {r.mark}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body-lg font-semibold text-on-surface">{r.name}</span>
-                <span className="mt-0.5 block truncate text-body-sm text-on-surface">{r.madeOf}</span>
-                <span className="mt-0.5 flex text-body-sm text-on-surface-variant"><Used used={r.used} lead={`${r.size} · `} /></span>
-              </span>
-              <span aria-hidden="true" className="text-on-surface-variant">›</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      <div className="card hidden overflow-hidden lg:block">
-        <table className="w-full table-fixed text-left text-body">
-          <colgroup><col className="w-[30%]" /><col /><col className="w-[17%]" /><col className="w-[23%]" /></colgroup>
-          <thead className="border-b border-outline-variant eyebrow">
-            <tr>{cols.map((c) => <th key={c} scope="col" className="px-5 py-3 font-semibold">{c}</th>)}</tr>
-          </thead>
-          <tbody className="divide-y divide-outline-variant">
-            {rows.map((r) => (
-              <tr key={r.id} className="relative hover:bg-surface-container-low">
-                <td className="px-5 py-3 font-semibold text-on-surface">
-                  <span className="flex min-h-10 items-center gap-3.5">
-                    {r.mark}
-                    <Link href={r.href} className="truncate after:absolute after:inset-0">{r.name}</Link>
-                  </span>
-                </td>
-                <td className="truncate px-5 py-3 text-on-surface-variant">{r.madeOf}</td>
-                <td className="truncate px-5 py-3 text-on-surface-variant">{r.size}</td>
-                <td className="px-5 py-3 text-on-surface-variant"><span className="flex"><Used used={r.used} /></span></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </>
   );
 }
 

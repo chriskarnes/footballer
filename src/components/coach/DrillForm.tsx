@@ -9,6 +9,7 @@ import { Field, FormError, keepOnError } from './Field';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useRouter } from 'next/navigation';
 import { useToast } from './Toast';
+import { PickFromList } from './PickFromList';
 import { drillTags, type DrillRow } from '@/lib/academy-week';
 
 const MAX_TAGS = 3;
@@ -49,6 +50,7 @@ export function DrillForm({ drill, back, onSaved, onCancel, others, titled }: {
   const [tags, setTags] = useState<FocusArea[]>(drillTags(drill ?? { focus: null }).filter((t): t is FocusArea => t in FOCUS_LABELS));
   // Three at most: past that, tags stop telling drills apart.
   const toggle = (t: FocusArea) => setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : ts.length < MAX_TAGS ? [...ts, t] : ts));
+  const [harder, setHarder] = useState(drill?.harder_id ?? '');
   const yt = youtubeId(video);
 
   return (
@@ -93,13 +95,12 @@ export function DrillForm({ drill, back, onSaved, onCancel, others, titled }: {
         </p>
       </fieldset>
       {others && others.length > 0 && (
-        <Field label="Next drill" hint="Where built weeks move a player once this one is leveled all the way up.">
+        <div>
           <input type="hidden" name="has_harder" value="1" />
-          <select name="harder_id" defaultValue={drill?.harder_id ?? ''}>
-            <option value="">None</option>
-            {others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-          </select>
-        </Field>
+          <PickFromList label="Next drill" name="harder_id" items={others} value={harder} onPick={setHarder} empty="None" placeholder="Find a drill" />
+          {harder && <button type="button" onClick={() => setHarder('')} className="mt-2 text-body-sm font-semibold text-on-surface underline underline-offset-4">Take it off</button>}
+          <p className="mt-1.5 text-body-sm text-on-surface-variant">Where built weeks move a player once this one is leveled all the way up.</p>
+        </div>
       )}
       <FormError error={state && !state.ok ? state.error : null} />
       <div className={onCancel ? 'grid grid-cols-2 gap-2.5' : ''}>

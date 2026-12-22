@@ -38,9 +38,9 @@ export function MoveDay({ itemKey, weekday, placed, title, today, games = [] }: 
         its longest option, so "Fri" sat in a pill sized for "Sat (game)" and
         squeezed the session's name on to two lines. The select lies over the
         pill, unseen, and still opens the phone's own wheel. */}
-    <label className={`relative inline-flex h-11 items-center rounded-full border border-outline pl-3 pr-7 text-body-sm font-bold text-on-surface has-[select:focus-visible]:[outline:3px_solid_var(--md-sys-color-primary)] has-[select:focus-visible]:outline-offset-2 ${pending ? 'opacity-60' : ''}`}>
+    <label className={`relative inline-flex h-11 items-center rounded-full border border-outline pl-2.5 pr-6 text-body-sm font-bold text-on-surface has-[select:focus-visible]:[outline:3px_solid_var(--md-sys-color-primary)] has-[select:focus-visible]:outline-offset-2 ${pending ? 'opacity-60' : ''}`}>
       <span className="sr-only">Day for {title}</span>
-      <span aria-hidden="true">{DAYS[day]}</span>
+      <span aria-hidden="true">{day === today ? 'Today' : DAYS[day]}</span>
       <select value={day} onChange={(e) => change(Number(e.target.value))} disabled={pending}
               className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-full opacity-0">
         {DAYS.map((d, i) => (
@@ -49,7 +49,7 @@ export function MoveDay({ itemKey, weekday, placed, title, today, games = [] }: 
           </option>
         ))}
       </select>
-      <svg viewBox="0 0 12 8" className="pointer-events-none absolute right-3 top-1/2 h-2 w-2.5 -translate-y-1/2 text-on-surface-variant" aria-hidden="true">
+      <svg viewBox="0 0 12 8" className="pointer-events-none absolute right-2.5 top-1/2 h-2 w-2.5 -translate-y-1/2 text-on-surface-variant" aria-hidden="true">
         <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </label>

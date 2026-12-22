@@ -1,7 +1,7 @@
 import { startTransition } from 'react';
 
 /** A labelled form field in the app's text-field style, with an optional hint under it. */
-export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (
     <label className="text-field">
       <span>{label}</span>

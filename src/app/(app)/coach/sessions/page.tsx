@@ -3,7 +3,8 @@ import { loadContent } from '@/lib/academy-data';
 import { AddLink } from '@/components/coach/AddLink';
 import { Empty } from '@/components/coach/Empty';
 import { AddStarters } from '@/components/coach/ContentButtons';
-import { LibraryHead, LibraryTable } from '@/components/coach/LibraryParts';
+import { LibraryHead } from '@/components/coach/LibraryParts';
+import { LibraryTable } from '@/components/coach/LibraryTable';
 
 export const metadata = { title: 'Sessions', robots: { index: false } };
 
@@ -46,7 +47,7 @@ export default async function SessionsPage() {
             Sessions on their own aren&rsquo;t switched on yet. Until then, build them inside a program.
           </p>
         ) : rows.length ? (
-          <LibraryTable cols={['Session', 'Drills', 'Time', 'In programs']} rows={rows} />
+          <LibraryTable cols={['Session', 'Drills', 'Time', 'In programs']} noun={['session', 'sessions']} widths={['w-[36%]', 'w-[13%]', 'w-[13%]']} rows={rows} />
         ) : (
           // No + of its own: the header's "Add session" is the page's one.
           <Empty title="No sessions yet" extra={<AddStarters />}>

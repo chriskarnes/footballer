@@ -26,8 +26,8 @@ export default function StartPage() {
           </p>
           <ol className="mt-6 max-w-[30rem] space-y-4 text-[15px] leading-relaxed text-site-pale">
             <li><b className="text-white">Your page.</b> We email you a link to it. Open it and it&rsquo;s yours.</li>
-            <li><b className="text-white">Five quick steps.</b> Your name, a few drills you already use, a session, and a program. Use your YouTube videos, or film new ones on your phone.</li>
-            <li><b className="text-white">Your link.</b> Send it to your players. They have drills to do before your next session.</li>
+            <li><b className="text-white">Your first session.</b> Put in three or more drills you already use. Paste a YouTube link for any you&rsquo;ve filmed, or film them on your phone.</li>
+            <li><b className="text-white">Your link.</b> Send it to your players. They&rsquo;ll have drills to do before you see them next.</li>
           </ol>
         </div>
         {/* The page is built once; ?slug= is read in the browser. */}

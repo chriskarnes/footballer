@@ -17,7 +17,11 @@ import { SignOut } from './SignOut';
  * bottom of My profile, a tap further from Sign out, which is the one a
  * player means nearly every time.
  */
-export function AccountSection({ email, canBrand, role, admin, legal }: {
+export function AccountSection({ email, canBrand, role, admin, legal, calendar, notes }: {
+  /** Their training calendar: on or off. Undefined when there isn't one to offer. */
+  calendar?: boolean;
+  /** A row for the trainer's notes, for a player with none yet: with one, it's at the top of Me. */
+  notes?: boolean;
   email?: string; canBrand?: boolean; role?: string | null;
   /** Where the privacy policy and terms are (the main site). */
   legal?: { privacy: string; terms: string };
@@ -34,6 +38,11 @@ export function AccountSection({ email, canBrand, role, admin, legal }: {
         <Link href="/me/profile" className="pressable block">
           <Row label="My profile"><Chevron /></Row>
         </Link>
+        {calendar !== undefined && (
+          <Link href="/me/calendar" className="pressable block">
+            <Row label="Calendar">{calendar && <span className="mr-2">On</span>}<Chevron /></Row>
+          </Link>
+        )}
         {installable && (
           <button type="button" onClick={askToInstall} className="pressable block w-full text-left">
             <Row label="Add to home screen">
@@ -44,7 +53,7 @@ export function AccountSection({ email, canBrand, role, admin, legal }: {
             </Row>
           </button>
         )}
-        {role === 'player' && (
+        {notes && (
           <Link href="/me/notes" className="pressable block">
             <Row label="Notes from your trainer">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 text-on-surface-variant"

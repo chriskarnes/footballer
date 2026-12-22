@@ -217,9 +217,9 @@ export function summaryOf(p: Progress, { tagged = false } = {}): string {
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 
-/** "Dec 7 – 13", or across a month "Nov 30 – Dec 6": a week from its Monday. */
-export function weekRange(monday: string): string {
-  const sunday = addDays(monday, 6);
+/** "Dec 7 – 13", or across a month "Nov 30 – Dec 6": a week from its Monday, or the weeks up to the one from `last`. */
+export function weekRange(monday: string, last = monday): string {
+  const sunday = addDays(last, 6);
   const fmt = (d: string, month: boolean) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...(month ? { month: 'short' } : {}), day: 'numeric' })
     .format(new Date(toUtc(d)));
   return `${fmt(monday, true)} – ${fmt(sunday, monday.slice(5, 7) !== sunday.slice(5, 7))}`;
@@ -265,4 +265,20 @@ export function pastWeeks(input: {
 export function pastWeekLine(w: PastWeek): string {
   if (w.set) return `${w.set.done} of ${w.set.planned}`;
   return w.sessions.length ? `${w.sessions.length} done` : 'No training';
+}
+
+/** One week as it is, or a run of quiet ones: `from` is the oldest Monday, `to` the newest. */
+export type HistoryRow = { week: PastWeek } | { from: string; to: string; weeks: number };
+
+/** History with two or more quiet weeks in a row as one row. A week where
+ *  something was set is never quiet: its "0 of 3" says what was asked. */
+export function foldQuiet(weeks: PastWeek[]): HistoryRow[] {
+  const rows: HistoryRow[] = [];
+  for (let i = 0; i < weeks.length;) {
+    let j = i;
+    while (j < weeks.length && !weeks[j].sessions.length && !weeks[j].set) j++;
+    if (j - i > 1) { rows.push({ from: weeks[j - 1].monday, to: weeks[i].monday, weeks: j - i }); i = j; }
+    else rows.push({ week: weeks[i++] });
+  }
+  return rows;
 }

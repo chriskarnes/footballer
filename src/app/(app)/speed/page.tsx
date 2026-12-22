@@ -5,8 +5,9 @@ import { TrainingLocked } from '@/components/TrainingLocked';
 import { BrandBand } from '@/components/BrandBand';
 import { PHASES, BLOCK_WEEKS, WEEK_TEMPLATE, SPEED_SESSIONS, SOURCES } from '@/lib/speed';
 import { serverClient } from '@/lib/supabase/server';
-import { SpeedNow, SpeedPath, SpeedWeek, SpeedYearProvider } from '@/components/SpeedYear';
+import { SpeedNow, SpeedPath, SpeedStop, SpeedWeek, SpeedYearProvider } from '@/components/SpeedYear';
 import { getAcademy } from '@/lib/branding-server';
+import { getTrainer } from '@/lib/player-week';
 
 const Chevron = ({ className }: { className: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none"
@@ -24,7 +25,10 @@ export default async function SpeedPage() {
   // page itself holds nothing for them, whatever the frame shows.
   if (await trainingLocked()) return <TrainingLocked />;
   // The self-serve space (0030) has no trainer to read the adults' section.
-  const selfServe = !!(await getAcademy().catch(() => null))?.academy?.selfServe;
+  const academy = (await getAcademy().catch(() => null))?.academy;
+  const selfServe = !!academy?.selfServe;
+  // Whose sessions Speed is on top of, said before it starts; none signed out.
+  let trainer: { name: string | null } | null = null;
   // Finished speed sessions from the last eight days, to tick this week off.
   // Signed out there are none, and the year runs without ticks.
   let completions: { source_ref: string | null; completed_at: string | null }[] = [];
@@ -34,9 +38,13 @@ export default async function SpeedPage() {
       const auth = { user: await signedInUser(db) };
       if (auth.user) {
         const since = new Date(Date.now() - 8 * 86400000).toISOString();
-        const { data } = await db.from('workouts').select('source_ref,completed_at')
-          .eq('status', 'completed').eq('source', 'speed').gte('completed_at', since);
+        const [{ data }, theirs] = await Promise.all([
+          db.from('workouts').select('source_ref,completed_at')
+            .eq('status', 'completed').eq('source', 'speed').gte('completed_at', since),
+          academy && !selfServe ? getTrainer().catch(() => null) : null,
+        ]);
         completions = data ?? [];
+        if (academy && !selfServe) trainer = { name: theirs?.name ?? null };
       }
     } catch { /* not configured */ }
   }
@@ -44,7 +52,7 @@ export default async function SpeedPage() {
   return (
     <div className="animate-pop">
       <SpeedYearProvider completions={completions}>
-        <BrandBand compact><SpeedNow /></BrandBand>
+        <BrandBand compact><SpeedNow trainer={trainer} /></BrandBand>
         <SpeedWeek />
         <SpeedPath />
 
@@ -135,6 +143,8 @@ export default async function SpeedPage() {
               </span>
               <Chevron className="h-5 w-5 shrink-0 text-on-surface-variant" />
             </Link>
+
+            <SpeedStop />
           </div>
         </details>
       </SpeedYearProvider>

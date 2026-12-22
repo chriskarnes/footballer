@@ -66,5 +66,5 @@ test('the nudge counts the same sessions, without saying "this week"', () => {
   const body = nudgeDraft('Noah', { daysSince: 2, missed: 3 });
   assert.match(body, /3 sessions to catch up on\./);
   assert.doesNotMatch(body, /this week/);
-  assert.match(nudgeDraft('Noah', { daysSince: 7, missed: 0 }), /haven’t seen you train in 7 days/);
+  assert.match(nudgeDraft('Noah', { daysSince: 7, missed: 0 }), /been a little while/);
 });

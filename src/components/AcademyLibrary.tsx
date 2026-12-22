@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { getViewer } from '@/lib/viewer';
 import { loadMyContent } from '@/lib/academy-data';
-import { drillTags } from '@/lib/academy-week';
+import { drillTags, programWeek, type SessionRow } from '@/lib/academy-week';
+import { localDate } from '@/lib/progress';
+import { LibrarySearch, type LibraryRow } from './LibrarySearch';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 import { BandTag, BandTitle, BrandBand } from './BrandBand';
 
@@ -30,7 +32,8 @@ const rank = (t: string) => { const i = ORDER.indexOf(t); return i < 0 ? ORDER.l
  *
  * Programs, then one closed row per drill category that opens in place, as a
  * program does. Every drill used to be listed under its category's heading:
- * fifty drills and sixteen headings to scroll through on a phone.
+ * fifty drills and sixteen headings to scroll through on a phone. The
+ * programs they're on come first; past eight drills, there's a search.
  */
 export async function AcademyLibrary({ heading = true }: { heading?: boolean }) {
   const v = await getViewer();
@@ -47,44 +50,70 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
     { key: 'other', title: 'More drills', drills: c.drills.filter((d) => !drillTags(d).length) },
   ].filter((g) => g.drills.length);
 
-  return (
-    <div>
-      {heading && (
-        <BrandBand>
-          <BandTag>Library</BandTag>
-          <BandTitle>Pick one and go</BandTitle>
-        </BrandBand>
-      )}
+  // Which week they're on of each program that's theirs, and those first.
+  const today = localDate(new Date(), v.academy.timeZone ?? 'UTC');
+  const starts = [
+    ...c.groups.filter((g) => !g.archived && c.memberships.some((m) => m.group_id === g.id && m.user_id === v.user!.id)),
+    ...c.playerPrograms.filter((p) => p.user_id === v.user!.id),
+  ];
+  const onWeek = new Map<string, number>();
+  for (const s of starts) {
+    const p = c.programs.find((x) => x.id === s.program_id);
+    const n = p && s.starts_on ? programWeek(s.starts_on, p.weeks, today) : null;
+    // Two groups on one program at different weeks: the further one.
+    if (p && n) onWeek.set(p.id, Math.max(n, onWeek.get(p.id) ?? 0));
+  }
+  const programs = [...c.programs].sort((a, b) => Number(onWeek.has(b.id)) - Number(onWeek.has(a.id)));
 
+  const byId = new Map(c.drills.map((d) => [d.id, d]));
+  const size = (s: SessionRow) => {
+    const ds = s.drill_ids.flatMap((id) => byId.get(id) ?? []);
+    return `${ds.reduce((a, d) => a + d.minutes, 0)} min · ${ds.length} ${ds.length === 1 ? 'drill' : 'drills'}`;
+  };
+  // A session placed in several weeks is found once.
+  const once = new Map(c.sessions.map((s) => [s.library_id ?? s.id, s] as const).reverse());
+  const rows: LibraryRow[] = [
+    ...[...once.values()].map((s) => ({ href: `/train/session/${s.id}?from=library`, name: s.name, detail: size(s) })),
+    ...c.drills.map((d) => ({ href: `/train/drill/${d.id}?from=library`, name: d.name, detail: d.amount ?? `${d.minutes} min` })),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+
+  const sections = (
+    <>
       {!!c.programs.length && (
         <section className="mt-8">
           <h2 className="h-sec mb-3">Programs</h2>
           <div className="stagger space-y-2.5">
-            {c.programs.map((p) => {
+            {programs.map((p) => {
               const sessions = c.sessions.filter((s) => s.program_id === p.id).sort((a, b) => a.week - b.week || a.position - b.position);
               if (!sessions.length) return null;
+              const weeks = [...new Set(sessions.map((s) => s.week))];
               return (
                 <details key={p.id} className="card group overflow-hidden">
                   <summary className="pressable flex cursor-pointer list-none items-center gap-4 p-4">
                     <span className="min-w-0 flex-1">
                       <span className="block text-title-sm font-bold leading-snug text-on-surface">{p.name}</span>
-                      <span className="mt-0.5 block text-body font-semibold text-on-surface-variant">{sessions.length} {sessions.length === 1 ? 'session' : 'sessions'}</span>
+                      <span className="mt-0.5 block text-body font-semibold text-on-surface-variant">{onWeek.has(p.id) ? `You’re on week ${onWeek.get(p.id)}` : `${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`}</span>
                     </span>
                     <span className="transition-transform group-open:rotate-90"><Chevron /></span>
                   </summary>
-                  <ul className="divide-y divide-outline-variant border-t border-outline-variant">
-                    {sessions.map((s) => (
-                      <li key={s.id}>
-                        <Link href={`/train/session/${s.id}?from=library`} className="flex min-h-14 items-center gap-3 px-4 py-3">
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-body-lg font-bold text-on-surface">{s.name}</span>
-                            <span className="block text-body font-medium text-on-surface-variant">Week {s.week}</span>
-                          </span>
-                          <Chevron />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  {weeks.map((w) => (
+                    <div key={w} className="border-t border-outline-variant">
+                      <h3 className="px-4 pb-1 pt-3.5 text-body-sm font-bold text-on-surface-variant">Week {w}</h3>
+                      <ul className="divide-y divide-outline-variant">
+                        {sessions.filter((s) => s.week === w).map((s) => (
+                          <li key={s.id}>
+                            <Link href={`/train/session/${s.id}?from=library`} className="flex min-h-14 items-center gap-3 px-4 py-3">
+                              <span className="min-w-0 flex-1">
+                                <span className="block text-body-lg font-bold text-on-surface">{s.name}</span>
+                                <span className="block text-body font-medium text-on-surface-variant">{size(s)}</span>
+                              </span>
+                              <Chevron />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
                 </details>
               );
             })}
@@ -123,6 +152,19 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
           </div>
         </section>
       )}
+    </>
+  );
+
+  return (
+    <div>
+      {heading && (
+        <BrandBand>
+          <BandTag>Library</BandTag>
+          <BandTitle>Pick one and go</BandTitle>
+        </BrandBand>
+      )}
+
+      {c.drills.length > 8 ? <LibrarySearch rows={rows}>{sections}</LibrarySearch> : sections}
     </div>
   );
 }

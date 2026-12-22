@@ -47,6 +47,10 @@ const TITLE_FIELD = 'col-start-1 row-start-1 w-full min-w-0 rounded-small bg-tra
 /** The drill rows' arrows and remove: borderless, so six drills aren't eighteen circles. 44px to the thumb, as .icon-btn is. */
 const ROW_BTN = 'icon-btn bg-transparent text-on-surface-variant hover:text-on-surface disabled:invisible';
 
+/** Where the bar, and what's under it, sit from xl (see the grid below). */
+const BAR = 'xl:col-start-1 xl:row-start-2 xl:self-end';
+const REST = 'space-y-6 empty:hidden xl:col-start-1 xl:row-start-3 xl:!mt-6';
+
 export function SessionEditor({ target, session, drills: given, lastNote, head }: {
   target: SessionTarget;
   /** Said when removing it: it's the week's last session (see the page). */
@@ -74,13 +78,26 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
   const minutes = ids.reduce((a, id) => a + (byId.get(id)?.minutes ?? 0), 0);
   const shown = drills.filter((d) => !q || d.name.toLowerCase().includes(q.toLowerCase()));
 
+  // Said aloud: the drill lands in a list away from the button that added it.
+  const [told, setTold] = useState('');
+  const put = (d: DrillRow) => {
+    setIds((xs) => [...xs, d.id]);
+    setTold(`${d.name} added. ${ids.length + 1} ${ids.length ? 'drills' : 'drill'}, ${minutes + d.minutes} minutes.`);
+  };
+
   const move = (i: number, by: number) => setIds((xs) => {
     const j = i + by; if (j < 0 || j >= xs.length) return xs;
     const next = [...xs]; [next[i], next[j]] = [next[j], next[i]]; return next;
   });
 
   return (
-    <div className="space-y-6">
+    // From xl, two columns: the session and its Save on the left, the drills
+    // to put in it on the right, with their own scroll. Below that, one
+    // column in the same order. The bar shares the session's cell, since
+    // sticky floats only within that; the cell's padding is its room.
+    <div className="max-w-2xl space-y-6 xl:grid xl:max-w-none xl:grid-cols-2 xl:grid-rows-[auto_auto_1fr] xl:gap-x-10 xl:space-y-0">
+      <p role="status" className="sr-only">{told}</p>
+      <div className="!mt-0 xl:col-span-2 xl:!mb-6">
       {head ? (
         // PageHead's order, with the name field as the title.
         <header>
@@ -105,7 +122,9 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
           </div>
         </header>
       ) : <Field label="Session name"><input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="e.g. Wall work" /></Field>}
+      </div>
 
+      <div className="space-y-6 xl:col-start-1 xl:row-start-2 xl:pb-24">
       {drills.length > 1 && (
         <Disclose label="Fill it for me" startOpen={!session?.drill_ids.length}>
           <FillPanel drills={drills} ids={ids} name={name}
@@ -126,8 +145,8 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
                 <li key={`${id}-${i}`} className="flex items-center gap-2 py-2.5 pl-4 pr-2">
                   <span className="w-5 shrink-0 text-body font-bold text-on-surface-variant">{i + 1}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-body-lg font-semibold text-on-surface">{d?.name ?? 'Deleted drill'}</span>
-                    {d && <span className="block truncate text-body-sm text-on-surface-variant">{[d.amount, `${d.minutes} min`].filter(Boolean).join(' · ')}</span>}
+                    <span className="block leading-snug text-body-lg font-semibold text-on-surface">{d?.name ?? 'Deleted drill'}</span>
+                    {d && <span className="mt-0.5 block text-body-sm text-on-surface-variant">{[d.amount, `${d.minutes} min`].filter(Boolean).join(' · ')}</span>}
                   </span>
                   {/* The end ones' arrows go, rather than sit there greyed. */}
                   <button type="button" className={ROW_BTN} aria-label={`Move ${d?.name ?? 'drill'} up`} disabled={i === 0} onClick={() => move(i, -1)}>
@@ -144,15 +163,16 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
               );
             })}
           </ol>
-        ) : <p className="card-flat px-4 py-3 text-body text-on-surface-variant">No drills in it yet. Add them from the list below.</p>}
+        ) : <p className="card-flat px-4 py-3 text-body text-on-surface-variant">No drills in it yet. Add them from the list.</p>}
       </section>
+      </div>
 
-      <section>
+      <section className="xl:col-start-2 xl:row-span-2 xl:row-start-2">
         {/* A drawer of parts, set apart from the session above it: a tinted
             panel and small rows with a plus, so a drill doesn't read as
             another session. -high, since plain surface-container barely
             showed on the trainer area's grey page. */}
-        <div className="rounded-large-increased bg-surface-container-low p-4">
+        <div className="rounded-large-increased bg-surface-container-low p-4 xl:sticky xl:top-6 xl:flex xl:max-h-[calc(100dvh-3rem)] xl:flex-col">
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <div>
             <p className="h-card">Add drills</p>
@@ -161,7 +181,7 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
           {!writing && <button type="button" onClick={() => setWriting(true)} className="shrink-0 text-body font-semibold text-on-surface underline underline-offset-4">New drill</button>}
         </div>
         {writing ? (
-          <div className="card p-5">
+          <div className="card p-5 xl:min-h-0 xl:overflow-y-auto">
             <div className="h-card mb-4">New drill</div>
             <DrillForm back="" onCancel={() => setWriting(false)}
                        onSaved={(d) => { setMade((m) => [...m, d]); setIds((xs) => [...xs, d.id]); setWriting(false); }} />
@@ -171,17 +191,17 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
           <label className="text-field mb-2"><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a drill" aria-label="Find a drill" /></label>
         )}
         {drills.length ? (
-          <ul className="space-y-1">
+          <ul className="space-y-1 xl:min-h-0 xl:flex-1 xl:overflow-y-auto">
             {shown.map((d) => {
               const times = ids.filter((x) => x === d.id).length;
               return (
                 <li key={d.id}>
-                  <button type="button" onClick={() => setIds((xs) => [...xs, d.id])} aria-label={`Add ${d.name} to the session`}
+                  <button type="button" onClick={() => put(d)} aria-label={`Add ${d.name} to the session`}
                           className="pressable flex w-full items-center gap-3 rounded-medium px-2 py-2 text-left">
                     <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-outline text-title font-semibold leading-none text-on-surface">+</span>
-                    <span className="min-w-0 flex-1 truncate text-body font-semibold text-on-surface">
-                      {d.name}
-                      <span className="ml-2 font-normal text-on-surface-variant">{[d.amount, `${d.minutes} min`].filter(Boolean).join(' · ')}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-body font-semibold text-on-surface">{d.name}</span>
+                      <span className="block truncate text-body-sm text-on-surface-variant">{[d.amount, `${d.minutes} min`].filter(Boolean).join(' · ')}</span>
                     </span>
                     {times > 0 && <span className="shrink-0 text-body-sm font-semibold text-on-surface-variant">In it{times > 1 ? ` ×${times}` : ''}</span>}
                   </button>
@@ -218,12 +238,12 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
           const { programId, week, id } = target;
           return (
             <>
-              <SaveBar summary={summary} error={err}>
+              <SaveBar className={BAR} summary={summary} error={err}>
                 {save(() => run(() => saveSession({ id, programId, week, ...body })))}
               </SaveBar>
-              {id && <Remove label="Delete this session" title="Delete this session?" confirm="Delete"
+              <div className={REST}>{id && <Remove label="Delete this session" title="Delete this session?" confirm="Delete"
                              body={`It comes out of week ${week}. The drills stay.${lastNote ? ` ${lastNote}` : ''}`}
-                             run={() => deleteSession(id)} then={`/coach/programs/${programId}#week-${week}`} />}
+                             run={() => deleteSession(id)} then={`/coach/programs/${programId}#week-${week}`} />}</div>
             </>
           );
         }
@@ -231,19 +251,21 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
           const { id, usedIn } = target;
           return (
             <>
+              <SaveBar className={BAR} summary={summary} note={elsewhere(usedIn)} error={err}>
+                {save(() => run(() => saveLibrarySession({ libraryId: id, ...body, back: target.back ?? '/coach/sessions' })))}
+              </SaveBar>
+              <div className={REST}>
               {!!usedIn.length && (
                 <p className="text-body leading-snug text-on-surface-variant">
                   Used in <b className="font-semibold text-on-surface">{usedIn.join(', ')}</b>. Saving changes it there too.
                 </p>
               )}
-              <SaveBar summary={summary} note={elsewhere(usedIn)} error={err}>
-                {save(() => run(() => saveLibrarySession({ libraryId: id, ...body, back: target.back ?? '/coach/sessions' })))}
-              </SaveBar>
               {id && (usedIn.length
                 ? <p className="text-center text-body text-on-surface-variant">To delete it, take it out of those weeks first.</p>
                 : <Remove label="Delete this session" title="Delete this session?" confirm="Delete"
                           body="It isn’t in any program. The drills stay."
                           run={() => deleteLibrarySession(id)} then="/coach/sessions" />)}
+              </div>
             </>
           );
         }
@@ -252,17 +274,18 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
         const shared = !!libraryId && alsoIn.length > 0;
         return (
           <>
-            {shared && (
-              <p className="text-body leading-snug text-on-surface-variant">
-                Also used in <b className="font-semibold text-on-surface">{alsoIn.join(', ')}</b>.
-              </p>
-            )}
-            <SaveBar summary={summary} note={shared ? elsewhere(alsoIn) : undefined} error={err}>
+            <SaveBar className={BAR} summary={summary} note={shared ? elsewhere(alsoIn) : undefined} error={err}>
               {save(() => run(() => saveLibrarySession(
                 !placementId ? { ...body, place: { programId, week }, back }
                   : libraryId ? { libraryId, ...body, back }
                   : { relink: placementId, ...body, back })))}
             </SaveBar>
+            <div className={REST}>
+            {shared && (
+              <p className="text-body leading-snug text-on-surface-variant">
+                Also used in <b className="font-semibold text-on-surface">{alsoIn.join(', ')}</b>.
+              </p>
+            )}
             {shared && placementId && (
               <button type="button" disabled={busy} className="btn-ghost pressable w-full"
                       onClick={() => run(() => saveLibrarySession({ relink: placementId, ...body, back }))}>
@@ -272,6 +295,7 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
             {placementId && <Remove label={`Remove from week ${week}`} title={`Remove from week ${week}?`} confirm="Remove"
                                     body={`It stays in your sessions, and anywhere else it’s used.${lastNote ? ` ${lastNote}` : ''}`}
                                     run={() => deleteSession(placementId)} then={back} />}
+            </div>
           </>
         );
       })()}

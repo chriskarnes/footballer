@@ -48,6 +48,17 @@ export function ago(at: string, tz = 'UTC', now = Date.now()) {
   return new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz }).format(new Date(at));
 }
 
+/** The newest note, read or not; null for anyone who isn't a player, or has none. Once per render. */
+export const getLatestNote = cache(async (): Promise<InboxNote | null> => {
+  try {
+    const v = await getViewer();
+    if (!v.user || !v.academy || v.academy.selfServe || v.role !== 'player') return null;
+    return (await readInbox(v.db, v.user.id, v.academy.id, 1))[0] ?? null;
+  } catch {
+    return null;
+  }
+});
+
 /**
  * The signed-in player's unread notes here, newest first; empty for anyone
  * who isn't a player. Once per render, so Train's band and the note banner

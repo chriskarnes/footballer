@@ -3,6 +3,7 @@ import { offline } from '@/lib/plain-error';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { addToGroupWeek, addToWeek, type AddPick } from '@/app/(app)/coach/plan-actions';
+import { PickFromList } from './PickFromList';
 import { useToast } from './Toast';
 import type { DrillRow, LibrarySession } from '@/lib/academy-week';
 
@@ -55,8 +56,8 @@ export function AddToThisWeek({ to, library, drills, today, day, games = [], tak
 
   const minutes = new Map(drills.map((d) => [d.id, d.minutes]));
   const options = what === 'session'
-    ? library.map((l) => ({ id: l.id, name: l.name, label: `${l.name} · ${l.drill_ids.reduce((a, id) => a + (minutes.get(id) ?? 0), 0)} min` }))
-    : drills.map((d) => ({ id: d.id, name: d.name, label: `${d.name}${d.amount ? ` · ${d.amount}` : ''}` }));
+    ? library.map((l) => ({ id: l.id, name: l.name, detail: `${l.drill_ids.length} ${l.drill_ids.length === 1 ? 'drill' : 'drills'} · ${l.drill_ids.reduce((a, id) => a + (minutes.get(id) ?? 0), 0)} min` }))
+    : drills.map((d) => ({ id: d.id, name: d.name, detail: [d.amount, `${d.minutes} min`].filter(Boolean).join(' · ') }));
   const chosen = options.find((o) => o.id === pick);
 
   const add = () => chosen && start(async () => {
@@ -90,13 +91,9 @@ export function AddToThisWeek({ to, library, drills, today, day, games = [], tak
           ))}
         </div>
       )}
-      <label className="text-field">
-        <span>{what === 'session' ? 'Session' : 'Drill'}</span>
-        <select value={pick} onChange={(e) => setPick(e.target.value)}>
-          <option value="">{what === 'session' ? 'Choose a session' : 'Choose a drill'}</option>
-          {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-        </select>
-      </label>
+      {/* Keyed: switching between the two starts its search again. */}
+      <PickFromList key={what} label={what === 'session' ? 'Session' : 'Drill'} items={options} value={pick} onPick={setPick}
+                    empty={`Choose a ${what}`} placeholder={`Find a ${what}`} />
       <label className="text-field">
         <span>Day</span>
         <select value={on} onChange={(e) => setOn(Number(e.target.value))}>

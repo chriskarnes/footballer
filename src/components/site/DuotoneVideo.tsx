@@ -12,7 +12,8 @@ import { useEffect, useRef, useState } from 'react';
  *
  * With `delay` (ms) it sits over a still instead: nothing loads until the
  * visitor has lingered that long, then it fades in once it is actually
- * playing. With reduced motion it never appears, and the still stays.
+ * playing. With reduced motion it never appears, and the still stays. Nor on
+ * a phone, where a close-up says more than a wide shot of small players.
  */
 export function DuotoneVideo({ src, poster, position = '50% 50%', label, delay }: {
   src: string; poster: string; position?: string; label: string; delay?: number;
@@ -25,8 +26,9 @@ export function DuotoneVideo({ src, poster, position = '50% 50%', label, delay }
     const still = window.matchMedia('(prefers-reduced-motion: reduce)');
     let due = !delay;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const small = !!delay && !window.matchMedia('(min-width: 640px)').matches;
     const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData === true;
-    const apply = () => { if (still.matches || saving || !due) v.pause(); else v.play().catch(() => {}); };
+    const apply = () => { if (still.matches || saving || small || !due) v.pause(); else v.play().catch(() => {}); };
     if (delay) timer = setTimeout(() => { due = true; apply(); }, delay);
     apply();
     still.addEventListener('change', apply);

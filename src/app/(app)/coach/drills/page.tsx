@@ -6,7 +6,8 @@ import { drillTags } from '@/lib/academy-week';
 import { AddLink } from '@/components/coach/AddLink';
 import { Empty } from '@/components/coach/Empty';
 import { AddStarters } from '@/components/coach/ContentButtons';
-import { LibraryHead, LibraryTable, Thumb } from '@/components/coach/LibraryParts';
+import { LibraryHead, Thumb } from '@/components/coach/LibraryParts';
+import { LibraryTable } from '@/components/coach/LibraryTable';
 
 export const metadata = { title: 'Drills', robots: { index: false } };
 
@@ -41,12 +42,13 @@ export default async function DrillsPage() {
 
       <section className="mt-6">
         {c.drills.length ? (
-          <LibraryTable cols={['Drill', 'Focus', 'Amount', 'In sessions']}
+          <LibraryTable cols={['Drill', 'Focus', 'Amount', 'In sessions']} noun={['drill', 'drills']} widths={['w-[30%]', 'w-[22%]', 'w-[26%]']}
                         rows={c.drills.map((d) => {
                           const sessions = usedIn(d.id);
                           return {
-                            id: d.id, href: `/coach/drills/${d.id}`, name: d.name, mark: filmed ? <Thumb url={d.video_url} /> : undefined,
+                            id: d.id, href: `/coach/drills/${d.id}`, name: d.name, mark: filmed ? <Thumb key="mark" url={d.video_url} /> : undefined,
                             madeOf: drillTags(d).map((t) => FOCUS_LABELS[t as FocusArea] ?? t).join(', ') || 'No focus set',
+                            tags: drillTags(d),
                             size: [d.amount, `${d.minutes} min`].filter(Boolean).join(' · '),
                             used: sessions.length ? sessions : 'Not in a session yet',
                           };

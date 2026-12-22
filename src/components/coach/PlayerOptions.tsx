@@ -30,7 +30,7 @@ export function PlayerOptions() {
             {library ? 'Every program and drill, in their Library tab.' : 'They see only what you set them.'}
           </span>
         </span>
-        <input type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={library}
+        <input type="checkbox" role="switch" className="switch" checked={library}
                onChange={(e) => setLibrary(e.target.checked)} />
       </label>
 
@@ -43,7 +43,7 @@ export function PlayerOptions() {
               : 'They stick to the week you set.'}
           </span>
         </span>
-        <input type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={extras > 0}
+        <input type="checkbox" role="switch" className="switch" checked={extras > 0}
                onChange={(e) => setExtras(e.target.checked)} />
       </label>
 
@@ -56,7 +56,7 @@ export function PlayerOptions() {
               : 'No Speed tab. Anything they’ve done there is kept if you turn it back on.'}
           </span>
         </span>
-        <input type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={speed}
+        <input type="checkbox" role="switch" className="switch" checked={speed}
                onChange={(e) => setSpeed(e.target.checked)} />
       </label>
 

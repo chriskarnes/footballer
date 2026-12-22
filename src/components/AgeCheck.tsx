@@ -34,9 +34,9 @@ export function AgeQuestion({ onOlder, onYounger }: { onOlder: (band: string) =>
     <fieldset className="card p-5">
       <legend className="sr-only">How old are you?</legend>
       <div className="h-card" aria-hidden>How old are you?</div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 grid grid-cols-3 gap-2">
         {AGE_BANDS.map(([v, l]) => (
-          <Chip key={v} on={false} onClick={() => (isUnder13(v) ? onYounger() : onOlder(v))}>{l}</Chip>
+          <Chip key={v} className="justify-center" on={false} onClick={() => (isUnder13(v) ? onYounger() : onOlder(v))}>{l}</Chip>
         ))}
       </div>
     </fieldset>

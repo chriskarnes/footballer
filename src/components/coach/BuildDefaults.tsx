@@ -47,7 +47,7 @@ export function BuildDefaults({ ai }: { ai: { used: number; limit: number; on: b
               : 'Every drill stays at its own amount.'}
           </span>
         </span>
-        <input type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={progress}
+        <input type="checkbox" role="switch" className="switch" checked={progress}
                onChange={(e) => setProgress(e.target.checked)} />
       </label>
 

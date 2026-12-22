@@ -68,12 +68,12 @@ export default async function SessionEditPage({ params, searchParams }: {
         if (session || !c.libraryReady || !c.library.length) return editor;
         return (
           <AddToWeek build={editor}
-            pick={<PickSession programId={p.id} week={week}
+            pick={<div className="lg:max-w-2xl"><PickSession programId={p.id} week={week}
               sessions={c.library.map((s) => ({
                 id: s.id, name: s.name, drills: s.drill_ids.length,
                 minutes: s.drill_ids.reduce((a, d) => a + (minutes.get(d) ?? 0), 0),
                 here: c.sessions.some((x) => x.program_id === p.id && x.week === week && x.library_id === s.id),
-              }))} />} />
+              }))} /></div>} />
         );
       })()}
     </div>

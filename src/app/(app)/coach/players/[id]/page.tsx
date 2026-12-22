@@ -6,7 +6,7 @@ import { notFound } from 'next/navigation';
 import { staffOnly } from '@/components/coach/Gate';
 import { loadPlayers } from '@/lib/coach-data';
 import { LoadFailed } from '@/components/coach/LoadFailed';
-import { addDays, localDate, mondayOf, pastWeekLine, pastWeeks, summaryOf, weekdayOf, weekRange } from '@/lib/progress';
+import { addDays, foldQuiet, localDate, mondayOf, pastWeekLine, pastWeeks, summaryOf, weekdayOf, weekRange } from '@/lib/progress';
 import { loadCompletions, loadContent, targetFor } from '@/lib/academy-data';
 import { PlayerPlan } from '@/components/coach/PlayerPlan';
 import { ProgramSetup, SoccerRow } from '@/components/coach/PlayerTraining';
@@ -213,7 +213,14 @@ export default async function PlayerPage({ params }: {
         <section className="mt-10">
           <h2 className="h-card text-display-sm">History</h2>
           <ol className="card mt-4 divide-y divide-outline-variant overflow-hidden">
-            {history.map((w) => {
+            {foldQuiet(history).map((row) => {
+              if (!('week' in row)) return (
+                <li key={row.to} className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-body text-on-surface-variant">
+                  <span>{weekRange(row.from, row.to)}</span>
+                  <span className="flex shrink-0 items-center gap-2">No training for {row.weeks} weeks<Chevron className="invisible" /></span>
+                </li>
+              );
+              const w = row.week;
               const head = <>
                 <span className="text-body font-semibold text-on-surface">{weekRange(w.monday)}</span>
                 <span className="flex shrink-0 items-center gap-2 text-body text-on-surface-variant">

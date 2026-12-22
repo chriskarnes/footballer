@@ -4,6 +4,7 @@ import { InviteLink } from './InviteLink';
 import { FinishSetup, ListedSwitch, SetupYou } from './Setup';
 import { AvatarPicker } from '@/components/AvatarPicker';
 import { TickMark } from '@/components/TickMark';
+import { zoneName } from '@/lib/dates';
 import type { AcademyContent } from '@/lib/academy-data';
 import { firstSession, setupSteps, STEPS_BEFORE_FINISH, type Setup } from '@/lib/setup';
 
@@ -29,7 +30,7 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
     {
       title: 'You',
       why: 'Your name and photo go next to everything your players see from you.',
-      done: s.you ? `${profile.name} · ${s.timeZone.replace(/_/g, ' ')}` : null,
+      done: s.you ? `${profile.name} · ${zoneName(s.timeZone)}` : null,
       body: (
         <>
           {/* The step's line already says where the photo goes. */}
@@ -75,7 +76,7 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
       {/* Once finished it's finished: a step that later slips (a drill
           deleted) doesn't turn "Setup finished" into "2 of 3". No line under
           the title: the eyebrow says where it stands and the steps say the rest. */}
-      <PageHead eyebrow={s.done ? 'Setup finished' : `${done.filter(Boolean).length} of ${done.length} done`} title={`Set up ${name}`} />
+      <PageHead eyebrow={s.done ? 'Setup finished' : `${done.filter(Boolean).length} of ${done.length} done`} title={s.done ? 'Setup' : `Set up ${name}`} />
       {!s.ready && (
         <p role="status" className="card-flat mt-4 px-4 py-3 text-body font-semibold text-on-surface">
           Your progress here isn’t saved yet. It will be once this is switched on.
@@ -107,7 +108,7 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
               {/* A done step can be opened again to change it. */}
               {isDone && !open && (
                 <details className="mt-1 pl-13">
-                  <summary className="cursor-pointer text-body font-semibold text-on-surface-variant underline underline-offset-4">Change</summary>
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-body font-semibold text-on-surface-variant underline underline-offset-4 [&::-webkit-details-marker]:hidden">Change</summary>
                   <div>{st.body}</div>
                 </details>
               )}

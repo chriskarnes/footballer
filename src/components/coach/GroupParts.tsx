@@ -1,5 +1,5 @@
 'use client';
-import { useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import type { GroupRow } from '@/lib/academy-week';
 import { setMembership } from '@/app/(app)/coach/content-actions';
 import { removeFromGroup } from '@/app/(app)/coach/plan-actions';
@@ -205,20 +205,42 @@ export function AddedThisWeek({ groupId, groupName, items }: {
   );
 }
 
+const PICK = 'forge:pick-program';
+
+/** Opens Group details at its Program field, from anywhere else on the page. */
+export function PickProgram({ className, children }: { className: string; children: React.ReactNode }) {
+  return <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(PICK))}>{children}</button>;
+}
+
 /**
  * What the group is, a line each: its program, when it meets, where it is
  * in the program. Edit opens the form in place, with Finish this group at its foot.
  * Keyed by the page on what's saved, so a save that changes anything shuts it.
  */
-export function GroupDetails({ group, programs, today, lines }: {
+export function GroupDetails({ group, programs, today, lines, pick = false }: {
   group: GroupRow;
   programs: { id: string; name: string; weeks: number }[];
   today: string;
   lines: { label: string; value: string }[];
+  /** Here to pick a program: open, in view, with the Program field focused. */
+  pick?: boolean;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(pick);
+  // Counted, not on or off: asked again while it's open still goes to the field.
+  const [picks, setPicks] = useState(pick ? 1 : 0);
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const open = () => { setEditing(true); setPicks((n) => n + 1); };
+    window.addEventListener(PICK, open);
+    return () => window.removeEventListener(PICK, open);
+  }, []);
+  useEffect(() => {
+    if (!picks) return;
+    box.current?.scrollIntoView({ block: 'start' });
+    box.current?.querySelector<HTMLSelectElement>('select[name="program_id"]')?.focus({ preventScroll: true });
+  }, [picks]);
   return (
-    <section className="card p-5">
+    <section ref={box} id="details" className="card scroll-mt-6 p-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="h-card">Group details</h2>
         {!group.archived && (

@@ -756,6 +756,9 @@ body:has(.coach-canvas) { background: var(--app-canvas); }
 }
 @media (min-width: 1024px) { .save-bar { bottom: 1.5rem; } }
 
+/* Not in yet (Gate.tsx): the trainer menu's links lead nowhere, so it waits. */
+body:has([data-gate]) .coach-nav { display: none; }
+
 /* The trainer area in the academy's own colours, a little: it was all grey
    and ink, and read as a spreadsheet of someone else's. Three touches, each
    from a role the brand already sets (brand-colors.ts), so every academy's
@@ -938,18 +941,7 @@ body:has(.coach-canvas) { background: var(--app-canvas); }
   color: var(--app-on-disabled, var(--md-sys-color-on-surface-variant)); cursor: default;
 }
 
-/* .btn-accent is gone. It was a filled button — white on dark, the reverse of
-   the old .btn-primary — which is precisely what THE RULE above now forbids,
-   and it had no callers in the app or this file. A dead rule that contradicts
-   the stated system is worse than no rule: the next person to want a filled
-   button would have found one sitting here looking sanctioned. Recoverable
-   from git if a filled action ever earns its place back.
-
-   Outlined button, the lesser action. The outline moved from --line (#E8E8E3,
-   1.23:1 against white) to `outline` (4.5:1). 1.23:1 fails the 3:1 that WCAG
-   asks of a control's boundary — the old border was decorative, not
-   perceptible. One weight below .btn-primary in every dimension: 1px against
-   2px, muted against on-surface, 44px against 52px, label face against brand. */
+/* No .btn-accent in the app. The marketing site has its own, below. */
 .btn-ghost {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; cursor: pointer;
@@ -1184,6 +1176,30 @@ body:has(.coach-canvas) { background: var(--app-canvas); }
 .text-field input::placeholder, .text-field textarea::placeholder { color: var(--md-sys-color-on-surface-variant); }
 .text-field textarea:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 1px; }
 .text-field input:focus-visible, .text-field select:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 1px; }
+/* An on/off setting: a checkbox with role="switch", drawn as one. The knob
+   grows as it goes on, so it isn't told by the colour alone. */
+.switch {
+  appearance: none; -webkit-appearance: none; position: relative; flex-shrink: 0; cursor: pointer;
+  width: 52px; height: 32px; border-radius: 16px;
+  border: 2px solid var(--md-sys-color-outline);
+  background: var(--md-sys-color-surface-container-highest);
+}
+.switch::before {
+  content: ''; position: absolute; top: 50%; left: 6px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--md-sys-color-outline); transform: translateY(-50%);
+  transition: left .12s, width .12s, height .12s;
+}
+.switch:checked { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); }
+.switch:checked::before { left: 22px; width: 24px; height: 24px; background: var(--md-sys-color-on-primary); }
+.switch:focus-visible { outline: 3px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.switch:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .switch::before { transition: none; } }
+@media (forced-colors: active) {
+  .switch::before { forced-color-adjust: none; background: ButtonText; }
+  .switch:checked { forced-color-adjust: none; background: Highlight; border-color: Highlight; }
+  .switch:checked::before { background: HighlightText; }
+}
+
 /* A field that is shown but cannot be edited. It keeps the outlined shape so
    it still reads as "this is one of the fields", and loses the white fill so
    it does not read as "type here". Still focusable and still announced — see
@@ -1432,6 +1448,8 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
    so it melts into whatever the page colour is, light or dark, with no edge.
    Phone: fades down into the words. Wider: fades left, and at top and foot. */
 .photo-hero-mask {
+  /* Repeated, the dark right edge showed as a hairline down the left one. */
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
           mask-image: linear-gradient(to bottom, #000 35%, transparent 100%);
 }
@@ -1466,7 +1484,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
    rather than written down, so they follow.
 
    Contrast, all against WCAG AA: pale on ink 13:1, mid on white 6.1:1 (the
-   "Step 1" label), ink on accent 10.5:1, accent on deep 8.5:1.
+   step numbers), ink on accent 10.5:1, accent on deep 8.5:1.
    ========================================================================== */
 :root {
   --site-ink-rgb:    9 28 65;     /* #091C41  oklch(.235 .075 262) */

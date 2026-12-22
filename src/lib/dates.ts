@@ -13,3 +13,13 @@ export function shortDate(iso: string, timeZone = 'UTC'): string {
   // saved at 8pm in California isn't "tomorrow".
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: day ? 'UTC' : timeZone });
 }
+
+/** "Eastern Time" for America/New_York; the zone's own name if it isn't known. */
+export function zoneName(timeZone: string): string {
+  try {
+    const part = new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longGeneric' })
+      .formatToParts(new Date()).find((p) => p.type === 'timeZoneName');
+    if (part) return part.value;
+  } catch { /* not a zone this knows */ }
+  return timeZone.replace(/_/g, ' ');
+}

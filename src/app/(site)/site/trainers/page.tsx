@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { SectionHead } from '@/components/site/SiteChrome';
+import { Row, Rows, SectionHead } from '@/components/site/SiteChrome';
 import { DarkCta, Accent, SiteHero } from '@/components/site/Photo';
 
 export const metadata = {
@@ -17,8 +17,7 @@ export default function TrainersPage() {
   return (
     <>
       <SiteHero video={{ src: '/site/session.mp4', poster: '/site/session-poster.jpg' }}
-                alt="Young players working through ball drills at an indoor training session" position="50% 90%"
-                cards={[{ kind: 'player', title: 'Liam Carter', sub: 'On track · 2 of 3 this week', at: { top: 40, right: -12 } }]}>
+                alt="Young players working through ball drills at an indoor training session" position="50% 90%">
         <span className="marker">For private soccer trainers</span>
         <h1 className="site-wide mt-5 max-w-[14ch] text-[38px] uppercase leading-[.94] text-white sm:text-[60px]">
           Your players, training <Accent>between sessions.</Accent>
@@ -34,32 +33,33 @@ export default function TrainersPage() {
       </SiteHero>
 
       <section className="mt-24">
-        <SectionHead eyebrow="Between sessions" title="Your training goes home with them." />
-        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-          <Piece title="Their week">
+        <SectionHead title="Your training goes home with them" />
+        <Rows>
+          <Row title="Their week">
             After a session, pick two or three short sessions for the week ahead. Players check off each one when they finish.
-          </Piece>
-          <Piece title="Your drills">
+          </Row>
+          <Row title="Your drills">
             Build sessions from the drills you already teach. Set the reps and the time for each one, and add a video if you have it.
-          </Piece>
-          <Piece title="Who trained this week">
+          </Row>
+          <Row title="Who trained this week">
             Each player&rsquo;s week is on one line: on track, missed a session, or no training in a week. Check it before you see them next.
-          </Piece>
-          <Piece title="Notes and reminders">
+          </Row>
+          <Row title="Notes and reminders">
             If a player falls behind, one tap writes the reminder for you. Notes go one way, so there&rsquo;s no group chat to manage.
-          </Piece>
-          <Piece title="Groups and individual players">
+          </Row>
+          <Row title="Groups and individual players">
             Train small groups, individual players, or both. A player can be in more than one group and still gets their own week.
-          </Piece>
-          <Piece title="Your page">
+          </Row>
+          <Row title="Your page">
             Your page at <b className="text-on-surface">yourname.train.futbol</b>, with your name and colors.
             Players join from one link, no app needed.
-          </Piece>
-        </div>
+          </Row>
+        </Rows>
       </section>
 
+      {/* The homepage says this too ("Free for trainers"): change one, change both. */}
       <section id="pricing" className="mt-24 scroll-mt-8">
-        <SectionHead eyebrow="Pricing" title="Free for you. Families pay $10 a month.">
+        <SectionHead title="Free for you. Families pay $10 a month.">
           Each player&rsquo;s family pays by card, and you pay nothing.
           Or charge your players however you like, and it&rsquo;s $5 a player a month, billed to you.
         </SectionHead>
@@ -70,10 +70,10 @@ export default function TrainersPage() {
       </section>
 
       <section className="mt-24">
-        <SectionHead eyebrow="Questions" title="Common questions." />
+        <SectionHead title="Common questions" />
         <dl className="mt-8 max-w-[44rem] divide-y divide-outline-variant border-y border-outline-variant">
           <Faq q="I only have a few drills. Is that enough?">
-            Yes. Three or four sessions you already run are enough to start. You can add more later. We set up your first sessions with you.
+            Yes. Three or four sessions you already run are enough to start. You can add more later, and we&rsquo;re around if you get stuck.
           </Faq>
           <Faq q="My drills are already on YouTube.">
             Good. Paste the link and the video plays inside the session. If you want to film new ones, your phone held sideways is good enough.
@@ -85,24 +85,15 @@ export default function TrainersPage() {
             You see all your players&rsquo; training. So does anyone you add to help you. Players see only their own training and the notes you send them. Other trainers and your players&rsquo; clubs see nothing.
           </Faq>
           <Faq q="Can I just sign up now?">
-            Not yet. We set up each trainer by hand for now, so every page starts with sessions in it. Tell us how you train and we&rsquo;ll email you within a day.
+            Not yet. We set up each trainer by hand for now. Tell us how you train and we&rsquo;ll email you within a day or two.
           </Faq>
         </dl>
       </section>
 
-      <DarkCta title="Tell us how you train." href="/start" cta="Get started">
-        We&rsquo;ll set up your page and first sessions with you. Send your players the link, and they have drills to do before you see them next.
+      <DarkCta title="Tell us how you train" href="/start" cta="Get started">
+        We set up your page. You add your first session, and we&rsquo;re around if you get stuck. Then send your players the link, and they have drills to do before you see them next.
       </DarkCta>
     </>
-  );
-}
-
-function Piece({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="card-flat p-6">
-      <h3 className="h-card text-on-surface">{title}</h3>
-      <p className="mt-2 text-[14.5px] leading-relaxed text-on-surface-variant">{children}</p>
-    </div>
   );
 }
 

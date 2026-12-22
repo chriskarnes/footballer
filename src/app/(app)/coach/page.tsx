@@ -16,7 +16,7 @@ import { byAttention, detailOf, localDate } from '@/lib/progress';
 import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
 import { nudgeDraft } from '@/lib/nudge';
 import { nudgedLines, type NudgeRow } from '@/lib/nudged';
-import { programEnds } from '@/lib/program-end';
+import { finishDay, PICK_LATER, programEnds, type ProgramEnd } from '@/lib/program-end';
 import { NudgeAll } from '@/components/coach/NudgeAll';
 import { PlayersHead } from '@/components/coach/PlayersHead';
 import { TickMark } from '@/components/TickMark';
@@ -155,6 +155,22 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   type Row = { key: string; kind: NeedKind; text: React.ReactNode; action: React.ReactNode };
   // Only with players training: a failed load or an all-inactive list has nothing to fix or nudge.
   const counted = !error && !!training.length;
+  const endRow = (e: ProgramEnd): Row => ({
+    key: `${e.kind}:${e.id}:${e.ended}`, kind: 'ending', text: e.href ? e.text : `${e.text}. ${PICK_LATER}`,
+    action: e.href && <Link href={e.href} className={act}>Pick what&rsquo;s next</Link>,
+  });
+  // Groups finish together at the end of a season: three or more are one row,
+  // and each card on Groups says which.
+  const endRows = [true, false].flatMap((ended) => {
+    const at = ends.filter((e) => e.ended === ended);
+    const n = at.filter((e) => e.kind === 'group').length;
+    if (n < 3) return at.map(endRow);
+    return [{
+      key: `groups:${ended}`, kind: 'ending' as const,
+      text: ended ? `${n} groups have finished their programs` : `${n} groups finish their programs ${finishDay(today)}. Pick the next ones from Monday.`,
+      action: <Link href="/coach/groups" className={act}>See groups</Link>,
+    }, ...at.filter((e) => e.kind === 'player').map(endRow)];
+  });
   const fix: Row[] = !counted ? [] : [
     // One is named, with the way to their page; more are a filter on the list.
     ...(unset.length === 1 ? [{
@@ -164,7 +180,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       key: 'unset', kind: 'unset' as const, text: `${unset.length} players have nothing set this week`,
       action: unsetOnly ? <Link href={q('')} className={act}>Show everyone</Link> : <Link href={q('unset=1')} className={act}>Show them</Link>,
     }] : []),
-    ...ends.map((e) => ({ key: `${e.kind}:${e.id}:${e.ended}`, kind: 'ending' as const, text: e.text, action: <Link href={e.href} className={act}>Pick what&rsquo;s next</Link> })),
+    ...endRows,
   ];
   const people = behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }));
   const nudge: Row | null = !counted || !behind.length ? null : {
@@ -269,7 +285,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           empty group too, so the filter is there to leave it by. */}
       {!error && !!all.length && (
         <Roster rows={rows} showGroups={!inGroup}
-                filter={<GroupFilter path="/coach" groups={groups.map((g) => ({ id: g.id, name: g.name }))} on={inGroup?.id} />} />
+                filter={<GroupFilter key="filter" path="/coach" groups={groups.map((g) => ({ id: g.id, name: g.name }))} on={inGroup?.id} />} />
       )}
 
       {/* The invite link leads only while there's nobody to list; after that it lives under Settings. */}

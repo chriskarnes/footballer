@@ -64,13 +64,12 @@ export function CalendarSection({ initial, speed = true, plan = true }: {
 
   if (!feed) {
     return (
-      <section className="mt-10">
-        <h2 className="h-sec mb-3">Calendar</h2>
+      <section className="mt-6">
         <div className="card p-5">
-          <div className="h-card">Put your training in your calendar</div>
+          <h2 className="h-card">Put your training in your calendar</h2>
           <p className="mt-1 text-body leading-snug text-on-surface-variant">
-            {speed ? 'Your plan and speed sessions appear' : 'Your sessions appear'} on the right days in Apple or Google Calendar, and
-            tick off as you finish them.
+            Your sessions{speed ? ' and Speed' : ''} show up on the right days in Apple or Google Calendar, and get
+            ticked off as you finish them.
           </p>
           <button type="button" disabled={busy} className="btn-ghost pressable mt-4 w-full"
                   onClick={async () => { const j = await call('POST', { time_zone: zone() }); if (j) setFeed(j); }}>
@@ -88,10 +87,9 @@ export function CalendarSection({ initial, speed = true, plan = true }: {
   const timed = feed.start_time !== null;
 
   return (
-    <section className="mt-9">
-      <h2 className="h-sec mb-3">Calendar</h2>
+    <section className="mt-6">
       <div className="card p-5">
-        <div className="h-card">Subscribe</div>
+        <h2 className="h-card">Subscribe</h2>
         <p className="mt-1 text-body leading-snug text-on-surface-variant">
           Add it once. Apple Calendar picks up changes within the hour; Google can take up to a day.
         </p>

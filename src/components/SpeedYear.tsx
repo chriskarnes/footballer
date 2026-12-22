@@ -10,6 +10,8 @@ import { useYearStart } from '@/lib/use-year-start';
 import { localDay, useSpeedCard } from '@/lib/speed-card';
 import { BandTag, BandTitle } from './BandText';
 import { TickMark } from './TickMark';
+import { ConfirmSheet } from './ConfirmSheet';
+import { SpeedSheet } from './SpeedSheet';
 
 const FULL_DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -73,11 +75,12 @@ const minutes = (d: Extract<DayPlan, { type: 'session' }>) => Math.round(session
 /**
  * The band at the top of the Speed tab: what to do now, as Train's band does.
  * Today's session with Start, test day with Record, or a rest day and what's
- * next. Before the year has started, one button starts it, at the phase
- * the calendar says it is.
+ * next. Before the year has started, one button says what it is and starts
+ * it, at the phase the calendar says it is.
  */
-export function SpeedNow() {
+export function SpeedNow({ trainer }: { trainer: { name: string | null } | null }) {
   const s = useSpeed();
+  const [asking, setAsking] = useState(false);
   const big = 'btn-primary btn-on-brand btn-big pressable mt-5 w-full';
   const info = 'mt-2 text-title-sm font-semibold text-on-surface-brand-variant';
 
@@ -96,9 +99,11 @@ export function SpeedNow() {
         <BandTag>Speed</BandTag>
         <BandTitle>Get faster</BandTitle>
         <p className={info}>A year of sessions to get faster, a few a week.</p>
-        <button type="button" className={big} onClick={() => s.save(autoStart(s.now!))}>
+        <button type="button" className={big} onClick={() => setAsking(true)}>
           Start Speed
         </button>
+        <SpeedSheet open={asking} onClose={() => setAsking(false)} trainer={trainer}
+                    onStart={() => { setAsking(false); s.save(autoStart(s.now!)); }} />
       </>
     );
   }
@@ -256,5 +261,21 @@ export function SpeedWeek() {
         })}
       </ul>
     </section>
+  );
+}
+
+/** The way out of a year that's running, last in the adults' section. */
+export function SpeedStop() {
+  const s = useSpeed();
+  const [asking, setAsking] = useState(false);
+  if (!s.start || !s.pos || s.pos.state === 'finished') return null;
+  return (
+    <div>
+      <button type="button" className="btn-ghost pressable w-full" onClick={() => setAsking(true)}>Stop Speed</button>
+      <ConfirmSheet open={asking} title="Stop Speed?" confirmLabel="Stop Speed"
+        body="Your Speed week goes away. Sessions you’ve done and your test results are kept, and you can start again any time."
+        onCancel={() => setAsking(false)}
+        onConfirm={() => { setAsking(false); s.save(null); window.scrollTo({ top: 0 }); }} />
+    </div>
   );
 }

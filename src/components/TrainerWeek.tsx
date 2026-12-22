@@ -141,7 +141,7 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
               <li key={it.key} className="card card-press flex items-center gap-1.5 p-3">
                 <Link href={`/train/${it.kind}/${it.ref}`} className="card-hit flex min-w-0 flex-1 items-center gap-1.5 text-left">
                   <span className="flex size-13 shrink-0 items-center justify-center"><TickMark on={it.done} /></span>
-                  <span className="min-w-0 flex-1 py-2 pl-1.5 pr-1">
+                  <span className="min-w-0 flex-1 py-2 pl-1.5">
                     {/* The tick is hidden from screen readers; say it in words. */}
                     {it.done && <span className="sr-only">Done: </span>}
                     <span className="block text-title font-bold leading-snug text-on-surface">{it.title}</span>
@@ -229,7 +229,7 @@ function WeekStrip({ items, today, nextDay }: { items: MyWeek['items']; today: n
 }
 
 /**
- * A line from the trainer in the band: their face and their words, one line,
+ * A line from the trainer in the band: their face and their words, two lines,
  * so Start and the week still fit on a small phone. A note opens the notes
  * page, where the rest of it is.
  */
@@ -240,7 +240,7 @@ function TrainerSays({ href, body, name, photo, more }: {
     <>
       {(name || photo) && <Avatar name={name} src={photo} className="h-9 w-9 text-body" onBrand />}
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-1 text-title-sm font-semibold leading-snug text-on-surface-brand">&ldquo;{body}&rdquo;</span>
+        <span className="line-clamp-2 text-title-sm font-semibold leading-snug text-on-surface-brand">&ldquo;{body}&rdquo;</span>
         {more > 0 && <span className="mt-0.5 block text-body font-semibold text-on-surface-brand-variant">+{more} more</span>}
       </span>
     </>

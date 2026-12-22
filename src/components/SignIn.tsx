@@ -179,7 +179,7 @@ export function SignIn({ next: given = '/me', title, button = 'Email me a sign-i
         {busy ? 'Sending…' : button}
       </button>
       {err && <p id="signin-error" role="alert" className="mt-3 text-body-sm font-semibold text-on-surface">{err}</p>}
-      <LegalLinks />
+      <LegalLinks parentLine={!next?.startsWith('/coach')} />
     </form>
   );
 }

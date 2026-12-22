@@ -108,15 +108,14 @@ export function ListedSwitch({ initial }: { initial: boolean }) {
 
 export function Listing({ on, onChange, disabled }: { on: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)}
-             className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+    <label className="flex cursor-pointer items-start justify-between gap-4">
       <span>
-        <span className="block text-body font-semibold text-on-surface">Show in Find your trainer</span>
-        <span className="block text-body text-on-surface-variant">
+        <span className="block text-body font-bold text-on-surface">Show in Find your trainer</span>
+        <span className="mt-0.5 block text-body-sm leading-snug text-on-surface-variant">
           {on ? 'Players can find you by name, then ask to join.' : 'Only players with your invite link can join.'}
         </span>
       </span>
+      <input type="checkbox" role="switch" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} className="switch" />
     </label>
   );
 }

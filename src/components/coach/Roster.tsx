@@ -1,5 +1,6 @@
 'use client';
 import { Avatar } from '@/components/Avatar';
+import { SearchBox } from '@/components/SearchBox';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Progress, Status } from '@/lib/progress';
@@ -64,12 +65,7 @@ export function Roster({ rows, showGroups, filter }: {
       {(search || filter) && (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
           {search && (
-            <label className="relative block min-w-0 lg:min-w-64 lg:flex-1">
-              <span className="sr-only">Search players by name or group</span>
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-4.5 -translate-y-1/2 text-on-surface-variant" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search players"
-                     className="min-h-11 w-full rounded-full border border-outline-variant bg-surface-container-lowest pl-11 pr-4 text-[16px] text-on-surface outline-none placeholder:text-on-surface-variant focus:border-primary" />
-            </label>
+            <SearchBox value={q} onChange={setQ} label="Search players by name or group" placeholder="Search players" className="lg:min-w-64 lg:flex-1" />
           )}
           {filter}
         </div>
@@ -117,8 +113,11 @@ export function Roster({ rows, showGroups, filter }: {
                 <tr key={p.id} className={`group relative cursor-pointer hover:bg-surface-container-low ${active(p) ? '' : 'opacity-60'}`}>
                   <td className="py-4 pl-5 pr-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Avatar name={p.name} soft className="mr-1 size-8 text-body" />
-                      <Link href={`/coach/players/${p.id}`} className="font-bold text-on-surface underline-offset-4 after:absolute after:inset-0 group-hover:underline">{p.name}</Link>
+                      {/* Kept together: with a longer name the initial went on a line of its own. */}
+                      <span className="flex items-center gap-3 whitespace-nowrap">
+                        <Avatar name={p.name} soft className="size-8 text-body" />
+                        <Link href={`/coach/players/${p.id}`} className="font-bold text-on-surface underline-offset-4 after:absolute after:inset-0 group-hover:underline">{p.name}</Link>
+                      </span>
                       <PayTag pay={p.pay} />
                     </span>
                   </td>
@@ -157,7 +156,7 @@ function Standing({ p, stacked }: { p: RosterRow; stacked?: boolean }) {
         : <StatusTag status={p.status}>{p.reason}</StatusTag>}
       {p.detail && (stacked
         ? <span className="mt-1 block text-body-sm">{p.detail}</span>
-        : <span className="text-body-sm"> · {p.detail}</span>)}
+        : <span className="text-body-sm"> · <span className="inline-block">{p.detail}</span></span>)}
       {p.nudged && <span className="mt-1 block text-body-sm">{p.nudged}</span>}
     </>
   );

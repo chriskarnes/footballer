@@ -56,14 +56,21 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
               onCancel={(e) => { e.preventDefault(); close(); }}
               {...backdrop}>
         {open && (
-          <div className="note-panel">
+          // The list scrolls, not the panel: Send stays in view however many there are.
+          <div className="note-panel flex flex-col overflow-hidden">
             <h2 id="nudge-all-title" className="h-card">Nudge {going.length} {going.length === 1 ? 'player' : 'players'}</h2>
-            <p className="mt-1 text-body text-on-surface-variant">Each gets their own note. Untick anyone to leave out.</p>
-            <ul className="mt-4 divide-y divide-outline-variant border-y border-outline-variant">
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
+              <p className="text-body text-on-surface-variant">Each gets their own note. Untick anyone to leave out.</p>
+              <button type="button" onClick={() => setSkip(going.length ? new Set(people.map((p) => p.id)) : new Set())}
+                      className="min-h-11 text-body-sm font-semibold text-on-surface underline underline-offset-4">
+                {going.length ? 'Untick all' : 'Tick all'}
+              </button>
+            </div>
+            <ul tabIndex={0} aria-label="Players to nudge" className="mt-2 min-h-0 flex-1 divide-y divide-outline-variant overflow-y-auto border-y border-outline-variant">
               {people.map((p) => (
                 <li key={p.id}>
                   <label className="flex cursor-pointer items-start gap-3 py-3">
-                    <input type="checkbox" className="mt-1 size-4.5 shrink-0" checked={!skip.has(p.id)}
+                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={!skip.has(p.id)}
                            onChange={() => setSkip((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} />
                     <span className={`min-w-0 ${skip.has(p.id) ? 'opacity-50' : ''}`}>
                       <span className="block text-body font-bold text-on-surface">{p.name}</span>
@@ -73,8 +80,8 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
                 </li>
               ))}
             </ul>
-            {err && <p role="alert" className="mt-3 text-body-sm font-semibold text-on-surface">{err}</p>}
-            <div className="mt-5 flex gap-2.5">
+            {err && <p role="alert" className="mt-3 shrink-0 text-body-sm font-semibold text-on-surface">{err}</p>}
+            <div className="mt-5 flex shrink-0 gap-2.5">
               <button type="button" className="btn-ghost min-h-13 flex-1" onClick={close}>Cancel</button>
               <button type="button" disabled={busy || !going.length} className="btn-primary pressable flex-1" onClick={send}>
                 {busy ? 'Sending…' : `Send ${going.length}`}

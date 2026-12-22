@@ -2,6 +2,7 @@
 import { offline } from '@/lib/plain-error';
 import { useState, useTransition } from 'react';
 import { placeSessions } from '@/app/(app)/coach/content-actions';
+import { SearchBox } from '@/components/SearchBox';
 import { TickMark } from '@/components/TickMark';
 import { SaveBar } from './SaveBar';
 
@@ -19,12 +20,20 @@ export function PickSession({ programId, week, sessions }: { programId: string; 
   const [picked, setPicked] = useState<string[]>([]);
   const [err, setErr] = useState('');
   const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const [q, setQ] = useState('');
+  const word = q.trim().toLowerCase();
+  // One the search hides stays ticked, and counted in the bar.
+  const shown = sessions.filter((s) => !word || s.name.toLowerCase().includes(word));
   const n = picked.length;
   const minutes = sessions.filter((s) => picked.includes(s.id)).reduce((t, s) => t + s.minutes, 0);
   return (
     <>
+      {sessions.length > 8 && <SearchBox value={q} onChange={setQ} label="Find a session" placeholder="Find a session" className="mb-4" />}
+      {sessions.length > 8 && <p role="status" className={shown.length ? 'sr-only' : 'text-body text-on-surface-variant'}>
+        {shown.length ? `${shown.length} ${shown.length === 1 ? 'session' : 'sessions'}` : <>No sessions match. <button type="button" onClick={() => setQ('')} className="font-semibold text-on-surface underline underline-offset-4">Clear</button></>}
+      </p>}
       <ul className="space-y-2.5">
-        {sessions.map((s) => {
+        {shown.map((s) => {
           const on = picked.includes(s.id);
           return (
             <li key={s.id}>
