@@ -37,7 +37,8 @@ export function Hero({ children, aside, top, flush }: {
 }) {
   return (
     // Not .site-dark on the whole of it: a white form in the aside keeps the light colours.
-    <section className={`${FULL} bg-site-ink ${flush ? '-mb-24' : ''}`}>
+    // Up two pixels, under the header: at some zooms the page showed through as a pale line.
+    <section className={`${FULL} -mt-0.5 bg-site-ink pt-0.5 ${flush ? '-mb-24' : ''}`}>
       <div className={`${COLUMN} grid gap-x-10 gap-y-10 pb-16 pt-8 sm:pb-20 md:grid-cols-[1fr_1.12fr] lg:gap-x-14 lg:pb-24 lg:pt-12 ${top ? 'items-start' : 'items-center'}`}>
         <div className="site-dark">{children}</div>
         {aside}
@@ -49,15 +50,12 @@ export function Hero({ children, aside, top, flush }: {
 /** The size of a page's first line, for every page. */
 export const H1 = 'site-loud text-[clamp(52px,16vw,72px)] text-white md:text-[7.4vw] lg:text-[clamp(72px,7vw,92px)]';
 
-/** A section's label and headline, with a sentence beside it where there's room. */
-export function SectionTop({ tag, title, children }: { tag: string; title: string; children?: React.ReactNode }) {
+/** A section's label and headline. */
+export function SectionTop({ tag, title }: { tag: string; title: string }) {
   return (
-    <div className="gap-10 lg:flex lg:items-end lg:justify-between">
-      <div>
-        <span className="site-tag text-site-ink">{tag}</span>
-        <h2 className={`${H2} mt-5 text-site-ink`}>{title}</h2>
-      </div>
-      {children && <p className="mt-4 max-w-[27rem] text-[17px] leading-relaxed text-on-surface-variant lg:mb-2">{children}</p>}
+    <div>
+      <span className="site-tag text-site-ink">{tag}</span>
+      <h2 className={`${H2} mt-5 text-site-ink`}>{title}</h2>
     </div>
   );
 }

@@ -46,9 +46,7 @@ export default function TrainersPage() {
 
       <section className={`${FULL} bg-site-paper py-20 sm:py-28`}>
         <div className={COLUMN}>
-          <SectionTop tag="What you get" title="Your training goes home with them">
-            Built for trainers who work with their own players, one at a time or in small groups.
-          </SectionTop>
+          <SectionTop tag="What you get" title="Your training goes home with them" />
 
           <ul className="mt-10 grid gap-5 sm:mt-14 md:grid-cols-2 lg:grid-cols-6">
             <li className={`${TILE} bg-white text-site-ink lg:col-span-3`}>

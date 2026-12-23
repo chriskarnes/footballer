@@ -60,9 +60,7 @@ export default function SiteHome() {
       {/* ------------------------------------------------------------ week */}
       <section className={`${FULL} bg-site-paper py-20 sm:py-28`}>
         <div className={COLUMN}>
-          <SectionTop tag="How it works" title="How a week goes">
-            You already know what each player needs to work on. This is how they get to it before you see them again.
-          </SectionTop>
+          <SectionTop tag="How it works" title="How a week goes" />
 
           <ol className="mt-10 grid gap-5 sm:mt-14 lg:grid-cols-3">
             <li className={`${TILE} justify-between bg-white text-site-ink`}>

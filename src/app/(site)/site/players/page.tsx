@@ -43,9 +43,7 @@ export default async function PlayersPage() {
 
       <section className={`${FULL} bg-site-paper py-20 sm:py-28`}>
         <div className={COLUMN}>
-          <SectionTop tag="How it works" title="Get better between sessions">
-            Your trainer&rsquo;s own drills, ready on your phone. Most sessions take 15 to 30 minutes.
-          </SectionTop>
+          <SectionTop tag="How it works" title="Get better between sessions" />
           <ol className="mt-10 grid gap-5 sm:mt-14 lg:grid-cols-3">
             <li className={`${TILE} justify-between bg-site-accent text-site-ink`}>
               <SessionCard done={0} />

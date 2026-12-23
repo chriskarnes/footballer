@@ -21,7 +21,6 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           <nav aria-label="Pages" className="hidden gap-8 text-[14px] font-medium text-white/80 sm:flex">
             <Link href="/trainers" className="inline-flex min-h-11 items-center hover:text-white">Trainers</Link>
             <Link href="/players" className="inline-flex min-h-11 items-center hover:text-white">Players</Link>
-            <Link href="/trainers#pricing" className="inline-flex min-h-11 items-center hover:text-white">Pricing</Link>
           </nav>
           <Link href="/start" className="site-pill justify-self-end bg-white text-site-ink hover:bg-site-pale">Get started</Link>
         </header>
