@@ -1,7 +1,6 @@
 import Link from 'next/link';
-import { COLUMN, FULL, H1, H2, Hero, SectionTop, SessionCard, TILE, TileWords, WeekReport } from '@/components/site/blocks';
+import { COLUMN, FULL, H2, PageTop, SectionTop, SessionCard, TILE, TileWords, WeekReport } from '@/components/site/blocks';
 import { FindTrainer } from '@/components/site/FindTrainer';
-import { SiteVideo } from '@/components/site/SiteVideo';
 import { selfServeHref } from '@/lib/root-link';
 
 export const metadata = {
@@ -22,33 +21,20 @@ export default async function PlayersPage() {
   const own = await selfServeHref();
   return (
     <>
-      <Hero aside={
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] bg-site-deep">
-          <SiteVideo src="/site/match.mp4" poster="/site/match-poster.jpg" label="A player scores and runs off to celebrate with the team" />
-        </div>
-      }>
-        <h1 className={H1}>
-          Find your <br /><span className="text-site-accent">trainer.</span>
-        </h1>
-        <p className="mt-6 max-w-[29rem] text-[17px] leading-relaxed text-site-pale lg:text-[18px]">
-          Find your private trainer&rsquo;s page and ask to join. Once they accept, the drills they pick for you show up.
-        </p>
-        <div className="mt-7 max-w-[34rem]">
-          <FindTrainer />
-          <p className="mt-5 text-[15px] leading-relaxed text-site-pale">
-            <b className="text-white">Got a link from your trainer?</b> Open it. You&rsquo;ll go straight in without asking to join.
-          </p>
-        </div>
-      </Hero>
+      <PageTop page="Players" title="Find your trainer"
+        lead="Search for your private trainer and ask to join. Once they accept, the work they set for you shows up.">
+        <FindTrainer />
+        <p className="mt-4 px-1 text-[15px]"><b>Got a link from your trainer?</b> Open it. You&rsquo;ll go straight in without asking to join.</p>
+      </PageTop>
 
       <section className={`${FULL} bg-site-paper py-20 sm:py-28`}>
         <div className={COLUMN}>
-          <SectionTop tag="How it works" title="Get better between sessions" />
+          <SectionTop tag="How it works" title="Know what to work on" />
           <ol className="mt-10 grid gap-5 sm:mt-14 lg:grid-cols-3">
             <li className={`${TILE} justify-between bg-site-accent text-site-ink`}>
               <SessionCard done={0} />
-              <TileWords title="Your trainer picks" ink>
-                After you train together, they choose drills for the days ahead. Open your page and today&rsquo;s session is ready.
+              <TileWords title="Your trainer sets it" ink>
+                After you train together, they choose your drills and how much of each. Open your page and it&rsquo;s there.
               </TileWords>
             </li>
             <li className={`${TILE} justify-between bg-site-ink text-white`}>
@@ -62,7 +48,7 @@ export default async function PlayersPage() {
                 <p className="text-[14.5px] text-site-ink/65">3 × 20 each foot</p>
               </div>
               <TileWords title="Watch it, do it">
-                See how each drill goes and how many to do. Then go and do it.
+                See how each drill goes and how much your trainer wants. Then go and do it.
               </TileWords>
             </li>
             <li className={`${TILE} justify-between bg-white text-site-ink`}>

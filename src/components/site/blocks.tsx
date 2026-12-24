@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { SITE_HOME } from '@/lib/site-home';
 
 /**
  * What the marketing pages are built from: blocks of navy, gold, white and
@@ -21,25 +22,20 @@ const WEEK: [string, number[]][] = [['Leo', [0, 2, 5]], ['Maya', [1, 3]], ['Sam'
 
 /** A made-up session, for the picture of one. */
 const SESSION = [
-  { name: 'Toe taps', amount: '3 × 40 sec' },
+  { name: 'Toe taps', amount: '3 × 50 touches' },
   { name: 'Wall passes, two touch', amount: '3 × 20 each foot' },
   { name: 'Turn and go', amount: '3 × 8 each way' },
 ];
 
 
-/** The navy top of a page: words on the left, one thing to look at or fill in on the right. */
-export function Hero({ children, aside, top, flush }: {
-  children: React.ReactNode; aside: React.ReactNode;
-  /** Both sides start at the top, for a tall form. */
-  top?: boolean;
-  /** The only thing on its page: runs straight into the footer, over the gap above it. */
-  flush?: boolean;
-}) {
+/** Reaches up under the floating bar (SiteNav: 12 + 64 px), so the colour starts at the top of the screen. */
+const UNDER_BAR = '-mt-[76px]';
+
+/** The homepage's navy top: words on the left, a clip on the right. The homepage's only; other pages open with PageTop. */
+export function Hero({ children, aside }: { children: React.ReactNode; aside: React.ReactNode }) {
   return (
-    // Not .site-dark on the whole of it: a white form in the aside keeps the light colours.
-    // Up two pixels, under the header: at some zooms the page showed through as a pale line.
-    <section className={`${FULL} -mt-0.5 bg-site-ink pt-0.5 ${flush ? '-mb-24' : ''}`}>
-      <div className={`${COLUMN} grid gap-x-10 gap-y-10 pb-16 pt-8 sm:pb-20 md:grid-cols-[1fr_1.12fr] lg:gap-x-14 lg:pb-24 lg:pt-12 ${top ? 'items-start' : 'items-center'}`}>
+    <section className={`${FULL} ${UNDER_BAR} bg-site-ink pt-[76px]`}>
+      <div className={`${COLUMN} grid items-center gap-x-10 gap-y-10 pb-16 pt-12 sm:pb-20 md:grid-cols-[1fr_1.12fr] lg:gap-x-14 lg:pb-24 lg:pt-16`}>
         <div className="site-dark">{children}</div>
         {aside}
       </div>
@@ -47,8 +43,38 @@ export function Hero({ children, aside, top, flush }: {
   );
 }
 
-/** The size of a page's first line, for every page. */
-export const H1 = 'site-loud text-[clamp(52px,16vw,72px)] text-white md:text-[7.4vw] lg:text-[clamp(72px,7vw,92px)]';
+/**
+ * How every page but the homepage opens: a short pale band with the way back
+ * home, the page's name and a line or two about it. No clip and smaller type,
+ * so it's plain at a glance that this is a page inside the site.
+ */
+export function PageTop({ page, title, lead, children }: {
+  page: string; title: React.ReactNode;
+  /** Words right under the title, when the right side has something to use. */
+  lead?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className={`${FULL} ${UNDER_BAR} bg-site-pale pt-[76px] text-site-ink`}>
+      <div className={`${COLUMN} pb-12 pt-9 sm:pb-14 sm:pt-12`}>
+        <nav aria-label="Breadcrumb">
+          <ol className="flex items-center gap-2.5 text-[14.5px] font-semibold">
+            <li><Link href={SITE_HOME} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Home</Link></li>
+            <li aria-hidden className="text-site-mid">/</li>
+            <li aria-current="page" className="text-site-mid">{page}</li>
+          </ol>
+        </nav>
+        <div className={`mt-3 grid gap-x-14 gap-y-5 lg:grid-cols-[1.15fr_1fr] ${lead ? 'lg:items-start' : 'lg:items-end'}`}>
+          <div>
+            <h1 className="site-loud text-balance text-[clamp(40px,5vw,64px)]">{title}</h1>
+            {lead && <div className="mt-4 max-w-[32rem] text-[17px] leading-relaxed">{lead}</div>}
+          </div>
+          {children && <div className="max-w-[34rem] text-[17px] leading-relaxed lg:pb-1.5">{children}</div>}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /** A section's label and headline. */
 export function SectionTop({ tag, title }: { tag: string; title: string }) {
@@ -139,7 +165,7 @@ export function SessionCard({ done = 2 }: { done?: number }) {
     <div className="rounded-[20px] bg-white p-5 text-site-ink sm:p-6">
       <div className="flex items-baseline justify-between">
         <p className="site-loud text-[26px]">First touch</p>
-        <p className="text-[14px] font-semibold text-site-mid">20 min</p>
+        <p className="text-[14px] font-semibold text-site-mid">3 drills</p>
       </div>
       <ul className="mt-4 divide-y divide-site-ink/10">
         {SESSION.map((d, i) => (

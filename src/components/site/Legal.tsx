@@ -1,14 +1,16 @@
+import { PageTop } from './blocks';
 import { CONTACT_EMAIL, LEGAL_UPDATED, POSTAL_ADDRESS } from '@/lib/legal';
 
 /** A plain document page on the main site: a title, a date, and sections. */
 export function LegalPage({ title, intro, children }: { title: string; intro: React.ReactNode; children: React.ReactNode }) {
   return (
-    <article className="mx-auto max-w-[44rem] pb-8 pt-14 sm:pt-20">
-      <h1 className="site-loud text-[44px] text-site-ink sm:text-[56px]">{title}</h1>
-      <p className="mt-3 text-[14px] text-on-surface-variant">Last updated {LEGAL_UPDATED}</p>
-      <p className="mt-6 text-[17px] leading-relaxed text-on-surface">{intro}</p>
-      {children}
-    </article>
+    <>
+      <PageTop page={title} title={title} lead={<>Last updated {LEGAL_UPDATED}</>} />
+      <article className="max-w-[44rem] pb-8 pt-10 sm:pt-14">
+        <p className="text-[17px] leading-relaxed text-on-surface">{intro}</p>
+        {children}
+      </article>
+    </>
   );
 }
 

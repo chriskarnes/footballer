@@ -1444,7 +1444,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 /* ==========================================================================
    MARKETING SITE — the one place the product gets to be loud. Fixed colours
    (the site is always light at the root, see layout.tsx): a navy block at the
-   top of every page, white and paper sections under it, a gold block and a
+   top of the homepage and a short pale one at the top of the rest, white and paper sections under it, a gold block and a
    navy footer to close. Gold is the accent; pale is quiet text on the navy.
 
    The whole site is drawn from the six colours below, so changing the

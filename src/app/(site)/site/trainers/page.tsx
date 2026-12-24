@@ -1,12 +1,11 @@
 import Link from 'next/link';
 import {
-  COLUMN, FULL, GoldAsk, H1, H2, Hero, PriceSection, SectionTop, TileWords,
+  COLUMN, FULL, GoldAsk, H2, PageTop, PriceSection, SectionTop, TileWords,
 } from '@/components/site/blocks';
-import { SiteVideo } from '@/components/site/SiteVideo';
 
 export const metadata = {
   title: 'For trainers · Train.futbol',
-  description: 'For private soccer trainers. Give your players drills to do at home between sessions, and see who did them. Free for trainers when families pay: $10 a month per player.',
+  description: 'For private soccer trainers. Decide what each player works on between sessions and how much, get it to them, and see who did it. Free for trainers when families pay: $10 a month per player.',
 };
 
 const TILE = 'flex flex-col justify-between rounded-[28px] p-7 sm:p-8';
@@ -25,28 +24,20 @@ const STANDING = [['Leo', 'On track', 'bg-site-accent'], ['Maya', 'Missed a sess
 export default function TrainersPage() {
   return (
     <>
-      <Hero aside={
-        <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] bg-site-deep lg:aspect-[1.12]">
-          {/* From the moment he's on the ball; it loops from the start after that. */}
-          <SiteVideo src="/site/session.mp4#t=2.7" poster="/site/session-ball-poster.jpg" position="50% 45%" label="Young players working through ball drills at an indoor training session" />
-        </div>
-      }>
-        <h1 className={H1}>
-          Your players, <br />training <br />
-          <span className="text-site-accent">between <br />sessions.</span>
-        </h1>
-        <p className="mt-6 max-w-[27rem] text-[17px] leading-relaxed text-site-pale lg:text-[18px]">
-          You see each player about once a week. The ones who improve are the ones who get touches on the other days.
+      <PageTop page="Trainers" title="Your training, in their hands">
+        <p>
+          You know what each player needs and how much of it. Set it here after you train them, and it&rsquo;s on their
+          phone for the days you don&rsquo;t see them.
         </p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/start" className="site-pill bg-site-accent text-site-ink hover:bg-white">Get started</Link>
-          <a href="#pricing" className="site-pill border border-white/40 text-white hover:bg-white/10">See pricing</a>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/start" className="site-pill bg-site-ink text-white hover:bg-site-deep">Get started</Link>
+          <a href="#pricing" className="site-pill border border-site-ink/50 hover:bg-white/50">See pricing</a>
         </div>
-      </Hero>
+      </PageTop>
 
       <section className={`${FULL} bg-site-paper py-20 sm:py-28`}>
         <div className={COLUMN}>
-          <SectionTop tag="What you get" title="Your training goes home with them" />
+          <SectionTop tag="What you get" title="You set it. They get it." />
 
           <ul className="mt-10 grid gap-5 sm:mt-14 md:grid-cols-2 lg:grid-cols-6">
             <li className={`${TILE} bg-white text-site-ink lg:col-span-3`}>
@@ -64,7 +55,7 @@ export default function TrainersPage() {
                 ))}
               </ul>
               <TileWords title="Your drills" ink>
-                Build sessions from the drills you already teach. Set the reps and the time, and add a video if you have it.
+                Build sessions from the drills you already teach. Say how much of each, and add a video if you have it.
               </TileWords>
             </li>
 
@@ -83,9 +74,12 @@ export default function TrainersPage() {
             </li>
 
             <li className={`${TILE} bg-white text-site-ink lg:col-span-2`}>
-              <p className="flex items-baseline gap-3"><span className="site-loud text-[66px] !leading-[.95]">2–3</span><span className="text-[15px] font-medium">short sessions a week</span></p>
+              <div className="rounded-[18px] bg-site-paper p-4">
+                <p className="text-[13.5px] font-medium text-site-ink/65">Next for Leo</p>
+                <p className="mt-1 text-[16px] font-semibold">First touch, then weak foot</p>
+              </div>
               <TileWords title="Their week" ink>
-                After you train them, pick what they do next. Players check off each session when they finish.
+                After you train them, set what they do next and how much. They check off each session when they finish.
               </TileWords>
             </li>
 
