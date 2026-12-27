@@ -12,10 +12,15 @@ import Link from 'next/link';
  * `label` names the destination, not the action — "Ball Mastery" tells you where
  * you land, where "Back" only tells you that you leave.
  */
-export function BackLink({ href, label }: { href: string; label: string }) {
+/** `onBrand`: at the top of a block in the academy's colour, a plain line in its ink. */
+const look = (onBrand: boolean) => (onBrand
+  ? 'pressable -ml-2 mb-2 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full pl-1 pr-3 text-body-lg font-semibold text-on-surface-brand'
+  : 'btn-ghost pressable mb-6 max-w-full gap-1.5 pl-3 pr-4');
+
+export function BackLink({ href, label, onBrand = false }: { href: string; label: string; onBrand?: boolean }) {
   return (
     <Link href={href} aria-label={`Back to ${label}`}
-      className="btn-ghost pressable mb-6 max-w-full gap-1.5 pl-3 pr-4">
+      className={look(onBrand)}>
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor"
            strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M15 18l-6-6 6-6" />
@@ -31,16 +36,37 @@ export function BackLink({ href, label }: { href: string; label: string }) {
  * reading the page out, which keeps the "Back to …" naming above.
  */
 export function BackButton({
-  onClick, label, destination,
-}: { onClick: () => void; label: string; destination: string }) {
+  onClick, label, destination, onBrand = false,
+}: { onClick: () => void; label: string; destination: string; onBrand?: boolean }) {
   return (
     <button type="button" onClick={onClick} aria-label={`Back to ${destination}`}
-      className="btn-ghost pressable mb-6 max-w-full gap-1.5 pl-3 pr-4">
+      className={look(onBrand)}>
       <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" fill="none" stroke="currentColor"
            strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M15 18l-6-6 6-6" />
       </svg>
       <span className="truncate">{label}</span>
     </button>
+  );
+}
+
+/** The way back on a trainer's page: "Players / Caleb M.", the way the site's own pages say it. */
+export function Trail({ href, label, here }: { href: string; label: string; here?: string }) {
+  return (
+    <nav aria-label="Breadcrumb" className="-mt-2 mb-1">
+      <ol className="flex items-center gap-2 text-body font-semibold text-on-pale">
+        <li className="min-w-0 shrink-0">
+          <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline">
+            <svg viewBox="0 0 24 24" className="-ml-1 h-4 w-4 shrink-0" fill="none" stroke="currentColor"
+                 strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+            {label}
+          </Link>
+        </li>
+        {here && <>
+          <li aria-hidden="true" className="hidden text-on-pale-variant lg:block">/</li>
+          <li aria-current="page" className="hidden min-w-0 truncate text-on-pale-variant lg:block">{here}</li>
+        </>}
+      </ol>
+    </nav>
   );
 }

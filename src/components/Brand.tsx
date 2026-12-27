@@ -14,9 +14,10 @@ import { Wordmark } from './Wordmark';
  * dot is the suffix, so "Riverside.fc" sets like "Train.futbol" and "Riverside
  * FC" is one bold word. A logo, when there is one, sits in front.
  */
-export async function Brand({ small }: { small?: boolean }) {
+export async function Brand({ small, rail }: { small?: boolean; /** At the top of the trainer's sidebar. */ rail?: boolean }) {
   const brand = await getBranding();
   const name = brand?.name ?? 'Train.futbol';
+  if (rail) return <Wordmark name={name} logo={brand?.logo} loud />;
   if (small) return <Wordmark name={name} logo={brand?.logo} />;
   return (
     <span className="inline-flex brand-card px-6 py-4">

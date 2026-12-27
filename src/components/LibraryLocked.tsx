@@ -2,7 +2,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { getViewer } from '@/lib/viewer';
 import { SignIn } from './SignIn';
-import { BandTag, BandTitle, BrandBand } from './BrandBand';
+import { BandTitle, BrandBand } from './BrandBand';
 import { NoteBanner } from './NoteBanner';
 import { TrainerWeek } from './TrainerWeek';
 import { getMyWeek, getPlayerState, getTrainer } from '@/lib/player-week';
@@ -23,7 +23,7 @@ import { StartOnYourOwn } from './StartOnYourOwn';
  * yet: they're told how in, not that a trainer hasn't set anything.
  */
 /** `next` is where signing in returns: the tab this was shown on. */
-export async function LibraryLocked({ title, next = '/' }: { title: string; next?: string }) {
+export async function LibraryLocked({ next = '/' }: { next?: string }) {
   const v = await getViewer().catch(() => null);
   // Self-serve (0030): there's no trainer to ask. Open, it's one tap in;
   // closed, it's by invite link only, and says so.
@@ -31,8 +31,7 @@ export async function LibraryLocked({ title, next = '/' }: { title: string; next
     return (
       <div className="animate-pop">
         <BrandBand>
-          <BandTag>{title}</BandTag>
-          <BandTitle>Train on your own</BandTitle>
+          <BandTitle tagged={false}>Train on your own</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
             No trainer needed. Build your own sessions, plan your week around your games, and track your speed.
           </p>
@@ -68,8 +67,7 @@ export async function LibraryLocked({ title, next = '/' }: { title: string; next
     if (asked) return (
       <div className="animate-pop">
         <BrandBand>
-          <BandTag>{title}</BandTag>
-          <BandTitle>Asked</BandTitle>
+          <BandTitle tagged={false}>Asked</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
             {req.role === 'trainer'
               ? `${v.academy.name}’s owner lets trainers in. Once they do, you’ll see every player here.`
@@ -85,8 +83,7 @@ export async function LibraryLocked({ title, next = '/' }: { title: string; next
     return (
       <div className="animate-pop">
         <BrandBand>
-          <BandTag>{title}</BandTag>
-          <BandTitle>{declined ? 'Not let in' : v.user ? 'Ask to join' : 'Sign in'}</BandTitle>
+          <BandTitle tagged={false}>{declined ? 'Not let in' : v.user ? 'Ask to join' : 'Sign in'}</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
             {declined && req?.role === 'trainer' ? `${v.academy.name} didn’t let this account in as a trainer. If that was a mistake, check with them, then open your trainer link again.`
               : declined ? `${v.academy.name} didn’t let this account in. If that was a mistake, check with them and ask again.`
@@ -110,8 +107,7 @@ export async function LibraryLocked({ title, next = '/' }: { title: string; next
     return (
       <div className="animate-pop">
         <BrandBand>
-          <BandTag>{title}</BandTag>
-          <BandTitle>Player view</BandTitle>
+          <BandTitle tagged={false}>Player view</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
             Your players see the sessions you set them here.
           </p>
@@ -126,8 +122,7 @@ export async function LibraryLocked({ title, next = '/' }: { title: string; next
     return (
       <div className="animate-pop">
         <BrandBand>
-          <BandTag>{title}</BandTag>
-          <BandTitle>Coming soon</BandTitle>
+          <BandTitle tagged={false}>Coming soon</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
             Sessions to build your week from are on their way. Speed is ready now.
           </p>
@@ -146,8 +141,7 @@ export async function LibraryLocked({ title, next = '/' }: { title: string; next
   return (
     <div className="animate-pop">
       <BrandBand>
-        <BandTag>{title}</BandTag>
-        <BandTitle>Nothing yet</BandTitle>
+        <BandTitle tagged={false}>Nothing yet</BandTitle>
         <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
           Your trainer hasn&rsquo;t set this week yet.
         </p>

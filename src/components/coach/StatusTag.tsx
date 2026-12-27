@@ -12,6 +12,13 @@ export const STATUS_TONE: Record<Status, string> = {
   bad: 'bg-[#FCE4EC] text-[#9B1C45] dark:bg-[#4A1F2D] dark:text-[#FFC2D4]',
 };
 
+/** A session in the week's grid: loud when it's done, quiet when it was missed. */
+export const WEEK_TONE = {
+  done: 'border-transparent bg-primary text-on-primary',
+  missed: 'border-dashed border-outline text-on-surface-variant',
+  todo: 'border-transparent bg-surface-container-high text-on-surface',
+};
+
 /** Can't train here: switched off, or free days over with nothing paying. The rose the player list uses. */
 export function InactiveTag() {
   return (

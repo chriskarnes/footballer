@@ -160,7 +160,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       <div>
         <BrandBand>
           {/* A failed link from the trainer area lands here too: say so in its words. */}
-          <BandTag>{next.startsWith('/coach') ? 'Trainer' : next.startsWith('/join') ? 'Joining' : next.startsWith('/claim') ? 'Your academy' : 'Me'}</BandTag>
+          <BandTag>{next.startsWith('/coach') ? 'Trainer' : next.startsWith('/join') ? 'Joining' : next.startsWith('/claim') ? 'Your academy' : 'Your account'}</BandTag>
           <BandTitle>Sign in</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
             {next.startsWith('/coach') ? 'Sign in with your trainer account.'
@@ -245,11 +245,10 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
     <div>
       {/* Who this is, and nothing else: the name is the headline. The rest of
           the profile is a tap away, under Account. */}
-      <BrandBand>
-        <BandTag>Me</BandTag>
-        <div className="mt-4 flex items-center gap-4">
-          <Avatar name={name} email={user.email} src={avatarSrc(avatarAt)} className="h-16 w-16 text-display" />
-          <h1 className="site-wide min-w-0 flex-1 text-headline-lg uppercase leading-[.95] [overflow-wrap:anywhere]">{name || 'Me'}</h1>
+      <BrandBand pale>
+        <div className="flex items-center gap-4">
+          <Avatar name={name} email={user.email} src={avatarSrc(avatarAt)} className="h-16 w-16 text-display" onBrand />
+          <h1 className="loud min-w-0 flex-1 text-loud-md">{name || 'Me'}</h1>
         </div>
       </BrandBand>
       {/* Every section 40px from the last. NoteBanner keeps its own gap below. */}
@@ -290,14 +289,14 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <section className="mt-10" aria-label="Your progress">
           {stats.length === 1 ? (
             <p className="card px-4 py-4 text-body-lg font-semibold text-on-surface-variant">
-              <span className="font-brand text-headline font-extrabold text-on-surface">{stats[0][0]}</span> {stats[0][1]}
+              <span className="loud text-headline text-on-surface">{stats[0][0]}</span> {stats[0][1]}
             </p>
           ) : (
             <dl className={`grid gap-2.5 ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
               {stats.map(([value, label]) => (
                 <div key={label} className="card flex flex-col-reverse px-3 py-4 text-center">
                   <dt className="mt-1.5 text-body-sm font-semibold leading-tight text-on-surface-variant">{label}</dt>
-                  <dd className="font-brand text-display-sm font-extrabold leading-none tracking-brand-snug text-on-surface">{value}</dd>
+                  <dd className="loud text-[28px] text-on-surface">{value}</dd>
                 </div>
               ))}
             </dl>

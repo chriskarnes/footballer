@@ -90,7 +90,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             ))}
           </dl>
           {!list.length ? <p className="text-body text-on-surface-variant">No players yet.</p> : (
-            <ul className="card divide-y divide-outline-variant">
+            <ul className="card divide-y divide-hairline">
               {list.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-4 px-4 py-3.5">
                   <Link href={`/coach/players/${p.id}`} className="min-w-0 truncate text-body font-semibold text-on-surface underline-offset-4 hover:underline">{p.name}</Link>

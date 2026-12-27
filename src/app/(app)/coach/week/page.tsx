@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { InactiveTag, STATUS_TONE, StatusTag } from '@/components/coach/StatusTag';
+import { InactiveTag, WEEK_TONE } from '@/components/coach/StatusTag';
 import { rosterMarks } from '@/lib/membership-server';
 import { GroupFilter } from '@/components/coach/GroupFilter';
 import { GroupGone } from '@/components/coach/GroupGone';
@@ -36,7 +36,8 @@ const NO_DAYS = 'Their sessions are spread through the week until they say. They
  * game days they told it, or where they moved them. The trainer reads it;
  * they don't keep it up to date.
  *
- * Kept quiet on purpose: the sessions are the only filled shapes. Practice,
+ * Kept quiet on purpose: the finished sessions are the only filled shapes; a missed one is a dashed
+ * outline, and the dot by the name says who needs a look. Practice,
  * games and days with the trainer are a word in grey, today is the one
  * tinted column, and rows are split by a hairline, not boxed.
  */
@@ -139,13 +140,13 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
               </Link>
               {noDays.has(p.user_id) && <p className="mt-0.5 pl-[18px] text-caption text-on-surface-variant" title={NO_DAYS}>No soccer days yet</p>}
               {items.length ? (
-                <ul className="mt-2 divide-y divide-outline-variant">
+                <ul className="mt-2 divide-y divide-hairline">
                   {items.map((it) => (
                     <li key={it.key} className="flex items-baseline gap-3 py-2 text-body">
                       <span className={`w-9 shrink-0 text-body-sm ${it.weekday === today ? 'font-bold text-on-surface' : 'font-semibold text-on-surface-variant'}`}>{DAYS[it.weekday]}</span>
                       <span className="min-w-0 flex-1 text-on-surface">{it.title}</span>
                       {it.done ? <span className="shrink-0 text-body-sm font-semibold text-on-surface"><span aria-hidden="true">✓ </span>Done</span>
-                        : missed(it) ? <span className="shrink-0"><StatusTag status="bad">Missed</StatusTag></span>
+                        : missed(it) ? <span className={`shrink-0 rounded-full border px-2.5 text-caption font-semibold leading-5 ${WEEK_TONE.missed}`}>Missed</span>
                         : null}
                     </li>
                   ))}
@@ -175,7 +176,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-outline-variant">
+          <tbody className="divide-y divide-hairline">
             {players.map((p) => {
               const s = teamDays(content.schedules.find((x) => x.user_id === p.user_id));
               const meets = new Set(content.groups.filter((g) => !g.archived && g.meets_weekday !== null
@@ -210,7 +211,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
                           return (
                             <span key={it.key} title={`${it.title} · ${it.minutes} min${it.moved ? ' · moved by player' : ''}`}
                                   className={`mb-1 line-clamp-3 break-words rounded-small border px-1.5 py-1 text-caption xl:px-2 font-semibold leading-snug
-                                    ${it.done ? `border-transparent ${STATUS_TONE.good}` : late ? `border-dashed border-current ${STATUS_TONE.bad}` : 'border-transparent bg-surface-container-high text-on-surface'}`}>
+                                    ${it.done ? WEEK_TONE.done : late ? WEEK_TONE.missed : WEEK_TONE.todo}`}>
                               {it.done && <span aria-hidden="true">✓ </span>}
                               {/* The mark and the border carry these by sight; say them too. */}
                               <span className="sr-only">{it.done ? 'Done: ' : late ? 'Missed: ' : ''}</span>
@@ -230,9 +231,9 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
 
       {/* The legend is the table's: the cards say done and missed in words. */}
       <p className="mt-3 hidden flex-wrap justify-end gap-x-5 gap-y-1 text-caption text-on-surface-variant lg:flex">
-        <span><span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-extra-small bg-surface-container-high align-middle" />To do</span>
-        <span><span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-extra-small align-middle ${STATUS_TONE.good}`} />Done</span>
-        <span><span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-extra-small border border-dashed border-current align-middle ${STATUS_TONE.bad}`} />Missed</span>
+        <span><span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-extra-small border align-middle ${WEEK_TONE.todo}`} />To do</span>
+        <span><span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-extra-small border align-middle ${WEEK_TONE.done}`} />Done</span>
+        <span><span className={`mr-1.5 inline-block h-2.5 w-2.5 rounded-extra-small border align-middle ${WEEK_TONE.missed}`} />Missed</span>
         <span>↷ Moved by the player</span>
       </p>
       </>}

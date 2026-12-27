@@ -66,7 +66,7 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
                 {going.length ? 'Untick all' : 'Tick all'}
               </button>
             </div>
-            <ul tabIndex={0} aria-label="Players to nudge" className="mt-2 min-h-0 flex-1 divide-y divide-outline-variant overflow-y-auto border-y border-outline-variant">
+            <ul tabIndex={0} aria-label="Players to nudge" className="mt-2 min-h-0 flex-1 divide-y divide-hairline overflow-y-auto border-y border-outline-variant">
               {people.map((p) => (
                 <li key={p.id}>
                   <label className="flex cursor-pointer items-start gap-3 py-3">

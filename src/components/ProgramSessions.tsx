@@ -146,7 +146,7 @@ function Progress({ s, hero, unit }: { s: CardSession; hero: boolean; unit: 'wee
       <span className="flex gap-1" aria-hidden="true">
         {Array.from({ length: s.target }, (_, i) => (
           <span key={i} className={`h-2 w-2 rounded-full ${i < done
-            ? (hero ? 'bg-brand-accent' : 'bg-primary')
+            ? (hero ? 'bg-accent-fill' : 'bg-primary')
             : (hero ? 'bg-brand-track' : 'bg-surface-container-highest')}`} />
         ))}
       </span>

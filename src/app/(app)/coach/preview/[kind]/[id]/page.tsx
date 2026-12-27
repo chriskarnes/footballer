@@ -37,7 +37,7 @@ export default async function Preview({ params, searchParams }: {
   if (!p) notFound();
 
   return (
-    <div className="mx-auto max-w-lg">
+    <div className="mx-auto max-w-lg pt-6">
       <p className="mb-4 rounded-full bg-surface-container-high px-4 py-2 text-center text-body-sm font-semibold text-on-surface-variant">
         Preview: what {who ?? 'a player'} sees. Nothing here is saved.
       </p>

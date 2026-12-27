@@ -76,32 +76,24 @@ function Bar({ academyId, library = true, plan = true, speed = true, from }: Pro
     <nav className="safe-b safe-x pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center">
       {/* The page fades out under the bar, so a row of chips or half a card
           isn't showing through around it. */}
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-surface to-transparent" />
-      <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-outline-variant
-                      tabbar-surface p-1.5 shadow-level2 backdrop-blur-xl">
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-t from-paper to-transparent" />
+      <div className="chrome pointer-events-auto flex items-center gap-0.5 rounded-full p-1.5 [filter:drop-shadow(0_10px_18px_rgb(0_0_0_/_.22))]">
         {tabs.map((t) => {
           const on = t.href === lit;
           return (
-            // The tab you're on is in the brand's ink (primary: the kit colour,
-            // darkened where it must be to read on white) with a short bar
-            // under its name.
-            // It had been a filled black blob, about as wide as it was tall, so
-            // it read as a circle stamped on the bar.
+            // Solid, in the academy's colour, with the tab you're on in a
+            // capsule of the bar's own ink: wider than it's tall, so it
+            // doesn't read as a circle stamped on the bar.
             <Tab key={t.href} href={t.href} plain={t.href === '/' && !academyId} aria-current={on ? (path === t.href ? 'page' : 'true') : undefined}
               onClick={() => { if (!on) haptic('tap'); }}
-              className={`tab flex min-h-13 min-w-[54px] flex-col items-center justify-center rounded-medium px-3 pt-1
-                          text-caption font-bold tracking-tight transition-colors duration-300
-                          ${on ? 'text-primary' : 'text-on-surface-variant'}`}>
+              className={`pressable flex min-h-13 min-w-[56px] flex-col items-center justify-center rounded-full px-2.5
+                          text-caption font-semibold tracking-tight sm:min-w-[72px] ${on ? 'chrome-on' : ''}`}>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={on ? 2.3 : 1.9}
                    strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5">
                 <path d={t.d} />
               </svg>
               {/* Always named: an icon alone asks a ten-year-old to guess. */}
               <span className="mt-0.5">{t.label}</span>
-              {/* Always there, so the label doesn't jump when it shows. */}
-              <span aria-hidden="true"
-                    className={`mt-[3px] h-[3px] w-4 rounded-full bg-current transition-[opacity,transform] duration-300
-                                ${on ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'}`} />
             </Tab>
           );
         })}

@@ -5,7 +5,7 @@ import { drillTags, programWeek, type SessionRow } from '@/lib/academy-week';
 import { localDate } from '@/lib/progress';
 import { LibrarySearch, type LibraryRow } from './LibrarySearch';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
-import { BandTag, BandTitle, BrandBand } from './BrandBand';
+import { BandTitle, BrandBand } from './BrandBand';
 
 const label = (t: string) => FOCUS_LABELS[t as FocusArea] ?? t;
 const Chevron = () => (
@@ -99,7 +99,7 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
                   {weeks.map((w) => (
                     <div key={w} className="border-t border-outline-variant">
                       <h3 className="px-4 pb-1 pt-3.5 text-body-sm font-bold text-on-surface-variant">Week {w}</h3>
-                      <ul className="divide-y divide-outline-variant">
+                      <ul className="divide-y divide-hairline">
                         {sessions.filter((s) => s.week === w).map((s) => (
                           <li key={s.id}>
                             <Link href={`/train/session/${s.id}?from=library`} className="flex min-h-14 items-center gap-3 px-4 py-3">
@@ -134,7 +134,7 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
                   </span>
                   <span className="transition-transform group-open:rotate-90"><Chevron /></span>
                 </summary>
-                <ul className="divide-y divide-outline-variant border-t border-outline-variant">
+                <ul className="divide-y divide-hairline border-t border-outline-variant">
                   {g.drills.map((d) => (
                     <li key={d.id}>
                       <Link href={`/train/drill/${d.id}?from=library`} className="flex min-h-14 items-center gap-3 px-4 py-3">
@@ -158,9 +158,8 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
   return (
     <div>
       {heading && (
-        <BrandBand>
-          <BandTag>Library</BandTag>
-          <BandTitle>Pick one and go</BandTitle>
+        <BrandBand pale>
+          <BandTitle tagged={false}>Library</BandTitle>
         </BrandBand>
       )}
 

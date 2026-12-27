@@ -52,7 +52,7 @@ export default async function AdminUser({ params }: { params: Promise<{ id: stri
 
       {p && (
         <Section title="Profile">
-          <div className="mt-3 divide-y divide-outline-variant border-b border-outline-variant">
+          <div className="mt-3 divide-y divide-hairline border-b border-outline-variant">
             <AgeFix id={u.id} band={p.age_band ?? null} label={p.age_band ? (AGE_LABEL[p.age_band] ?? p.age_band) : 'Not set'} consent={consent} />
           </div>
         </Section>

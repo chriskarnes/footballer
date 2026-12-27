@@ -139,8 +139,7 @@ export default async function GroupPage({ params, searchParams }: {
 
   return (
     <NoteProvider players={players.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress) }))} groups={noteGroups}>
-    <div className="animate-pop flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)] xl:gap-x-10">
-     <div className="contents xl:block xl:min-w-0">
+    <div className="animate-pop">
       <PageHead back={{ href: '/coach/groups', label: 'Groups' }}
                 title={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{g.name}{g.archived && <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-caption font-semibold text-on-surface-variant">Finished</span>}</span>}
                 action={!!members.length && <NoteButton group={g.id} className="btn-ghost btn-sm pressable">Send a note</NoteButton>}>
@@ -152,6 +151,8 @@ export default async function GroupPage({ params, searchParams }: {
           </span>
         )}
       </PageHead>
+     <div className="flex flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)] xl:gap-x-10">
+     <div className="contents xl:block xl:min-w-0">
 
       <section className="order-2 mt-8 xl:order-none">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -202,7 +203,7 @@ export default async function GroupPage({ params, searchParams }: {
      </div>
 
      {/* Beside the week on a laptop, under it on a phone. */}
-     <aside className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-3 xl:pt-[68px]">
+     <aside className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-3 xl:pt-8">
       <section className="card order-3 mt-10 p-5 xl:order-none xl:mt-0">
         <h2 className="h-card">At home this week</h2>
         <p className="mt-0.5 text-body-sm leading-snug text-on-surface-variant">
@@ -213,7 +214,7 @@ export default async function GroupPage({ params, searchParams }: {
             : <>{program.name} has ended.{!ending && <> <PickProgram className={PICK}>Choose another</PickProgram></>}</>}
         </p>
         {!!homework.length && (
-          <ul className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
+          <ul className="mt-3 divide-y divide-hairline border-t border-outline-variant">
             {homework.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-4 py-2.5 text-body">
                 <span className="min-w-0 truncate font-semibold text-on-surface">{s.name}</span>
@@ -245,6 +246,7 @@ export default async function GroupPage({ params, searchParams }: {
           ]} />
       </div>
      </aside>
+     </div>
     </div>
     </NoteProvider>
   );

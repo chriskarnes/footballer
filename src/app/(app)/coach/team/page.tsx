@@ -73,7 +73,7 @@ export default async function TeamPage() {
 
       <section className="mt-5">
         <p className="eyebrow mb-3">Trainers</p>
-        <ul className="card divide-y divide-outline-variant">
+        <ul className="card divide-y divide-hairline">
           {((staff ?? []) as Staff[]).map((s) => (
             <li key={s.user_id} className="flex items-center justify-between gap-4 px-4 py-3.5">
               <span className="min-w-0">
@@ -91,7 +91,7 @@ export default async function TeamPage() {
 
       <section id="invite" className="mt-9 scroll-mt-6">
         <p className="eyebrow mb-3">Invite links</p>
-        <div className="card divide-y divide-outline-variant">
+        <div className="card divide-y divide-hairline">
           <div className="p-5">
             <div className="text-body font-semibold text-on-surface">For players and parents</div>
             {code('player')
@@ -134,7 +134,7 @@ export default async function TeamPage() {
       {!!links.length && (
         <nav aria-label="More settings" className="mt-9">
           <p className="eyebrow mb-3">More</p>
-          <ul className="card divide-y divide-outline-variant">
+          <ul className="card divide-y divide-hairline">
             {links.map((l) => (
               // Rounded at the card's ends, so a row's hover ring follows its corners.
               <li key={l.href} className="first:rounded-t-large-increased last:rounded-b-large-increased">

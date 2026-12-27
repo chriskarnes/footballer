@@ -56,7 +56,7 @@ export default async function ProfilePage() {
   const leaving = (
     <section className="mt-12">
       <h2 className="mb-3 pl-1 text-body font-semibold text-on-surface-variant">Leaving</h2>
-      <div className="card divide-y divide-outline-variant">
+      <div className="card divide-y divide-hairline">
         <LeaveOrDelete academy={viewer?.role ? viewer.academy?.name ?? null : null} owner={viewer?.role === 'owner'} />
       </div>
     </section>

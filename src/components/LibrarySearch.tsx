@@ -20,7 +20,7 @@ export function LibrarySearch({ rows, children }: { rows: LibraryRow[]; children
       {/* Hidden, not taken away: a program left open is still open after a search. */}
       <div hidden={!!word}>{children}</div>
       {word && (found.length ? (
-        <ul className="card mt-5 divide-y divide-outline-variant overflow-hidden">
+        <ul className="card mt-5 divide-y divide-hairline overflow-hidden">
           {found.map((r) => (
             <li key={r.href}>
               <Link href={r.href} className="flex min-h-14 items-center gap-3 px-4 py-3">

@@ -107,8 +107,7 @@ export default async function PlayerPage({ params }: {
 
   return (
     <NoteProvider only players={[{ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, pr) }]}>
-    <div className="animate-pop xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)] xl:gap-x-10">
-     <div className="min-w-0">
+    <div className="animate-pop">
       <PageHead back={{ href: '/coach', label: 'Players' }}
                 title={<span className="flex items-center gap-3.5"><Avatar name={p.name} className="h-12 w-12 text-title" /><span className="min-w-0">{p.name}</span></span>}
                 action={<>
@@ -130,6 +129,8 @@ export default async function PlayerPage({ params }: {
           {line && <span>{line}</span>}
         </span>
       </PageHead>
+     <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)] xl:gap-x-10">
+     <div className="min-w-0">
 
       {content.ready && (() => {
         const t = targetFor(content, p.user_id);
@@ -212,7 +213,7 @@ export default async function PlayerPage({ params }: {
       {!!history.length && (
         <section className="mt-10">
           <h2 className="h-card text-display-sm">History</h2>
-          <ol className="card mt-4 divide-y divide-outline-variant overflow-hidden">
+          <ol className="card mt-4 divide-y divide-hairline overflow-hidden">
             {foldQuiet(history).map((row) => {
               if (!('week' in row)) return (
                 <li key={row.to} className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-body text-on-surface-variant">
@@ -235,7 +236,7 @@ export default async function PlayerPage({ params }: {
                       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 outline-none hover:bg-surface-container focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
                         {head}
                       </summary>
-                      <ul className="divide-y divide-outline-variant border-t border-outline-variant">
+                      <ul className="divide-y divide-hairline border-t border-outline-variant">
                         {w.sessions.map((d, i) => (
                           <li key={i} className="flex items-center justify-between gap-4 py-2.5 pl-8 pr-4">
                             <span className="min-w-0">
@@ -257,7 +258,7 @@ export default async function PlayerPage({ params }: {
      </div>
 
      {/* Beside the work on a laptop, under it on a phone: to look up, not to act on. */}
-     <aside className="mt-10 flex min-w-0 flex-col gap-3 xl:mt-0 xl:pt-[68px]">
+     <aside className="mt-10 flex min-w-0 flex-col gap-3 xl:mt-0 xl:pt-8">
       {/* None sent, no card. The latest, then the rest folded under it. */}
       {latest && (
         <section className="card p-5">
@@ -269,7 +270,7 @@ export default async function PlayerPage({ params }: {
                 All notes ({sentNotes.length})
                 <Chevron className="group-open:rotate-90" />
               </summary>
-              <ul className="divide-y divide-outline-variant border-t border-outline-variant">
+              <ul className="divide-y divide-hairline border-t border-outline-variant">
                 {older.map((n) => <li key={n.notes.id}><Note {...n} tz={tz} /></li>)}
               </ul>
             </details>
@@ -280,7 +281,7 @@ export default async function PlayerPage({ params }: {
       {/* First on a laptop; last on a phone, after the notes. */}
       <section className="card px-5 pt-5 xl:order-first">
         <h2 className="eyebrow">About</h2>
-        <div className="divide-y divide-outline-variant">
+        <div className="divide-y divide-hairline">
           {status && <div className="py-4 first:pt-3">{status}</div>}
           {!!facts.length && (
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 py-4 text-body first:pt-3">
@@ -303,7 +304,7 @@ export default async function PlayerPage({ params }: {
                 <p className="text-body-sm text-on-surface-variant">
                   {tests.length} test {tests.length === 1 ? 'day' : 'days'} · last on {shortDate(last.date)}
                 </p>
-                <dl className="mt-2 divide-y divide-outline-variant">
+                <dl className="mt-2 divide-y divide-hairline">
                   {TESTS.map((t) => {
                     const vals = tests.map((e) => e.values?.[t.id]).filter((v): v is number => typeof v === 'number');
                     if (!vals.length) return null;
@@ -325,6 +326,7 @@ export default async function PlayerPage({ params }: {
         </div>
       </section>
      </aside>
+     </div>
     </div>
     </NoteProvider>
   );

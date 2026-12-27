@@ -123,10 +123,10 @@ export function BrandingAdmin({ initial, academyName }: { initial: Branding | nu
         {/* The top of Train, as players see it: the same wordmark and band text. */}
         <div className="text-on-surface-brand"><Wordmark name={shown} logo={logo} onBrand /></div>
         <div className="mt-5"><BandTag>Today</BandTag></div>
-        <div className="site-wide mt-3 text-headline uppercase leading-[.95] text-on-surface-brand">Touch and pass</div>
+        <div className="loud mt-3 text-loud-sm text-on-surface-brand">Touch and pass</div>
         <p className="mt-3 text-body-sm font-semibold text-on-surface-brand-variant">Today&rsquo;s session · 45 min</p>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-track">
-          <div className="h-full w-[62%] rounded-full bg-brand-accent" />
+          <div className="h-full w-[62%] rounded-full bg-accent-fill" />
         </div>
         <div className="mt-5 flex gap-2.5">
           <span className="btn-primary btn-on-brand btn-big flex-1">Start</span>

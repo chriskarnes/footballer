@@ -14,7 +14,7 @@ import { Field } from './Field';
 import { SaveBar } from './SaveBar';
 import { DrillForm } from './DrillForm';
 import { Disclose } from './Disclose';
-import { BackLink } from '@/components/BackLink';
+import { Trail } from '@/components/BackLink';
 
 /**
  * A session: a name and drills in order. Tap a drill to add it, use the
@@ -100,11 +100,11 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
       <div className="!mt-0 xl:col-span-2 xl:!mb-6">
       {head ? (
         // PageHead's order, with the name field as the title.
-        <header>
-          <BackLink href={head.back.href} label={head.back.label} />
-          {head.eyebrow && <p className="eyebrow mb-2">{head.eyebrow}</p>}
+        <header className="page-band pb-5 pt-5 lg:pb-7 lg:pt-7">
+          <Trail href={head.back.href} label={head.back.label} />
+          {head.eyebrow && <p className="mb-1.5 text-body font-semibold text-on-pale-variant">{head.eyebrow}</p>}
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h1 className="h-page min-w-0 flex-1 basis-64">
+            <h1 className="h-edit min-w-0 flex-1 basis-64">
               <label className="-my-1.5 -ml-1.5 inline-flex max-w-full items-center gap-1.5">
                 {/* An invisible copy sizes the field to the name, so the pencil sits beside it. */}
                 <span className="inline-grid min-w-0">
@@ -138,7 +138,7 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
           <span className="text-body text-on-surface-variant">{ids.length} {ids.length === 1 ? 'drill' : 'drills'} · {minutes} min</span>
         </div>
         {ids.length ? (
-          <ol className="card divide-y divide-outline-variant">
+          <ol className="card divide-y divide-hairline">
             {ids.map((id, i) => {
               const d = byId.get(id);
               return (

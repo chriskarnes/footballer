@@ -64,7 +64,7 @@ export function ProgramPlayers({ programId, programName, groups, players, candid
         {failed ? (
           <p className="px-4 py-4 text-body text-on-surface-variant">Couldn&rsquo;t load your players. Refresh to try again.</p>
         ) : groups.length || players.length ? (
-          <ul className="divide-y divide-outline-variant">
+          <ul className="divide-y divide-hairline">
             {groups.map((g) => (
               <li key={g.id}>
                 <Link href={`/coach/groups/${g.id}`} className="group block px-4 py-3">
@@ -161,7 +161,7 @@ function Picker({ programId, programName, candidates, onClose }: {
         <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a player by name" autoComplete="off" />
       </label>
       {shown.length ? (
-        <ul className="mt-3 divide-y divide-outline-variant rounded-large border border-outline-variant">
+        <ul className="mt-3 divide-y divide-hairline rounded-large border border-outline-variant">
           {shown.map((p) => (
             <li key={p.userId}>
               <label className="flex cursor-pointer items-start gap-3 px-4 py-2.5">

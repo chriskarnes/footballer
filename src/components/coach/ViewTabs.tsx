@@ -12,12 +12,12 @@ export function ViewTabs({ tabs, on, query }: {
   query?: string;
 }) {
   return (
-    <nav className="scroll-x -mx-5 mt-5 flex gap-x-7 border-b border-outline-variant px-5 lg:mx-0 lg:px-0" aria-label="Views">
+    <nav className="scroll-x -mx-5 mt-4 flex gap-x-7 px-5 lg:mx-0 lg:px-0" aria-label="Views">
       {tabs.map((t) => (
         <Link key={t.href} href={query ? `${t.href}?${query}` : t.href} aria-current={t.href === on ? 'page' : undefined}
-              className={`tab -mb-px whitespace-nowrap border-b-[3px] pb-2.5 pt-1 text-body font-semibold ${
-                t.href === on ? 'border-on-surface text-on-surface' : 'border-transparent text-on-surface-variant'}`}>
-          {t.label}{t.count != null && <>{' '}<span className="font-normal text-on-surface-variant">{t.count}</span></>}
+              className={`tab whitespace-nowrap border-b-[3px] pb-2.5 pt-1 text-body font-semibold ${
+                t.href === on ? 'border-on-pale text-on-pale' : 'border-transparent text-on-pale-variant'}`}>
+          {t.label}{t.count != null && <>{' '}<span className="font-normal text-on-pale-variant">{t.count}</span></>}
         </Link>
       ))}
     </nav>

@@ -94,12 +94,12 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
           : later ? (doneToday ? <DoneTitle>Done for today!</DoneTitle> : <BandTitle>{gameDay ? 'Game day' : 'Rest day'}</BandTitle>)
           : <BandTitle>{next ? next.title : 'Nothing yet'}</BandTitle>}
         {later && next ? (
-          <p className="mt-2 text-title-sm font-semibold text-on-surface-brand-variant">
+          <p className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">
             {gameDay && !doneToday ? 'Rest up. ' : ''}Next up {nextDay}: {next.title}
           </p>
         ) : (!weekDone || gameDay) && (
-          <p className="mt-2 text-title-sm font-semibold text-on-surface-brand-variant">
-            {next ? `${next.minutes} min · ${next.drills} ${next.drills === 1 ? 'drill' : 'drills'}`
+          <p className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">
+            {next ? `${next.drills} ${next.drills === 1 ? 'drill' : 'drills'} · ${next.minutes} min`
               : weekDone ? 'Game day. Rest up.' : 'Your trainer hasn’t set this week yet.'}
           </p>
         )}
@@ -121,7 +121,7 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
         )}
         {!weekDone && <WeekStrip items={items} today={today} nextDay={next?.weekday ?? null} />}
         {meetLabel && (
-          <p className="mt-2 text-body-lg font-semibold text-on-surface-brand-variant">
+          <p className="mt-3 text-body-lg font-medium text-on-surface-brand-variant">
             Next with {trainer?.name ?? 'your trainer'}: {meetLabel}
           </p>
         )}
@@ -129,31 +129,29 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
 
       {items.length > 0 && (
         <>
-          <div className="mb-3 mt-5 flex items-baseline justify-between gap-3">
+          <div className="mb-3 mt-6 flex items-end justify-between gap-3">
             <h2 className="h-sec">Your week</h2>
-            {set.length > 0 && <p className="text-body-lg font-bold text-on-surface-variant">{done} of {set.length} done</p>}
+            {set.length > 0 && <p className="text-body-lg font-semibold text-on-surface-variant">{done} of {set.length} done</p>}
           </div>
-          {/* Built like a drill in the session: the same tick mark, the same
-              type, and the whole card lit on hover and press. The tick here is
-              only a mark; the card opens the session, where the ticking is. */}
-          <ul className="space-y-3">
+          {/* One tile, a row a session. The mark is only a mark (so the ring has
+              no tick to tap); the row opens the session, where the ticking is. */}
+          <ul className="card divide-y divide-hairline overflow-hidden">
             {items.map((it) => (
-              <li key={it.key} className="card card-press flex items-center gap-1.5 p-3">
-                <Link href={`/train/${it.kind}/${it.ref}`} className="card-hit flex min-w-0 flex-1 items-center gap-1.5 text-left">
-                  <span className="flex size-13 shrink-0 items-center justify-center"><TickMark on={it.done} /></span>
-                  <span className="min-w-0 flex-1 py-2 pl-1.5">
+              <li key={it.key} className="card-press flex items-center gap-1 px-4 py-2 first:rounded-t-[24px] last:rounded-b-[24px]">
+                <Link href={`/train/${it.kind}/${it.ref}`} className="card-hit flex min-w-0 flex-1 items-center gap-3.5 text-left">
+                  <TickMark on={it.done} small />
+                  <span className="min-w-0 flex-1 py-2">
                     {/* The tick is hidden from screen readers; say it in words. */}
                     {it.done && <span className="sr-only">Done: </span>}
-                    <span className="block text-title font-bold leading-snug text-on-surface">{it.title}</span>
-                    {/* How long, so a player can pick one that fits the time they have. */}
-                    <span className="mt-1 block text-title-sm font-semibold text-on-surface-variant">
-                      {it.minutes} min{!it.done && it.weekday < today && set.includes(it) ? ' · Missed' : ''}
+                    <span className="block text-title-sm font-semibold leading-snug text-on-surface">{it.title}</span>
+                    {/* How long, on one still to do, so a player can pick one that
+                        fits the time they have. Done, only the day matters. */}
+                    <span className="mt-0.5 block text-body font-medium text-on-surface-variant">
+                      {it.done ? DAYS[it.doneOn ?? it.weekday] : `${it.minutes} min`}{!it.done && it.weekday < today && set.includes(it) ? ' · Missed' : ''}
                     </span>
                   </span>
                 </Link>
-                {it.done
-                  ? <span className="shrink-0 pr-2 text-body-sm font-bold text-on-surface-variant">{DAYS[it.doneOn ?? it.weekday].slice(0, 3)}</span>
-                  : <MoveDay itemKey={it.key} weekday={it.weekday} placed={it.placed ?? it.weekday} title={it.title} today={today} games={schedule?.games} />}
+                {!it.done && <MoveDay itemKey={it.key} weekday={it.weekday} placed={it.placed ?? it.weekday} title={it.title} today={today} games={schedule?.games} />}
               </li>
             ))}
           </ul>
@@ -182,7 +180,7 @@ function DoneTitle({ children }: { children: string }) {
       {children.slice(0, at)}
       <span className="whitespace-nowrap">
         {children.slice(at)}
-        <span className="ml-3 inline-flex h-8 w-8 items-center justify-center rounded-full align-[0.1em] accent-badge">
+        <span className="ml-3 inline-flex h-9 w-9 items-center justify-center rounded-full align-[0.12em] accent-badge">
           <Tick className="h-4 w-4" />
         </span>
       </span>
@@ -192,12 +190,13 @@ function DoneTitle({ children }: { children: string }) {
 
 /**
  * Monday to Sunday in the band. Today is the lit column; a tick is a session
- * done, on the day it was done; the solid disc is the session in the
- * headline; a ring is one still to come; a rest day is a speck.
+ * done, on the day it was done; a ring is one still to come (heavier for the
+ * one in the headline) and a dashed ring one that was missed; a rest day is a
+ * faint disc.
  */
 function WeekStrip({ items, today, nextDay }: { items: MyWeek['items']; today: number; nextDay: number | null }) {
   return (
-    <ol className="mt-3 flex max-w-sm justify-between" aria-label="This week">
+    <ol className="mt-3.5 grid max-w-sm grid-cols-7 justify-items-center" aria-label="This week">
       {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d, i) => {
         const todo = items.filter((x) => !x.done && x.weekday === i);
         const doneHere = items.some((x) => x.done && (x.doneOn ?? x.weekday) === i);
@@ -205,22 +204,18 @@ function WeekStrip({ items, today, nextDay }: { items: MyWeek['items']; today: n
         const label = `${DAYS[i]}${isToday ? ' (today)' : ''}: ${todo.length ? `${todo.length} to do` : doneHere ? 'done' : 'rest'}`;
         return (
           <li key={i} aria-current={isToday ? 'date' : undefined}
-              className={`flex w-10 flex-col items-center gap-1 rounded-full pb-1 pt-1 ${isToday ? 'bg-[color-mix(in_srgb,var(--app-on-surface-brand)_18%,transparent)]' : ''}`}>
+              className={`flex w-full max-w-[46px] flex-col items-center gap-1.5 rounded-large py-1.5 ${isToday ? 'bg-[color-mix(in_srgb,var(--app-on-surface-brand)_18%,transparent)]' : ''}`}>
             {/* Read as words: a label on a list item is often skipped, which
                 left "M, T, W" and nothing about the day. */}
             <span className="sr-only">{label}</span>
-            <span aria-hidden="true" className={`text-body-sm font-extrabold text-on-surface-brand ${isToday ? '' : 'opacity-70'}`}>{d}</span>
-            <span className="flex h-6 w-6 items-center justify-center">
-              {!todo.length && doneHere ? (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full accent-badge">
-                  <Tick className="h-3 w-3" />
-                </span>
-              ) : todo.length ? (
-                <span className={`h-6 w-6 rounded-full ${i === nextDay ? 'bg-on-surface-brand' : 'ring-[2.5px] ring-inset ring-on-surface-brand'}`} />
-              ) : (
-                <span className="h-1.5 w-1.5 rounded-full bg-on-surface-brand opacity-40" />
-              )}
-            </span>
+            <span aria-hidden="true" className="text-body-sm font-semibold text-on-surface-brand">{d}</span>
+            {!todo.length && doneHere ? (
+              <span className="flex h-8 w-8 items-center justify-center rounded-full accent-badge"><Tick className="h-4 w-4" /></span>
+            ) : todo.length ? (
+              <span className={`h-8 w-8 rounded-full border-on-surface-brand ${i < today ? 'border-dashed' : ''} ${i === nextDay ? 'border-[3px]' : 'border-2'}`} />
+            ) : (
+              <span className="h-8 w-8 rounded-full bg-[color-mix(in_srgb,var(--app-on-surface-brand)_14%,transparent)]" />
+            )}
           </li>
         );
       })}

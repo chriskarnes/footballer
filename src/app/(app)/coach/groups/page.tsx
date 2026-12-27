@@ -130,7 +130,7 @@ export default async function GroupsPage() {
       {!!archived.length && (
         <section id="finished" className="mt-10">
           <h2 className="h-card">Finished <span className="font-normal text-on-surface-variant">· {archived.length}</span></h2>
-          <ul className="card mt-3 divide-y divide-outline-variant lg:max-w-2xl">
+          <ul className="card mt-3 divide-y divide-hairline lg:max-w-2xl">
             {archived.map((g) => (
               <li key={g.id}><Link href={`/coach/groups/${g.id}`} className="block px-4 py-3 text-body font-semibold text-on-surface-variant hover:bg-surface-container-low">{g.name}</Link></li>
             ))}

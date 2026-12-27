@@ -5,7 +5,7 @@ import { TrainingLocked } from '@/components/TrainingLocked';
 import { libraryAllowed } from '@/lib/library-gate';
 import { LibraryLocked } from '@/components/LibraryLocked';
 import { Coach } from '@/components/Coach';
-import { BandTag, BandTitle, BrandBand } from '@/components/BrandBand';
+import { BandTitle, BrandBand } from '@/components/BrandBand';
 import { TodayOnPlan } from '@/components/TodayOnPlan';
 import { Suspense } from 'react';
 import { NoteBanner } from '@/components/NoteBanner';
@@ -44,7 +44,7 @@ export default async function TrainNowPage({ searchParams }: { searchParams: Pro
     libraryAllowed(),
   ]);
   if ((state.kind !== 'none' || (sv?.academy?.selfServe && sv.role === 'player')) && missing) redirect('/me');
-  if (!library) return <LibraryLocked title="Train" />;
+  if (!library) return <LibraryLocked />;
   if (state.kind === 'new' || state.kind === 'waiting') return <Waiting state={state} />;
   // Only what the session builder reads goes to the phone: this is the front
   // door, often on mobile data, and the whole rows were most of the page.
@@ -88,8 +88,7 @@ async function unanswered(): Promise<boolean> {
 function Bar() {
   return (
     <BrandBand>
-      <BandTag>Train</BandTag>
-      <BandTitle>Let&rsquo;s train</BandTitle>
+      <BandTitle tagged={false}>Let&rsquo;s train</BandTitle>
     </BrandBand>
   );
 }

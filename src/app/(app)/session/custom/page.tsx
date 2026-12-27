@@ -25,7 +25,7 @@ export default async function CustomSessionPage({
   // page itself holds nothing for them, whatever the frame shows.
   if (await trainingLocked()) return <TrainingLocked />;
   // The tab bar is hidden on session pages, so this needs its own way out.
-  if (!(await libraryAllowed())) return <><div className="pt-6"><BackLink href="/" label="Train" /></div><LibraryLocked title="Train" /></>;
+  if (!(await libraryAllowed())) return <><div className="pt-6"><BackLink href="/" label="Train" /></div><LibraryLocked /></>;
   const raw = await searchParams;
   const params = new URLSearchParams(
     Object.entries(raw).flatMap(([k, v]) => (typeof v === 'string' ? [[k, v]] : [])),

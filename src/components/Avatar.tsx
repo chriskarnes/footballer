@@ -16,11 +16,11 @@ export function Avatar({ name, email, src, className = 'h-14 w-14 text-title-lg'
   /** On a block in the academy's colours, where the usual pair can be the
    *  block's own colour: the accent pair instead, the way the ticks there are. */
   onBrand?: boolean;
-  /** In a list of many: the brand's pale tint, so a column of them doesn't
-   *  outweigh the names beside it. */
+  /** In a list of many: grey, so a column of them doesn't outweigh the
+   *  names beside it. */
   soft?: boolean;
 }) {
-  const tone = onBrand ? 'accent-badge' : soft ? 'bg-primary-container text-on-primary-container' : 'bg-secondary-container text-on-secondary-container';
+  const tone = onBrand ? 'accent-badge' : soft ? 'bg-surface-container-high text-on-surface' : 'bg-secondary-container text-on-secondary-container';
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={src} alt="" className={`shrink-0 rounded-full object-cover ${tone} ${className}`} />

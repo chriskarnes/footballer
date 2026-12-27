@@ -88,7 +88,7 @@ export function LibraryTable({ cols, rows, noun, widths }: {
         </p>
       ) : (
         <>
-          <ul className="card divide-y divide-outline-variant lg:hidden">
+          <ul className="card divide-y divide-hairline lg:hidden">
             {shown.map((r) => (
               <li key={r.id}>
                 <Link href={r.href} className="flex items-center gap-3.5 px-4 py-3.5">
@@ -110,7 +110,7 @@ export function LibraryTable({ cols, rows, noun, widths }: {
               <thead className="border-b border-outline-variant eyebrow">
                 <tr>{cols.map((c) => <th key={c} scope="col" className="px-5 py-3 font-semibold">{c}</th>)}</tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="divide-y divide-hairline">
                 {shown.map((r) => (
                   <tr key={r.id} className="relative hover:bg-surface-container-low">
                     <td className="px-5 py-3 font-semibold text-on-surface">

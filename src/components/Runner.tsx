@@ -14,6 +14,7 @@ import { amountLabel, plainAmount } from '@/lib/drill-copy';
 import { Avatar } from './Avatar';
 import { BackButton, BackLink } from './BackLink';
 import { Tick, TickMark } from './TickMark';
+import { loudSize } from './BandText';
 
 type Phase = 'running' | 'confirm-end' | 'finished';
 /** What became of the finished session. `signin` means it's waiting in this
@@ -188,7 +189,6 @@ export function Runner({
   const total = drills.reduce((a, d) => a + d.total_seconds, 0) * rounds;
   const totalTouches = drills.reduce((a, d) => a + d.touches, 0) * rounds;
   const doneTouches = drills.filter((d) => done.has(d.id)).reduce((a, d) => a + d.touches, 0) * rounds;
-  const pct = drills.length ? Math.round((done.size / drills.length) * 100) : 0;
   const allDone = drills.length > 0 && done.size === drills.length;
   const finished = phase === 'finished';
   useEffect(() => { if (finished) finishedHeading.current?.focus(); }, [finished]);
@@ -197,6 +197,17 @@ export function Runner({
     focusFirst.current = false;
     rows.current.get(drills[0]?.id)?.querySelector<HTMLElement>('button, [role="checkbox"]')?.focus();
   });
+  // Once the block at the top has scrolled away, a slim bar keeps the count in view.
+  const count = useRef<HTMLDivElement>(null);
+  const [past, setPast] = useState(false);
+  useEffect(() => {
+    // The whole block, not the count in it: sooner, the bar sat over its foot.
+    const el = count.current?.closest('section');
+    if (!el) return;
+    const o = new IntersectionObserver(([e]) => setPast(!e.isIntersecting));
+    o.observe(el);
+    return () => o.disconnect();
+  }, [checked, review, finished]);
   // The drill to tick next: its circle breathes.
   const current = review ? null : drills.find((d) => !done.has(d.id))?.id ?? null;
 
@@ -385,9 +396,9 @@ export function Runner({
   }
 
   // The way back at the top: a link to where it came from, or, in a dialog, closing it.
-  const backControl = back && (onBack
-    ? <BackButton onClick={onBack} label={back.label} destination={back.label} />
-    : <BackLink href={back.href} label={back.label} />);
+  const backControl = (onBrand = false) => back && (onBack
+    ? <BackButton onClick={onBack} label={back.label} destination={back.label} onBrand={onBrand} />
+    : <BackLink href={back.href} label={back.label} onBrand={onBrand} />);
 
   // Their trainer, by name where it's known: "Mike will see this".
   const face = !!trainer && (!!trainer.name || !!trainer.photo);
@@ -399,15 +410,15 @@ export function Runner({
       <div className="animate-pop">
         {/* Ended early is still a session: the headline cheers either way, and
             the count underneath carries the difference. */}
-        <div className="celebrate mt-4 brand-card px-6 py-9 text-center">
+        <div className="celebrate mt-4 brand-card px-6 py-11 text-center">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full accent-badge">
             <Tick className="h-8 w-8" draw />
           </span>
-          <h1 ref={finishedHeading} tabIndex={-1} className="site-wide mt-5 text-headline-lg uppercase leading-none text-on-surface-brand outline-none">
+          <h1 ref={finishedHeading} tabIndex={-1} className="loud mt-5 text-loud-xl text-on-surface-brand outline-none">
             {allDone ? 'Nice work!' : 'Good effort!'}
           </h1>
           <p className="mt-3 text-title font-semibold text-on-surface-brand-variant">
-            {done.size} of {drills.length} drills · {played} min
+            {allDone ? (drills.length === 1 ? 'Drill done' : `All ${drills.length} drills done`) : `${done.size} of ${drills.length} drills done`}
             {doneTouches > 0 && <span className="block">{doneTouches.toLocaleString('en-US')} touches on the ball</span>}
           </p>
 
@@ -415,10 +426,20 @@ export function Runner({
           {week && (save === 'saved' || save === 'queued') && (() => {
             const n = week.done + (week.counts ? 1 : 0);
             return (
-              <p className="mt-4 text-title-sm font-bold text-on-surface-brand">
+              <>
+              {/* A mark for each session set this week: this one fills in as they look. */}
+              {week.planned > 1 && week.planned <= 7 && (
+                <div aria-hidden="true" className="mt-6 flex justify-center gap-2">
+                  {Array.from({ length: week.planned }, (_, i) => i < n
+                    ? <span key={i} className="flex h-8 w-8 items-center justify-center rounded-full accent-badge"><Tick className="h-4 w-4" draw={week.counts && i === n - 1} /></span>
+                    : <span key={i} className="h-8 w-8 rounded-full border-2 border-on-surface-brand" />)}
+                </div>
+              )}
+              <p className="mt-4 text-title-sm font-semibold text-on-surface-brand">
                 {n >= week.planned ? 'That’s your whole week done.' : `${n} of ${week.planned} this week.`}
                 {n < week.planned && week.next && <> Next up{week.next.day ? ` ${week.next.day}` : ''}: {week.next.title}.</>}
               </p>
+              </>
             );
           })()}
           {preview && <p className="mt-4 text-body font-semibold text-on-surface-brand-variant">This was a preview. Nothing was saved.</p>}
@@ -495,7 +516,7 @@ export function Runner({
   if (!drills.length) {
     return (
       <div className="animate-pop">
-        {backControl}
+        {backControl()}
         <h1 className="h-page">{title}</h1>
         <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">
           The drills in this session aren&rsquo;t there any more{trainer ? `. ${who.replace(/^your/, 'Your')} may be changing it` : ''}.
@@ -514,62 +535,61 @@ export function Runner({
 
   return (
     <div className="animate-pop">
-      {backControl}
-      <h1 className="h-page">{title}</h1>
-      {total > 0 && (
-        <p className="mt-1 text-title-sm font-semibold text-on-surface-variant">
-          {Math.round(total / 60)} min · {drills.length} {drills.length === 1 ? 'drill' : 'drills'}
+      {/* The session's own block: what it is, and how far through. In a
+          dialog it's a card; on its own page it's the top of the screen. */}
+      <section className={onBack || preview ? 'brand-card px-5 py-5' : 'relative isolate -mx-5 px-5 pb-6 text-on-surface-brand'}>
+        {!onBack && !preview && <div aria-hidden="true" className="absolute -top-24 bottom-0 left-[calc(50%_-_50dvw)] right-[calc(50%_-_50dvw)] -z-10 rounded-b-[28px] border-b border-brand-edge bg-surface-brand" />}
+        {backControl(true)}
+        <h1 className={`loud ${loudSize(title, 'text-loud-md')}`}>{title}</h1>
+        <p className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">
+          {drills.length} {drills.length === 1 ? 'drill' : 'drills'}{total > 0 && ` · ${Math.round(total / 60)} min`}
         </p>
-      )}
-      {/* The trainer once, here, with what they said about it; not on every drill. */}
-      {face ? (
-        <div className="mt-3 flex items-center gap-3">
-          <Avatar name={trainer!.name} src={trainer!.photo} className="h-10 w-10 text-body-lg" />
-          <p className="min-w-0 leading-snug">
-            <span className="block text-title-sm font-bold text-on-surface">
-              {note ? trainer!.name ?? 'Your trainer' : `From ${who}`}
-            </span>
-            {note && <span className="block text-title-sm font-medium text-on-surface-variant">&ldquo;{note}&rdquo;</span>}
-          </p>
-        </div>
-      ) : note && <p className="mt-2 text-title-sm font-medium leading-snug text-on-surface-variant">{note}</p>}
-
-      {/* Speed works out "this week" on the phone; until it has, nothing. */}
-      {checked && (review ? (
-        // Done already: when, and the one thing to do about it.
-        <div className="mt-5 brand-card px-5 py-5 shadow-level2">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full accent-badge">
-              <Tick className="h-7 w-7" />
-            </span>
-            <p className="font-brand text-display font-extrabold leading-tight tracking-brand-snug">
-              Completed
-              <span className="block text-title-sm font-semibold tracking-normal text-on-surface-brand-variant">{DAYS[doneDay!]}</span>
+        {/* The trainer once, here, with what they said about it; not on every drill. */}
+        {face ? (
+          <div className="mt-3.5 flex items-center gap-3">
+            <Avatar name={trainer!.name} src={trainer!.photo} className="h-10 w-10 text-body-lg" onBrand />
+            <p className="min-w-0 leading-snug">
+              <span className="block text-title-sm font-semibold">
+                {note ? trainer!.name ?? 'Your trainer' : `From ${who}`}
+              </span>
+              {note && <span className="block text-title-sm font-medium text-on-surface-brand-variant">&ldquo;{note}&rdquo;</span>}
             </p>
           </div>
-          <button type="button" onClick={again}
-                  className="btn-primary btn-on-brand btn-big pressable mt-5 w-full">
-            Do it again
-          </button>
-        </div>
-      ) : (
-        // How far through: one number and a bar. It stays in view while the
-        // list scrolls under it, so "how much is left" is never a scroll away.
-        <div className="sticky top-[calc(env(safe-area-inset-top)+8px)] z-10 mt-5 brand-card px-5 py-4 shadow-level2">
-          <div className="flex items-baseline justify-between text-on-surface-brand">
-            <span className="font-brand text-display-sm font-extrabold leading-none tracking-brand-snug">
-              {done.size} of {drills.length}
-            </span>
-            <span className="text-body font-bold text-on-surface-brand-variant">{allDone ? 'All done!' : 'done'}</span>
+        ) : note && <p className="mt-2 text-title-sm font-medium leading-snug text-on-surface-brand-variant">{note}</p>}
+
+        {/* Speed works out "this week" on the phone; until it has, nothing. */}
+        {checked && (review ? (
+          // Done already: when, and the one thing to do about it.
+          <>
+            <p className="mt-5 flex items-center gap-3 text-title font-semibold">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full accent-badge"><Tick className="h-4.5 w-4.5" /></span>
+              Completed {DAYS[doneDay!]}
+            </p>
+            <button type="button" onClick={again} className="btn-primary btn-on-brand btn-big pressable mt-5 w-full">
+              Do it again
+            </button>
+          </>
+        ) : (
+          <div ref={count} className="mt-5">
+            <Progress drills={drills} done={done} />
+            <p className="mt-2.5 text-body-lg font-semibold">{allDone ? 'All done!' : `${done.size} of ${drills.length} done`}</p>
           </div>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-brand-track">
-            <div className="h-full rounded-full bg-brand-accent transition-all duration-500" style={{ width: `${pct}%` }} />
+        ))}
+      </section>
+
+      {/* How much is left is never a scroll away. No height of its own, so
+          nothing moves when it comes and goes. */}
+      {checked && !review && (
+        <div aria-hidden="true" className={`pointer-events-none sticky top-[calc(env(safe-area-inset-top)+8px)] z-20 h-0 transition-opacity duration-200 ${past ? 'opacity-100' : 'opacity-0'}`}>
+          <div className="chrome flex h-11 items-center gap-4 rounded-full px-5 shadow-level2">
+            <span className="shrink-0 text-body-lg font-bold">{allDone ? 'All done!' : `${done.size} of ${drills.length}`}</span>
+            <span className="min-w-0 flex-1"><Progress drills={drills} done={done} /></span>
           </div>
         </div>
-      ))}
+      )}
 
       {checked && (
-        <ol className="stagger mt-4 space-y-3">
+        <ol className="card mt-5 divide-y divide-hairline overflow-hidden">
           {drills.map((d) => {
             const on = review || done.has(d.id);
             // Ticked in this run: faded back. Done last time: shown at full strength.
@@ -583,24 +603,35 @@ export function Runner({
             const away = !!d.video_url && !yt;
             // Ticked in this run, a drill is done with: it doesn't open.
             const opens = more && !dim;
+            const shown = open && opens;
+            const amount = d.amount ?? amountLabel(d.sets, d.reps_time);
+            // "rest 1 min", but just "walk back": a rest that's an
+            // instruction rather than a time doesn't take "rest".
+            const rest = [
+              !d.amount && d.rest && d.rest !== '-' ? (/^\d/.test(d.rest) ? `rest ${plainAmount(d.rest)}` : d.rest) : null,
+              d.effort ? EFFORT[d.effort].label : null,
+            ].filter(Boolean).join(' · ');
             const body = (
               <>
-                <span className="block text-title font-bold leading-snug text-on-surface">{d.name}</span>
-                <span className="mt-1 block text-title-sm font-semibold text-on-surface-variant">
-                  {/* "rest 1 min", but just "walk back": a rest that's an
-                      instruction rather than a time doesn't take "rest". */}
-                  {d.amount ?? `${amountLabel(d.sets, d.reps_time)}${d.rest && d.rest !== '-'
-                    ? (/^\d/.test(d.rest) ? ` · rest ${plainAmount(d.rest)}` : ` · ${d.rest}`) : ''}`}
-                  {d.effort && ` · ${EFFORT[d.effort].label}`}
-                </span>
+                <span className={`block leading-snug ${shown ? 'text-[20px] font-bold' : 'text-title font-semibold'} ${dim ? 'text-on-surface-variant' : 'text-on-surface'}`}>{d.name}</span>
+                {/* The open drill's amount is read from the grass, so it's big.
+                    Ticked, only the name is left. */}
+                {shown ? (
+                  <>
+                    <span className="loud mt-1.5 block text-[28px] text-on-surface">{amount}</span>
+                    {rest && <span className="mt-1 block text-title-sm font-medium text-on-surface-variant">{rest}</span>}
+                  </>
+                ) : !dim && (
+                  <span className="mt-0.5 block text-title-sm font-medium text-on-surface-variant">{[amount, rest].filter(Boolean).join(' · ')}</span>
+                )}
                 {/* The one thing to think about at speed. */}
-                {d.cue && <span className="mt-1.5 block text-body-lg font-semibold leading-snug text-on-surface">&ldquo;{d.cue}&rdquo;</span>}
+                {d.cue && !dim && <span className="mt-1.5 block text-body-lg font-semibold leading-snug text-on-surface">&ldquo;{d.cue}&rdquo;</span>}
               </>
             );
             return (
               <li key={d.id} ref={(el) => { if (el) rows.current.set(d.id, el); else rows.current.delete(d.id); }}
-                  className={`card scroll-mt-[calc(env(safe-area-inset-top)+112px)] overflow-hidden ${opens ? 'card-press' : ''}`}>
-                <div className="flex items-center gap-1.5 p-3">
+                  className={`scroll-mt-[calc(env(safe-area-inset-top)+64px)] ${opens ? 'card-press' : ''} ${shown ? 'on-pale bg-pale' : ''}`}>
+                <div className={`flex gap-1.5 px-3 ${shown ? 'items-start pb-2 pt-3' : 'items-center py-1.5'}`}>
                   <Circle on={on} here={d.id === current} locked={review} name={d.name} onTick={() => toggle(d.id)} />
                   {/* Two parts, one job each: the circle ticks, the drill opens.
                       A chevron marks a drill with steps or a video behind it;
@@ -612,19 +643,19 @@ export function Runner({
                             className="card-hit flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-1.5 pr-1 text-left">
                       <span className="min-w-0 flex-1">{body}</span>
                       <svg viewBox="0 0 24 24" aria-hidden="true"
-                           className={`h-6 w-6 shrink-0 text-on-surface-variant transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+                           className={`h-6 w-6 shrink-0 text-on-surface-variant transition-transform duration-200 ${shown ? 'self-start' : ''} ${open ? 'rotate-180' : ''}`}
                            fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M6 9l6 6 6-6" />
                       </svg>
                     </button>
                   ) : (
-                    <div className={`min-w-0 flex-1 py-2 pl-1.5 pr-2 transition-opacity ${dim ? 'opacity-50' : ''}`}>{body}</div>
+                    <div className={`min-w-0 flex-1 py-2 pl-1.5 pr-2`}>{body}</div>
                   )}
                 </div>
 
                 {/* A link that can't play here, and nothing else to show. */}
                 {away && !more && !dim && (
-                  <div className="border-t border-outline-variant">
+                  <div className="border-t border-hairline">
                     <Watch href={d.video_url!} className="pressable flex min-h-12 w-full items-center gap-2 px-4 text-body-lg font-bold text-on-surface" />
                   </div>
                 )}
@@ -632,7 +663,7 @@ export function Runner({
                 {/* How to do it, inside the drill: a video across the card,
                     then the steps under the drill's name. No header and no
                     second way to tick; the circle is the tick. */}
-                {open && opens && (
+                {shown && (
                   <div className="hint-in pb-4">
                     {yt && <div className="px-4"><Video id={yt} start={youtubeStart(d.video_url)} upright={isYoutubeShort(d.video_url)} title={d.name} href={d.video_url!} /></div>}
                     <div className="pl-[76px] pr-4">
@@ -640,7 +671,7 @@ export function Runner({
                         <ol className="space-y-2.5">
                           {d.how!.map((step, n) => (
                             <li key={n} className="flex gap-2.5 text-title leading-snug text-on-surface">
-                              <span className="w-4 shrink-0 font-extrabold text-primary">{n + 1}</span>
+                              <span className="w-4 shrink-0 font-bold">{n + 1}</span>
                               <span>{step}</span>
                             </li>
                           ))}
@@ -688,6 +719,20 @@ export function Runner({
         </div>
       )}
     </div>
+  );
+}
+
+/** How far through: a segment a drill, or past ten of them one bar. */
+function Progress({ drills, done }: { drills: Exercise[]; done: Set<string> }) {
+  if (drills.length > 10) return (
+    <span className="block h-2.5 overflow-hidden rounded-full bg-brand-track">
+      <span className="block h-full rounded-full bg-accent-fill transition-all duration-500" style={{ width: `${Math.round((done.size / drills.length) * 100)}%` }} />
+    </span>
+  );
+  return (
+    <span className="flex gap-1.5">
+      {drills.map((d) => <span key={d.id} className={`h-2.5 flex-1 rounded-full transition-colors duration-300 ${done.has(d.id) ? 'bg-accent-fill' : 'bg-brand-track'}`} />)}
+    </span>
   );
 }
 

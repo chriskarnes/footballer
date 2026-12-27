@@ -31,7 +31,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ progra
   // page itself holds nothing for them, whatever the frame shows.
   if (await trainingLocked()) return <TrainingLocked />;
   const { programId } = await params;
-  if (!(await libraryAllowed())) return <LibraryLocked title="Library" next="/library" />;
+  if (!(await libraryAllowed())) return <LibraryLocked next="/library" />;
   const [programs, sessions] = await Promise.all([getPrograms(), getSessions()]);
   const program = programs.find((p) => p.id === programId);
   if (!program) notFound();
@@ -78,7 +78,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ progra
         <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">{blurb}</p>
       )}
 
-      <dl className="mt-6 flex divide-x divide-outline-variant">
+      <dl className="mt-6 flex divide-x divide-hairline">
         {blocked
           ? <Stat value={`${blocks.reduce((a, b) => a + b.weekCount, 0)} weeks`} label={`${blocks.length} blocks`} first />
           : <Stat value={String(mine.length)} label="sessions" first />}

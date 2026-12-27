@@ -33,8 +33,10 @@ export type MembershipNotice = {
  * column and tab bar, and "Player view" left Train inside the sidebar.
  * usePathname changes on every navigation, so the frame follows.
  */
-export function AreaFrame({ brand, app, academyId, library, plan, speed, membership, consent, children }: {
+export function AreaFrame({ brand, rail, app, academyId, library, plan, speed, membership, consent, children }: {
   brand: React.ReactNode;
+  /** The academy's name as the trainer's sidebar has it. */
+  rail: React.ReactNode;
   /** The app's name and icon as installed, for the add-to-home-screen prompt. */
   app: { name: string; icon: string };
   academyId: string | null;
@@ -45,7 +47,7 @@ export function AreaFrame({ brand, app, academyId, library, plan, speed, members
   children: React.ReactNode;
 }) {
   const path = usePathname();
-  if (inCoach(path)) return <CoachFrame brand={brand}>{children}</CoachFrame>;
+  if (inCoach(path)) return <CoachFrame brand={brand} rail={rail}>{children}</CoachFrame>;
   // The platform admin panel: every academy, on a desk.
   if (inAdmin(path)) return <AdminFrame brand={brand}>{children}</AdminFrame>;
   return (

@@ -10,7 +10,7 @@ import { derivePrefill, type HistoryRow, type ProfileRow } from '@/lib/plan-buil
 import { PlanBuilder } from '@/components/PlanBuilder';
 import { SavedWeek } from '@/components/SavedWeek';
 import Link from 'next/link';
-import { BandTag, BandTitle, BrandBand } from '@/components/BrandBand';
+import { BandTitle, BrandBand } from '@/components/BrandBand';
 import type { Completion } from '@/lib/plan-today';
 import type { DrillBrief, PlanIntake } from '@/lib/types';
 
@@ -38,7 +38,7 @@ export default async function PlanPage({
   // page itself holds nothing for them, whatever the frame shows.
   if (await trainingLocked()) return <TrainingLocked />;
   const q = await searchParams;
-  if (!(await libraryAllowed())) return <LibraryLocked title="Plan" next="/plan" />;
+  if (!(await libraryAllowed())) return <LibraryLocked next="/plan" />;
   const one = (k: string) => (typeof q[k] === 'string' ? (q[k] as string) : undefined);
   const edit = one('edit'), view = one('plan'), fresh = !!one('new'), building = !!one('a');
 
@@ -120,9 +120,8 @@ export default async function PlanPage({
     const minutes = Math.round(training.reduce((a, d) => a + (d.session?.total_minutes ?? 0), 0));
     return (
       <div>
-        <BrandBand right={toPlans}>
-          <BandTag>Plan</BandTag>
-          <BandTitle>{shown.name}</BandTitle>
+        <BrandBand pale right={toPlans}>
+          <BandTitle tagged={false}>{shown.name}</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
             {training.length} session{training.length === 1 ? '' : 's'} a week · {minutes} min
           </p>
@@ -135,9 +134,8 @@ export default async function PlanPage({
 
   return (
     <div>
-      <BrandBand right={toPlans}>
-        <BandTag>Plan</BandTag>
-        <BandTitle>{editing ? `Change ${editing.name}` : 'Make my week'}</BandTitle>
+      <BrandBand pale right={toPlans}>
+        <BandTitle tagged={false}>{editing ? `Change ${editing.name}` : 'Make my week'}</BandTitle>
       </BrandBand>
     <PlanBuilder sessions={sessions} drillsBySession={drillsBySession}
       prefill={derivePrefill(history, profile, 0, (await getAcademy()).academy?.timeZone)} signedIn={signedIn}

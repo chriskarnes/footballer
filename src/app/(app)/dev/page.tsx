@@ -63,7 +63,7 @@ export default async function DevPage({ searchParams }: { searchParams: Promise<
         <section className="mt-6">
           <h2 className="h-card">{v.academy ? 'Sign in as' : 'Sign in as an admin'}</h2>
           {people.length ? (
-            <ul className="card mt-3 divide-y divide-outline-variant">
+            <ul className="card mt-3 divide-y divide-hairline">
               {people.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
                   <span className="min-w-0 flex-1">
@@ -86,7 +86,7 @@ export default async function DevPage({ searchParams }: { searchParams: Promise<
 
       <section className="mt-8">
         <h2 className="h-card">Everywhere</h2>
-        <ul className="card mt-3 divide-y divide-outline-variant text-body-sm">
+        <ul className="card mt-3 divide-y divide-hairline text-body-sm">
           <Place name="Marketing site" links={[['Home', at(null, '/site')], ['Trainers', at(null, '/trainers')], ['Players', at(null, '/players')]]} />
           <Place name="Unbranded app and admin" links={[['App', at(null, '/')], ['Admin', at(null, '/admin')], ['Sign in', at(null, '/dev')]]} />
           {academies.map((a) => (

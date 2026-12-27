@@ -128,7 +128,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
                 </span>
               </div>
               {own && (
-                <ul className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
+                <ul className="mt-3 divide-y divide-hairline border-t border-outline-variant">
                   {shown.map((s) => {
                     const mins = s.drill_ids.reduce((a, d) => a + (drills.get(d)?.minutes ?? 0), 0);
                     return (

@@ -62,7 +62,7 @@ export default async function RequestsPage({ searchParams }: { searchParams: Pro
       </nav>
       {!error && !rows.length && <Empty>{tab.id === 'open' ? 'Nothing waiting.' : 'None.'}</Empty>}
       {total(tab.id) > SHOWN && <p className="mt-3 text-body-sm text-on-surface-variant">The newest {SHOWN} of {total(tab.id).toLocaleString('en-US')}.</p>}
-      <ul className="mt-6 max-w-3xl divide-y divide-outline-variant">
+      <ul className="mt-6 max-w-3xl divide-y divide-hairline">
         {rows.map((r) => {
           const menu = ['new', 'contacted', 'declined'].includes(r.status) ? <RequestStatus id={r.id} status={r.status} name={r.academy_name} /> : null;
           return (

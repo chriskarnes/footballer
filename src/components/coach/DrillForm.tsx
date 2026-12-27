@@ -121,15 +121,17 @@ export function DrillForm({ drill, back, onSaved, onCancel, others, titled }: {
 export function DrillTitle({ name }: { name: string }) {
   const [v, setV] = useState(name);
   return (
-    <label className="-my-1.5 -ml-1.5 inline-flex max-w-full items-center gap-1.5">
+    // Wider than its box by the 6px it's pulled left by: at 100% the field was
+    // that much too narrow for the name, and lost its last letter.
+    <label className="-my-1.5 -ml-1.5 inline-flex max-w-[calc(100%+6px)] items-center gap-1.5">
       {/* An invisible copy of the text sizes the field, so it's as wide as the name. */}
       <span className="inline-grid min-w-0">
-        <span aria-hidden="true" className="h-page invisible col-start-1 row-start-1 min-w-0 overflow-hidden whitespace-pre px-1.5 py-1.5">{v || 'Name'}</span>
+        <span aria-hidden="true" className="h-edit invisible col-start-1 row-start-1 min-w-0 overflow-hidden whitespace-pre px-1.5 py-1.5">{v || 'Name'}</span>
         {/* !text-headline: iOS forces every input to 16px (globals.css), which is
             only there to stop zoom on smaller text; this is bigger. */}
         <input form={FORM_ID} name="name" required maxLength={80} value={v} onChange={(e) => setV(e.target.value)}
                aria-label="Drill name" placeholder="Name" autoComplete="off" size={1}
-               className="h-page col-start-1 row-start-1 w-full min-w-0 rounded-small bg-transparent px-1.5 py-1.5 !text-headline text-on-surface placeholder:text-on-surface-variant hover:bg-surface-container-low focus-visible:bg-surface-container-low focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-primary" />
+               className="h-edit col-start-1 row-start-1 w-full min-w-0 rounded-small bg-transparent px-1.5 py-1.5 !text-headline text-on-surface placeholder:text-on-surface-variant hover:bg-surface-container-low focus-visible:bg-surface-container-low focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-1 focus-visible:outline-primary" />
       </span>
       {/* A pencil, so the title reads as something you can change. */}
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"

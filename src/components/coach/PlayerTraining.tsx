@@ -66,7 +66,7 @@ export function ProgramSetup({ userId, first, groups, finished = 0, programs, ow
       <section>
         <div className="mb-2 text-body font-bold text-on-surface">Own program</div>
         {!!own.length && (
-          <ul className="mb-3 divide-y divide-outline-variant rounded-large border border-outline-variant">
+          <ul className="mb-3 divide-y divide-hairline rounded-large border border-outline-variant">
             {own.map((o) => (
               <li key={o.program_id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <span className="min-w-0">

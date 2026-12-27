@@ -64,13 +64,13 @@ export function WorkoutList({ rows: initial, kind }: { rows: WorkoutRow[]; kind:
 
   return (
     <>
-    <ul className={kind === 'saved' ? 'space-y-2' : 'card divide-y divide-outline-variant overflow-hidden'}>
+    <ul className={kind === 'saved' ? 'space-y-2' : 'card divide-y divide-hairline overflow-hidden'}>
       {rows.map((w) => {
         const partial = w.done && w.ticked < w.drills;
         const facts = [
           w.done && now ? relativeDay(w.at, now) : null,
           partial ? `${w.ticked} of ${w.drills} drills` : null,
-          w.minutes ? `${Math.round(w.minutes)} min` : null,
+          !w.done && w.minutes ? `${Math.round(w.minutes)} min` : null,
           w.touches ? `${formatTouches(w.touches)} touches` : null,
         ].filter(Boolean).join(' · ');
 

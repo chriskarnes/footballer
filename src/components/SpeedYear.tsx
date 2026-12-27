@@ -82,13 +82,13 @@ export function SpeedNow({ trainer }: { trainer: { name: string | null } | null 
   const s = useSpeed();
   const [asking, setAsking] = useState(false);
   const big = 'btn-primary btn-on-brand btn-big pressable mt-5 w-full';
-  const info = 'mt-2 text-title-sm font-semibold text-on-surface-brand-variant';
+  const info = 'mt-2 text-title-sm font-medium text-on-surface-brand-variant';
 
   // Until the stored start is read, the band holds its shape.
   if (!s.ready || !s.now) {
     return (
       <div aria-hidden className="invisible">
-        <BandTag>Speed</BandTag><BandTitle>Speed</BandTitle><p className={info}>&nbsp;</p><span className={`${big} flex`}>&nbsp;</span>
+        <BandTitle tagged={false}>Speed</BandTitle><p className={info}>&nbsp;</p><span className={`${big} flex`}>&nbsp;</span>
       </div>
     );
   }
@@ -96,8 +96,7 @@ export function SpeedNow({ trainer }: { trainer: { name: string | null } | null 
   if (!s.start || !s.pos) {
     return (
       <>
-        <BandTag>Speed</BandTag>
-        <BandTitle>Get faster</BandTitle>
+        <BandTitle tagged={false}>Get faster</BandTitle>
         <p className={info}>A year of sessions to get faster, a few a week.</p>
         <button type="button" className={big} onClick={() => setAsking(true)}>
           Start Speed
@@ -218,11 +217,11 @@ export function SpeedWeek() {
 
   return (
     <section className="mt-5">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
+      <div className="mb-3 flex items-end justify-between gap-3">
         <h2 className="h-sec">This week</h2>
         <p className="text-body-lg font-bold text-on-surface-variant">{training.filter(isDone).length} of {training.length} done</p>
       </div>
-      <ul className="space-y-2.5">
+      <ul className="card divide-y divide-hairline overflow-hidden">
         {days.map((d) => {
           // Today's row says so in a pill where the day's name would be.
           const day = d.weekday === pos.today
@@ -230,11 +229,11 @@ export function SpeedWeek() {
             : FULL_DAY[d.weekday];
           if (d.type === 'off') {
             return (
-              <li key={d.day} className="flex min-h-12 items-center gap-1.5 px-3">
-                <span className="flex w-[52px] shrink-0 items-center justify-center" aria-hidden="true">
+              <li key={d.day} className="flex min-h-12 items-center gap-3.5 px-4">
+                <span className="flex w-8 shrink-0 items-center justify-center" aria-hidden="true">
                   <span className="h-1.5 w-1.5 rounded-full bg-outline" />
                 </span>
-                <span className="min-w-0 flex-1 pl-1.5 text-body-lg font-semibold text-on-surface-variant">{day} · {d.label}</span>
+                <span className="min-w-0 flex-1 text-body font-medium text-on-surface-variant">{day} · {d.label}</span>
               </li>
             );
           }
@@ -243,14 +242,14 @@ export function SpeedWeek() {
           return (
             <li key={d.day}>
               {/* Built like a drill in the session, as Train's week is. */}
-              <Link href={href(d)} className="card pressable flex items-center gap-1.5 p-3">
-                <span className="flex size-13 shrink-0 items-center justify-center"><TickMark on={done} /></span>
-                <span className="min-w-0 flex-1 py-2 pl-1.5 pr-1">
+              <Link href={href(d)} className="pressable flex items-center gap-3.5 px-4 py-2">
+                <TickMark on={done} small />
+                <span className="min-w-0 flex-1 py-2">
                   {done && <span className="sr-only">Done: </span>}
-                  <span className="block text-title font-bold leading-snug text-on-surface">
+                  <span className="block text-title-sm font-semibold leading-snug text-on-surface">
                     {d.type === 'test' ? 'Test day' : d.session.name}
                   </span>
-                  <span className="mt-1 block text-title-sm font-semibold text-on-surface-variant">
+                  <span className="mt-0.5 block text-body font-medium text-on-surface-variant">
                     {day} · {d.type === 'test' ? 'Six tests · about 45 min' : `${KIND_LABELS[d.session.kind]} · ${minutes(d)} min`}
                     {missed ? ' · Missed' : ''}
                   </span>

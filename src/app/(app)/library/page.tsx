@@ -4,7 +4,7 @@ import { TrainingLocked } from '@/components/TrainingLocked';
 import { libraryAllowed } from '@/lib/library-gate';
 import { LibraryLocked } from '@/components/LibraryLocked';
 import { AcademyLibrary } from '@/components/AcademyLibrary';
-import { BandTag, BandTitle, BrandBand } from '@/components/BrandBand';
+import { BandTitle, BrandBand } from '@/components/BrandBand';
 import { getPrograms, getSessions } from '@/lib/library';
 
 /**
@@ -50,16 +50,15 @@ export default async function LibraryPage() {
   if (!(await libraryAllowed())) {
     // Their academy's own library, when their trainer lets them browse it.
     const own = await AcademyLibrary({});
-    return own ? <div className="animate-pop">{own}</div> : <LibraryLocked title="Library" next="/library" />;
+    return own ? <div className="animate-pop">{own}</div> : <LibraryLocked next="/library" />;
   }
   const [programs, sessions] = await Promise.all([getPrograms(), getSessions()]);
   const categories = ['Technical', 'Physical', 'Finishing & Crossing'];
 
   return (
     <div className="animate-pop">
-      <BrandBand>
-        <BandTag>Library</BandTag>
-        <BandTitle>Pick a program</BandTitle>
+      <BrandBand pale>
+        <BandTitle tagged={false}>Library</BandTitle>
       </BrandBand>
 
       <div className="stagger mt-9 space-y-9">
@@ -68,11 +67,10 @@ export default async function LibraryPage() {
           if (!inCat.length) return null;
           return (
             <section key={cat}>
-              <div className={`relative mb-4 flex items-center justify-between gap-4 overflow-hidden rounded-large-increased bg-gradient-to-br
-                               ${ART[cat]} p-6 shadow-level3`}>
+              <div className={`relative mb-4 flex items-center justify-between gap-4 overflow-hidden rounded-[24px] bg-gradient-to-br
+                               ${ART[cat]} p-6`}>
                 <div>
-                  <h2 className="font-brand text-headline font-extrabold leading-none
-                                 tracking-brand-tight text-on-category">{KID[cat]}</h2>
+                  <h2 className="loud text-[28px] text-on-category">{KID[cat]}</h2>
                   <p className="mt-2 text-body font-semibold text-on-category opacity-80">
                     {inCat.length} {inCat.length === 1 ? 'program' : 'programs'}
                   </p>

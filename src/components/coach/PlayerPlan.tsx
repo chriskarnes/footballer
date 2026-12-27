@@ -8,7 +8,7 @@ import { Chip } from '@/components/Chip';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { PickFromList, PickList } from './PickFromList';
 import { useToast } from './Toast';
-import { StatusTag } from './StatusTag';
+import { StatusTag, WEEK_TONE } from './StatusTag';
 import { PreviewDialog, type PreviewAsk } from './PreviewDialog';
 import { drillTags, setItems, type CustomRow, type DrillRow, type LibrarySession, type TeamDays, type WeekItem } from '@/lib/academy-week';
 import { MINUTE_CHOICES, progressAmount, swapFor, type Target } from '@/lib/week-builder';
@@ -258,7 +258,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
         <p className="text-body text-on-surface-variant">{[weekRange(monday), summary].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="card mt-4 overflow-hidden">
-        <ol className="divide-y divide-outline-variant">
+        <ol className="divide-y divide-hairline">
           {DAYS.map((name, d) => {
             const items = week.filter((it) => it.weekday === d);
             // A day with their trainer is "With you": it's the trainer reading this.
@@ -348,7 +348,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
           {/* A day still ahead says nothing: only what's happened gets a word. */}
           <div className="flex shrink-0 items-center gap-2">
             {it.done ? <StatusTag status="good">{it.doneOn !== undefined && it.doneOn !== it.weekday ? `Done ${DAYS[it.doneOn]}` : 'Done'}</StatusTag>
-              : missed ? <StatusTag status="bad">Missed</StatusTag>
+              : missed ? <span className={`rounded-full border px-2.5 text-caption font-semibold leading-5 ${WEEK_TONE.missed}`}>Missed</span>
               : late && <span className="text-body-sm text-on-surface-variant">Not done</span>}
             {row && !it.done && editButton(open, it.title, () => setEditing(open ? null : it.ref))}
             {it.kind === 'addon' && !it.done && (
@@ -386,7 +386,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
           </select>
         </label>
         {swapRow(s)}
-        <ul className="mt-3 divide-y divide-outline-variant border-t border-outline-variant">
+        <ul className="mt-3 divide-y divide-hairline border-t border-outline-variant">
           {s.drill_ids.map((id, i) => drillRow(s, sorted, id, i, byId.get(id)))}
         </ul>
         {/* Not the last built one: a week with nothing built goes back to their

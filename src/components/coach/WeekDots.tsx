@@ -1,3 +1,4 @@
+import { Tick } from '@/components/TickMark';
 import type { Progress, Status } from '@/lib/progress';
 
 const DAY = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -20,32 +21,32 @@ export function StatusDot({ status, className = '' }: { status: Status | 'none';
  */
 export function WeekLetters({ today }: { today?: number }) {
   return (
-    <span aria-hidden="true" className="flex gap-2">
-      {DAY.map((d, i) => <span key={i} className={`w-2.5 text-center text-label-sm leading-none tracking-normal ${i === today ? 'font-extrabold text-on-surface' : 'font-semibold'}`}>{d}</span>)}
+    <span aria-hidden="true" className="flex gap-1.5">
+      {DAY.map((d, i) => <span key={i} className={`w-4 text-center text-caption leading-none ${i === today ? 'font-extrabold text-on-surface' : 'font-semibold'}`}>{d}</span>)}
     </span>
   );
 }
 
 /**
- * The week at a glance, Monday to Sunday: filled for a day they trained,
- * empty for one they didn't, and a ring round today. No colour: the status
- * tag beside it carries that, and red rings on missed days said it twice.
- * A missed day is still said aloud.
+ * The week at a glance, Monday to Sunday: filled, with a tick, for a day
+ * they trained; a dashed ring for one that was set and missed; an empty ring
+ * for the rest, and a line round today. Never red: the status beside it
+ * carries that. A missed day is said aloud too.
  */
-export function WeekDots({ week, large }: { week: Progress['week']; large?: boolean }) {
-  const size = large ? 'h-7 w-7' : 'h-2.5 w-2.5';
+export function WeekDots({ week }: { week: Progress['week'] }) {
+  const missedOn = (d: Progress['week'][number]) => d.planned > d.covered && !d.future && !d.today;
   // Read aloud as one line: the count, then any day planned and missed.
-  const missed = week.map((d, i) => d.planned > d.covered && !d.future && !d.today ? SPOKEN[i] : null).filter(Boolean);
+  const missed = week.map((d, i) => missedOn(d) ? SPOKEN[i] : null).filter(Boolean);
   const trained = week.filter((d) => d.done).length;
   const said = `This week: trained ${trained} ${trained === 1 ? 'day' : 'days'}`
     + (missed.length ? `, missed ${missed.join(', ')}` : '');
   return (
-    <div role="img" aria-label={said} className={`flex ${large ? 'justify-between' : 'gap-2'}`}>
-      {week.map((d, i) => (
-        <span key={d.date} className="flex flex-col items-center gap-1.5">
-          <span className={`${size} rounded-full border ${d.done ? 'border-on-surface bg-on-surface' : 'border-outline'}
-            ${d.today ? 'outline outline-[1.5px] outline-offset-[1.5px] outline-on-surface' : ''}`} />
-          {large && <span className={`text-label-sm ${d.today ? 'font-extrabold text-on-surface' : 'font-semibold text-on-surface-variant'}`}>{DAY[i]}</span>}
+    <div role="img" aria-label={said} className="flex gap-1.5">
+      {week.map((d) => (
+        <span key={d.date} className={`flex h-4 w-4 items-center justify-center rounded-full
+          ${d.done ? 'bg-primary text-on-primary' : missedOn(d) ? 'border-[1.5px] border-dashed border-on-surface-variant' : 'border-[1.5px] border-outline-variant'}
+          ${d.today ? 'outline outline-[1.5px] outline-offset-2 outline-on-surface' : ''}`}>
+          {!!d.done && <Tick className="h-2.5 w-2.5" />}
         </span>
       ))}
     </div>

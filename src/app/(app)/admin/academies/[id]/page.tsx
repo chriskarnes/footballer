@@ -97,7 +97,7 @@ export default async function AdminAcademy({ params, searchParams }: { params: P
 
       {(billing !== undefined || terms) && (
         <Section title="Billing">
-          <div className="mt-3 divide-y divide-outline-variant border-b border-outline-variant">
+          <div className="mt-3 divide-y divide-hairline border-b border-outline-variant">
             {terms && <PlayerPay id={x.id} mode={terms.mode} priceCents={terms.priceCents} trialDays={terms.trialDays} />}
             {billing !== undefined && (!terms || terms.mode === 'trainer_pays') && (
               <FreeUntil id={x.id} until={billing?.free_until ?? null}

@@ -121,6 +121,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     return {
       id: p.user_id, name: p.name, groups: p.groups,
       status: p.progress.status, reason: p.progress.reason, detail: detailOf(p.progress),
+      count: p.progress.hasPlan && !p.progress.nothingSet ? `${p.progress.done} of ${p.progress.planned}` : null,
       nothingSet: p.progress.nothingSet, nudged: nudged.get(p.user_id) ?? null, week: p.progress.week,
       pay: m?.label ? { label: m.label, active: m.canTrain, attention: m.attention } : null,
     };
@@ -226,7 +227,8 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       {/* The title is "Players" on every view; where things stand is the line under it. */}
       <PlayersHead on="/coach" group={inGroup?.id} listed={!!players.length} anyone={!!all.length}
                    invite={invite?.code ? `/join/${invite.code}` : null}>
-        {summary}
+        {/* On a laptop the count is the block under this; a phone keeps the one line. */}
+        {counted ? <span className="lg:hidden">{summary}</span> : summary}
       </PlayersHead>
 
       {/* Needs you: one card, a row for each thing that's the trainer's to do,
@@ -236,9 +238,16 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           the request, even with nothing else here. Anyone who has since joined
           by link isn't asking any more (0022 clears these; `waiting` covers a
           database that hasn't run it). */}
-      <section aria-labelledby="needs-you" className="mt-6 hidden has-[li]:block lg:max-w-2xl">
-        <h2 id="needs-you" className="eyebrow mb-2">Needs you</h2>
-        <ul className="card divide-y divide-outline-variant">
+      <div className={counted ? 'mt-6 lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-4' : 'mt-6'}>
+      {counted && (
+        <p className="brand-card hidden flex-col justify-center px-6 py-6 lg:flex">
+          <span className="loud text-[48px] leading-none">{trained} of {training.length}</span>
+          <span className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">trained this week</span>
+        </p>
+      )}
+      <section aria-labelledby="needs-you" className="card peer hidden pb-1 pt-4 has-[li]:block">
+        <h2 id="needs-you" className="eyebrow px-4">Needs you</h2>
+        <ul className="mt-1 divide-y divide-hairline">
           {fix.map(row)}
           <JoinRequests owner={role === 'owner'} requests={waiting.map((r) => ({ ...r, when: ago(r.created_at, academy.timeZone) }))}
                         groups={groups.map((g) => ({ id: g.id, name: g.name }))}
@@ -246,6 +255,10 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
           {nudge && row(nudge)}
         </ul>
       </section>
+      {counted && calm && (
+        <p className="card hidden items-center px-6 text-title font-semibold text-on-surface lg:flex lg:peer-has-[li]:hidden">Everyone&rsquo;s on track.</p>
+      )}
+      </div>
 
       {steps && (
         <section className="card mt-5 flex items-center gap-4 p-5 lg:max-w-xl">

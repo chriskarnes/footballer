@@ -33,10 +33,10 @@ export function TodayCard({
 
   return (
     <Link href={session ? `/session/${session.id}?from=train` : '/plan'}
-          className="card pressable animate-pop mt-6 flex items-center gap-4 p-4">
+          className="card pressable animate-pop mt-6 flex items-center gap-4 p-5">
       <div className="min-w-0 flex-1">
-        <p className="text-body font-bold text-on-surface-variant">Today</p>
-        <div className="h-card mt-1.5">
+        <p className="text-body-sm font-semibold text-on-surface-variant">Today</p>
+        <div className="loud mt-1 text-display-sm">
           {session ? session.name : todayDone ? 'Done for today' : todo?.session_id ? 'Today’s session is gone' : 'Rest day'}
         </div>
         <div className="mt-1 text-body-sm font-medium text-on-surface-variant">

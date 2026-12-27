@@ -9,20 +9,20 @@ export function Tick({ className, draw = false }: { className: string; draw?: bo
 }
 
 /**
- * The round tick a drill or a session gets. Not yet done, it's a ring in the
- * academy's colour with a faint tick inside, so it reads as "a tick goes
- * here"; `here` makes it breathe. Done, it fills and the tick draws in when
- * `draw` is set. The session's drills and Train's week both use it, so the
- * two read as the same thing.
+ * The round tick a drill or a session gets. Done, it fills in the academy's
+ * colour, and the tick draws in when `draw` is set. Not yet done, it's a
+ * ring: with a faint tick inside where a tap fills it (`here` makes it
+ * breathe), and empty where it's only a mark (`small`, Train's week).
  */
-export function TickMark({ on, here = false, draw = false }: { on: boolean; here?: boolean; draw?: boolean }) {
+export function TickMark({ on, here = false, draw = false, small = false }: { on: boolean; here?: boolean; draw?: boolean; small?: boolean }) {
+  const size = small ? 'h-8 w-8' : 'h-11 w-11';
   return on ? (
-    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-on-primary">
-      <Tick className="h-5 w-5" draw={draw} />
+    <span className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-primary text-on-primary`}>
+      <Tick className={small ? 'h-4 w-4' : 'h-5 w-5'} draw={draw} />
     </span>
   ) : (
-    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-[2.5px] border-primary text-primary ${here ? 'tick-here' : ''}`}>
-      <Tick className="h-5 w-5 opacity-25" />
+    <span className={`flex ${size} shrink-0 items-center justify-center rounded-full border-[2.5px] border-primary text-primary ${here ? 'tick-here' : ''}`}>
+      {!small && <Tick className="h-5 w-5 opacity-25" />}
     </span>
   );
 }

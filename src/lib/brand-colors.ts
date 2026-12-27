@@ -120,13 +120,28 @@ export function brandTokens(primary: string, accent: string) {
   const onP = onColor(P);
   // The block can be any colour, but links and focus rings sit on the white
   // page, so they get a version of the primary that clears 4.5:1 there.
-  const ink = ensure(P, PAGE_LIGHT);
+  // White has no hue to keep: darkened, it was the grey of a disabled button,
+  // so a white kit works in ink.
+  const white = contrast(P, WHITE) < 1.6 && oklch(P)[1] < 0.02;
+  const ink = white ? INK as Hex : ensure(P, PAGE_LIGHT);
+  const ring = white ? INK as Hex : ensure(P, PAGE_LIGHT, 3);
   const quiet = ensure(mix(onP, P, 0.25), P);
   // The trim is spent sparingly — a label, the progress fill — and never on
   // secondary text: a card where every second line is gold has no second
   // line. It is held to 4.5:1 because the one label it colours is small.
   const accentOnBlock = contrast(accent, P) >= 3 ? ensure(accent, P) : quiet;
   const subtext = quiet;
+  // The second colour as a fill: the done tick, a progress segment. Exactly
+  // the trainer's colour, not the text-safe version above, which can go grey.
+  // One too close to the block to see on it gives way to the block's ink.
+  const accentFill = contrast(accent, P) >= 3 ? accent.toUpperCase() : onP;
+  // A pale tint for page headers and the open drill, and a paler one for the
+  // page. White has no tint: neutral greys, or the header vanishes.
+  const tintOf = (t: number, grey: Hex) => { const m = mix(P, WHITE, t); return contrast(m, WHITE) < 1.04 ? grey : m; };
+  const pale = tintOf(0.86, '#EEEEEE');
+  const onPale = white ? INK as Hex : ensure(mix(P, '#000000', 0.5), pale, 7);
+  // White or cream on a near-white page has no edge of its own.
+  const edge = contrast(P, WHITE) < 1.6 ? ensure(P, WHITE, 3) : 'transparent';
 
   // Library category cards: three depths of the brand, white text on all of
   // them, darkest first so the stack still reads as three distinct cards.
@@ -142,14 +157,33 @@ export function brandTokens(primary: string, accent: string) {
     '--md-sys-color-on-primary': onColor(ink),
     // The selection ring on chips and tiles, and the filled segment. The kit
     // colour itself, unless it's too light to see on white: a ring needs 3:1.
-    '--md-sys-color-secondary-container': ensure(P, PAGE_LIGHT, 3),
-    '--md-sys-color-on-secondary-container': onColor(ensure(P, PAGE_LIGHT, 3)),
-    '--md-sys-color-primary-container': mix(P, WHITE, 0.86),
-    '--md-sys-color-on-primary-container': ensure(mix(P, '#000000', 0.5), mix(P, WHITE, 0.86), 7),
+    '--md-sys-color-secondary-container': ring,
+    '--md-sys-color-on-secondary-container': onColor(ring),
+    '--md-sys-color-primary-container': pale,
+    '--md-sys-color-on-primary-container': onPale,
+
+    // The filled button: ink too, where the block's own white is the page's.
+    ...(white && {
+      '--md-sys-color-inverse-surface': INK,
+      '--md-sys-color-inverse-primary': WHITE,
+    }),
+
+    '--app-accent-fill': accentFill,
+    '--app-on-accent-fill': onColor(accentFill),
+    '--app-pale': pale,
+    '--app-on-pale': onPale,
+    '--app-on-pale-variant': ensure(mix(onPale, pale, 0.25), pale, 4.5),
+    '--app-paper': contrast(P, WHITE) < 1.04 ? '#F5F5F5' : mix(P, WHITE, 0.95),
+    '--app-brand-edge': edge,
+    '--app-chrome': P,
+    '--app-on-chrome': onP,
+    '--app-chrome-on': onP,
+    '--app-on-chrome-on': P,
+    '--app-chrome-edge': edge,
 
     '--app-on-surface-brand-variant': subtext,
     '--app-brand-track': mix(P, onP, 0.22),
-    '--md-sys-color-inverse-on-surface': onP,
+    '--md-sys-color-inverse-on-surface': white ? WHITE : onP,
     '--app-inverse-on-surface-variant': quiet,
     '--app-inverse-outline-variant': mix(P, onP, 0.3),
 
@@ -182,7 +216,19 @@ export function brandTokens(primary: string, accent: string) {
   // M3's tone-30 container: a deep, coloured block (the accent tag). It was
   // a mix toward the page, which for a black brand was the page itself.
   const container = atLightness(P, 0.36);
+  // Page headers, the sidebar and the tab bar: a fifth of that container in
+  // the page. The whole of it was a slab of claret beside the page.
+  const wash = mix(PAGE_DARK, container, 0.2);
   const dark: Record<string, string> = {
+    '--app-pale': wash,
+    '--app-on-pale': ensure(atLightness(P, 0.93), wash, 7),
+    '--app-on-pale-variant': '#C7C7C7',
+    '--app-paper': PAGE_DARK,
+    '--app-chrome': wash,
+    '--app-on-chrome': '#C7C7C7',
+    '--app-chrome-on': tint,
+    '--app-on-chrome-on': deep,
+    '--app-chrome-edge': '#3A3A3A',
     '--md-sys-color-primary': tint,
     '--md-sys-color-on-primary': deep,
     '--md-sys-color-primary-container': container,
@@ -194,7 +240,7 @@ export function brandTokens(primary: string, accent: string) {
     '--md-sys-color-inverse-primary': deep,
     '--app-inverse-on-surface-variant': ensure(mix(deep, tint, 0.3), tint),
     '--app-inverse-outline-variant': mix(deep, tint, 0.5),
-    '--app-brand-edge': mix(P, WHITE, 0.25),
+    '--app-brand-edge': mix(P, contrast(P, WHITE) < 1.6 ? '#000000' : WHITE, 0.25),
   };
 
   return { light, dark };

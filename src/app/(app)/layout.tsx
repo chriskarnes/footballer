@@ -82,7 +82,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     const root = local ? `http://localhost${port ? `:${port}` : ''}` : `https://${ROOT_DOMAIN}`;
     return (
       <html lang="en" className={fontVars}>
-        <body className="min-h-dvh antialiased">
+        <body className="app-page min-h-dvh antialiased">
           <Unclaimed slug={slug} root={root} rootLabel={local ? 'localhost' : ROOT_DOMAIN} />
         </body>
       </html>
@@ -119,13 +119,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const consent = gate && { ...gate, privacy: await rootHref('/privacy') };
   return (
     <html lang="en" className={fontVars}>
-      <body className="min-h-dvh antialiased">
+      <body className="app-page min-h-dvh antialiased">
         {/* The admin's colours, as overrides of the brand tokens in
             globals.css. In the body so it lands after the stylesheet and wins
             at equal specificity. Values are validated #RRGGBB, never raw input. */}
         {brand?.primary && brand.accent && <style id="brand-tokens" dangerouslySetInnerHTML={{ __html: brandCss(brand.primary, brand.accent) }} />}
         {/* The player app, or the trainer area's own frame under /coach. */}
-        <AreaFrame brand={<Brand small />} app={appOf(academy)} academyId={academy?.id ?? null}
+        <AreaFrame brand={<Brand small />} rail={<Brand rail />} app={appOf(academy)} academyId={academy?.id ?? null}
                    library={lib.drills || lib.own} plan={lib.drills} speed={speed} membership={membership} consent={consent}>{children}</AreaFrame>
         <ServiceWorker />
         <PendingSaves />

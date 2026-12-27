@@ -45,14 +45,14 @@ export default async function PhasePage({ params }: { params: Promise<{ phaseId:
                     className="card pressable flex items-center gap-4 p-4">
                     <span className="w-9 font-brand text-body font-bold text-on-surface-variant">{s.day}</span>
                     <div className="min-w-0 flex-1">
-                      <div className="h-card truncate">{s.name}</div>
+                      <div className="h-card">{s.name}</div>
                       <div className="mt-1 text-body font-medium text-on-surface-variant">
                         {KIND_LABELS[s.kind]}{s.sprintMetres ? ` · ${s.sprintMetres} m sprinting` : ''}
                         {s.where === 'indoor' ? ' · indoor' : ''}
                       </div>
                     </div>
-                    <div className="font-brand text-body-lg font-bold tracking-brand-snug">
-                      {Math.round(sessionSeconds(s) / 60)}m
+                    <div className="shrink-0 text-body font-semibold text-on-surface-variant">
+                      {Math.round(sessionSeconds(s) / 60)} min
                     </div>
                   </Link>
                 ))}

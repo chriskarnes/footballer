@@ -116,7 +116,7 @@ export function SpeedTestCard() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-outline-variant">
+              <tbody className="divide-y divide-hairline">
                 {[...TESTS, { id: HEIGHT_TEST.id, name: HEIGHT_TEST.name, unit: 'cm' as const, lowerIsBetter: false }].map((t) => (
                   <tr key={t.id}>
                     <td className="p-3 font-semibold whitespace-nowrap">{t.name}</td>
@@ -160,7 +160,7 @@ export function SpeedTestCard() {
 
       <section className="mt-8">
         <h2 className="h-sec mb-3">The tests</h2>
-        <ol className="card-flat divide-y divide-outline-variant">
+        <ol className="card-flat divide-y divide-hairline">
           {TESTS.map((t, i) => (
             <li key={t.id} className="flex gap-4 p-4">
               <span className="font-brand text-body-sm font-bold text-on-surface-variant">{String(i + 1).padStart(2, '0')}</span>
@@ -191,7 +191,7 @@ export function SpeedTestCard() {
               Thursday of every fourth week. Same six tests, same order, same surface, after the
               normal warm-up. Height every time.
             </p>
-            <ol className="card-flat divide-y divide-outline-variant">
+            <ol className="card-flat divide-y divide-hairline">
               {TESTS.map((t) => (
                 <li key={t.id} className="p-4">
                   <div className="h-card">{t.name}</div>
@@ -211,7 +211,7 @@ export function SpeedTestCard() {
 
           <section>
             <h2 className="h-sec mb-3">What a result changes next block</h2>
-            <div className="card-flat divide-y divide-outline-variant">
+            <div className="card-flat divide-y divide-hairline">
               {PROGRESSION.map((p) => (
                 <div key={p.result} className="p-4">
                   <div className="text-body font-bold">{p.result}</div>

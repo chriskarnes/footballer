@@ -97,7 +97,7 @@ export function Table({ head, children }: { head: React.ReactNode; children: Rea
     <div className="-mx-3 mt-5 overflow-x-auto">
       <table className="w-full min-w-[36rem] text-left text-body">
         <thead className="eyebrow border-b border-outline-variant"><tr>{head}</tr></thead>
-        <tbody className="divide-y divide-outline-variant">{children}</tbody>
+        <tbody className="divide-y divide-hairline">{children}</tbody>
       </table>
     </div>
   );
@@ -105,7 +105,7 @@ export function Table({ head, children }: { head: React.ReactNode; children: Rea
 
 /** Rows in the open, a line between each. */
 export function Rows({ children }: { children: React.ReactNode }) {
-  return <ul className="mt-5 divide-y divide-outline-variant border-t border-outline-variant">{children}</ul>;
+  return <ul className="mt-5 divide-y divide-hairline border-t border-outline-variant">{children}</ul>;
 }
 
 export function Section({ title, count, children, action, id }: { title: string; count?: number; children: React.ReactNode; action?: React.ReactNode; id?: string }) {

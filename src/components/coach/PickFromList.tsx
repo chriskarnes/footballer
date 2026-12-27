@@ -24,7 +24,7 @@ export function PickList({ items, value, onPick, placeholder, disabled, onEscape
       {items.length > LIMIT && <SearchBox value={q} onChange={setQ} label={placeholder} placeholder={placeholder} autoFocus />}
       <p role="status" className="sr-only">{word ? `${found.length} found` : ''}</p>
       {shown.length ? (
-        <ul className="mt-2 divide-y divide-outline-variant overflow-hidden rounded-large border border-outline-variant">
+        <ul className="mt-2 divide-y divide-hairline overflow-hidden rounded-large border border-outline-variant">
           {shown.map((i, n) => (
             <li key={i.id}>
               <button type="button" disabled={disabled} onClick={() => onPick(i.id)} aria-pressed={value === undefined ? undefined : value === i.id}

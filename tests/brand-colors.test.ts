@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { brandTokens, contrast, oklch, PAGE_DARK, CARD_DARK } from '../src/lib/brand-colors';
+import { PALETTES } from '../src/lib/branding';
 
 // The academies' own colours and a spread of the usual club ones.
 const BRANDS = ['#6E1A37', '#111111', '#1B1B1B', '#1D4ED8', '#0B1F44', '#166534', '#B91C1C',
@@ -29,4 +30,36 @@ test('dark: a filled button is light, and keeps a coloured brand coloured', () =
   }
   // A black brand lands on the unbranded scheme's own fill.
   assert.equal(brandTokens('#111111', '#F2B705').dark['--md-sys-color-primary'], '#E3E3E3');
+});
+
+// The palettes a trainer can pick, and the awkward ones they can type in.
+const PAIRS: [string, string][] = [
+  ...PALETTES.map((p): [string, string] => [p.primary, p.accent]),
+  ['#FFFFFF', '#111111'], ['#FFFFFF', '#FFFFFF'], ['#F2B705', '#111111'], ['#F2B705', '#FFFFFF'],
+  ['#111111', '#111111'], ['#6B7280', '#6B7280'], ...BRANDS.map((p): [string, string] => [p, '#FFFFFF']),
+];
+
+test('page headers, the sidebar and the tab bar are readable in every colour', () => {
+  for (const [p, a] of PAIRS) {
+    const both = brandTokens(p, a);
+    for (const scheme of ['light', 'dark'] as const) {
+      const t = both[scheme], at = `${p} + ${a}, ${scheme}`;
+      assert.ok(contrast(t['--app-on-pale'], t['--app-pale']) >= 7, `${at}: title on the pale header`);
+      assert.ok(contrast(t['--app-on-pale-variant'], t['--app-pale']) >= 4.5, `${at}: line under the title`);
+      // Royal, orange and mid grey can't reach 4.5 with either ink; these are
+      // bold labels, held to the 3:1 that white and ink always reach.
+      assert.ok(contrast(t['--app-on-chrome'], t['--app-chrome']) >= 3, `${at}: a place in the sidebar`);
+      assert.ok(contrast(t['--app-on-chrome-on'], t['--app-chrome-on']) >= 3, `${at}: the place you're on`);
+      assert.ok(contrast(t['--app-chrome-on'], t['--app-chrome']) >= 3, `${at}: its pill on the sidebar`);
+    }
+  }
+});
+
+test('the done tick shows on the brand block, and keeps the second colour where it can', () => {
+  for (const [p, a] of PAIRS) {
+    const t = brandTokens(p, a).light;
+    assert.ok(contrast(t['--app-accent-fill'], p) >= 3, `${p} + ${a}: the filled day on the block`);
+    assert.ok(contrast(t['--app-on-accent-fill'], t['--app-accent-fill']) >= 4.5, `${p} + ${a}: the tick in it`);
+  }
+  assert.equal(brandTokens('#6E1A37', '#8EC5EC').light['--app-accent-fill'], '#8EC5EC');
 });

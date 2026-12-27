@@ -52,7 +52,7 @@ export default async function SpeedPage() {
   return (
     <div className="animate-pop">
       <SpeedYearProvider completions={completions}>
-        <BrandBand compact><SpeedNow trainer={trainer} /></BrandBand>
+        <BrandBand compact pale><SpeedNow trainer={trainer} /></BrandBand>
         <SpeedWeek />
         <SpeedPath />
 
@@ -98,7 +98,7 @@ export default async function SpeedPage() {
 
             <section>
               <h2 className="h-sec mb-3">Every block</h2>
-              <div className="card-flat divide-y divide-outline-variant">
+              <div className="card-flat divide-y divide-hairline">
                 {BLOCK_WEEKS.map((w) => (
                   <div key={w.week} className="flex items-start gap-4 p-4">
                     <span className="font-brand text-body font-bold text-on-surface-variant">W{w.week}</span>
@@ -118,7 +118,7 @@ export default async function SpeedPage() {
 
             <section>
               <h2 className="h-sec mb-3">Every week</h2>
-              <div className="card-flat divide-y divide-outline-variant">
+              <div className="card-flat divide-y divide-hairline">
                 {WEEK_TEMPLATE.map((t) => (
                   <div key={t.day} className="flex items-center gap-4 p-4">
                     <span className="w-9 font-brand text-body font-bold text-on-surface-variant">{t.day}</span>

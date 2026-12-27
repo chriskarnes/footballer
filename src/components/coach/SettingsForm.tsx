@@ -100,8 +100,8 @@ export function ListedField() {
 
 /**
  * The header, held at the top of the screen so Save is in reach from the
- * bottom of the page. A hairline under it once the page has scrolled under
- * it, and not before, where it would be a stray rule above the first section.
+ * bottom of the page. A soft shadow under it once the page has scrolled under
+ * it, and not before, where it would be a stray line above the first section.
  */
 export function SettingsBar({ children }: { children: React.ReactNode }) {
   const mark = useRef<HTMLDivElement>(null);
@@ -116,8 +116,8 @@ export function SettingsBar({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div ref={mark} aria-hidden="true" className="-mb-px h-px" />
-      <div className={`sticky top-0 z-20 -mx-5 -mt-2 border-b bg-[var(--app-canvas)] px-5 pb-3 pt-2 transition-colors lg:-mx-10 lg:-mt-4 lg:px-10 lg:pt-4 ${
-        stuck ? 'border-outline-variant' : 'border-transparent'}`}>
+      <div className={`sticky top-0 z-20 -mx-5 px-5 transition-shadow lg:-mx-10 lg:px-10 ${
+        stuck ? 'shadow-level2' : ''}`}>
         {children}
       </div>
     </>

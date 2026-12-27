@@ -117,7 +117,7 @@ export function NoteComposer({ players, groups = [], initial, fixed, initialBody
                   aria-label="Message" placeholder="Write a note…" />
       </label>
       {!body && (
-        <div className="card-flat mt-3 divide-y divide-outline-variant overflow-hidden">
+        <div className="card-flat mt-3 divide-y divide-hairline overflow-hidden">
           {QUICK.map((q) => (
             <button key={q} type="button" onClick={() => setBody(q)}
                     className="pressable block w-full px-4 py-2.5 text-left text-body text-on-surface">{q}</button>

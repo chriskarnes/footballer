@@ -35,7 +35,7 @@ export function GroupMembers({ groupId, groupName, rows, people, empty, foot }: 
   return (
     <>
       {rows.length ? (
-        <ul className="divide-y divide-outline-variant">
+        <ul className="divide-y divide-hairline">
           {rows.map((r) => (
             <li key={r.userId} className={`flex items-center justify-between gap-3 px-4 py-3 ${r.faded ? 'opacity-60' : ''}`}>
               {r.body}
@@ -107,7 +107,7 @@ function AddPlayers({ groupId, groupName, people, onDone }: {
         <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a player by name" autoComplete="off" />
       </label>
       {shown.length ? (
-        <ul className="mt-3 divide-y divide-outline-variant rounded-large border border-outline-variant">
+        <ul className="mt-3 divide-y divide-hairline rounded-large border border-outline-variant">
           {shown.map((p) => (
             <li key={p.userId} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <span className="min-w-0">
@@ -173,7 +173,7 @@ export function AddedThisWeek({ groupId, groupName, items }: {
   return (
     <div className="mt-4">
       <h3 className="text-body-sm font-semibold text-on-surface-variant">Added this week</h3>
-      <ul className="mt-1 divide-y divide-outline-variant border-t border-outline-variant">
+      <ul className="mt-1 divide-y divide-hairline border-t border-outline-variant">
         {items.map((it) => (
           <li key={it.key} className="flex items-center justify-between gap-3 py-2.5">
             <span className="min-w-0">
@@ -256,7 +256,7 @@ export function GroupDetails({ group, programs, today, lines, pick = false }: {
         </div>
       ) : (
         <>
-          <dl className="mt-2 divide-y divide-outline-variant">
+          <dl className="mt-2 divide-y divide-hairline">
             {lines.map((l) => (
               <div key={l.label} className="flex items-baseline justify-between gap-4 py-2.5">
                 <dt className="text-body text-on-surface-variant">{l.label}</dt>

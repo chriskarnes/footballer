@@ -34,7 +34,7 @@ export function AccountSection({ email, canBrand, role, admin, legal, calendar, 
   return (
     <section className="mt-10">
       <h2 className="h-sec mb-3">Account</h2>
-      <div className="card divide-y divide-outline-variant">
+      <div className="card divide-y divide-hairline">
         <Link href="/me/profile" className="pressable block">
           <Row label="My profile"><Chevron /></Row>
         </Link>

@@ -32,7 +32,7 @@ export default function SciencePage() {
 
       <section className="mt-8">
         <h2 className="h-sec mb-3">Where the evidence is thin</h2>
-        <ul className="card-flat divide-y divide-outline-variant">
+        <ul className="card-flat divide-y divide-hairline">
           {CAVEATS.map((c) => (
             <li key={c} className="p-4 text-body-lg leading-relaxed text-on-surface-variant">{c}</li>
           ))}
@@ -41,7 +41,7 @@ export default function SciencePage() {
 
       <section className="mt-8">
         <h2 className="h-sec mb-3">Load rules</h2>
-        <ol className="card-flat divide-y divide-outline-variant">
+        <ol className="card-flat divide-y divide-hairline">
           {LOAD_RULES.map((r, i) => (
             <li key={r} className="flex gap-4 p-4 text-body-lg leading-relaxed">
               <span className="font-brand text-body font-bold text-on-surface-variant">{String(i + 1).padStart(2, '0')}</span>
@@ -57,7 +57,7 @@ export default function SciencePage() {
           Height goes on the card every test day. More than 2.5 cm in a block means the athlete is
           near peak height velocity. For the next 2–3 blocks:
         </p>
-        <ul className="card-flat divide-y divide-outline-variant">
+        <ul className="card-flat divide-y divide-hairline">
           {GROWTH_RULES.map((r) => (
             <li key={r} className="p-4 text-body-lg leading-relaxed">{r}</li>
           ))}
@@ -66,7 +66,7 @@ export default function SciencePage() {
 
       <section className="mt-8">
         <h2 className="h-sec mb-3">Stop and refer</h2>
-        <div className="card-flat divide-y divide-outline-variant">
+        <div className="card-flat divide-y divide-hairline">
           {RED_FLAGS.map((f) => (
             <div key={f.sign} className="p-4">
               <div className="text-body-lg font-bold">{f.sign}</div>

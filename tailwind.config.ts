@@ -27,6 +27,7 @@ const config: Config = {
       fontFamily: {
         brand: ['var(--md-ref-typeface-brand)'],
         plain: ['var(--md-ref-typeface-plain)'],
+        loud: ['var(--md-ref-typeface-loud)'],
       },
       colors: {
         /* The marketing site's fixed palette: see the MARKETING SITE block in globals.css. */
@@ -94,6 +95,14 @@ const config: Config = {
         'app-category-physical-dim':      'var(--app-category-physical-dim)',
         'app-category-finishing':         'var(--app-category-finishing)',
         'app-category-finishing-dim':     'var(--app-category-finishing-dim)',
+        /* The app's page, the pale page header, and a line between rows. */
+        paper:                              'var(--app-paper)',
+        pale:                               'var(--app-pale)',
+        'on-pale':                          'var(--app-on-pale)',
+        'on-pale-variant':                  'var(--app-on-pale-variant)',
+        hairline:                           'var(--app-hairline)',
+        'accent-fill':                      'var(--app-accent-fill)',
+        'on-chrome':                        'var(--app-on-chrome)',
         'on-category':                      'var(--app-on-category)',
         'on-category-variant':              'var(--app-on-category-variant)',
       },
@@ -144,9 +153,12 @@ const config: Config = {
         display:       '24px',
         headline:      'var(--md-sys-typescale-headline-small-size)', // 27
         'headline-lg': 'var(--md-sys-typescale-headline-large-size)', // 34
+        /* Loud sizes (.loud): a long name, a session's own page, Train and
+           the big numbers, the finish. */
+        'loud-sm': '32px', 'loud-md': '40px', 'loud-lg': '44px', 'loud-xl': '56px',
       },
       letterSpacing: {
-        /* Brand-face tracking, retuned for Roboto Flex — see globals.css.
+        /* Heading tracking — see globals.css.
            Named apart from Tailwind's own tight/tighter (-0.025/-0.05em):
            these are looser than both, and were once called "tightest" and
            "tighter", the wrong way round. */

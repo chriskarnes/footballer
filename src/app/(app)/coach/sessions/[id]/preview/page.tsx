@@ -24,7 +24,7 @@ export default async function SessionPreview({ params }: { params: Promise<{ id:
   const drills = s.drill_ids.map((d, i) => byId.get(d) && asExercise(byId.get(d)!, s.id, i)).filter(Boolean) as Exercise[];
   const back = { href: `/coach/sessions/${s.id}`, label: s.name };
   return (
-    <div className="mx-auto max-w-lg">
+    <div className="mx-auto max-w-lg pt-6">
       <p className="mb-4 rounded-full bg-surface-container-high px-4 py-2 text-center text-body-sm font-semibold text-on-surface-variant">
         Preview: what a player sees. Nothing here is saved.
       </p>

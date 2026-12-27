@@ -44,7 +44,7 @@ export default async function SessionPage({
   }
 
   // The tab bar is hidden on session pages, so this needs its own way out.
-  if (!(await libraryAllowed())) return <><div className="pt-6"><BackLink href="/" label="Train" /></div><LibraryLocked title="Train" /></>;
+  if (!(await libraryAllowed())) return <><div className="pt-6"><BackLink href="/" label="Train" /></div><LibraryLocked /></>;
   const exercises = await getExercises();
 
   if (from === 'history') {

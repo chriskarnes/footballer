@@ -4,13 +4,14 @@ import { SearchBox } from '@/components/SearchBox';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Progress, Status } from '@/lib/progress';
-import { WeekDots, WeekLetters } from './WeekDots';
-import { StatusTag } from './StatusTag';
+import { StatusDot, WeekDots, WeekLetters } from './WeekDots';
 import { NoteButton } from './NoteDialog';
 
 export type RosterRow = {
   id: string; name: string; groups: string[];
   status: Status; reason: string; detail: string | null;
+  /** "1 of 4": done of what was set, in a column of its own on a laptop. Null with nothing to count. */
+  count: string | null;
   /** Nothing from the trainer this week: a grey "Nothing set", never a Nudge. */
   nothingSet: boolean;
   /** Their last nudge, this week or last: "Nudged Tue · seen". */
@@ -34,7 +35,7 @@ const NUDGE = 'inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm font
  * The trainer's players: worst first, switched-off players last. Over it one
  * toolbar: a search box, once the list is long enough to need finding in,
  * and the group filter (`filter`) beside it. Colour is kept for what needs a
- * look: a player on track is plain text. Cards on a phone, a table in a card
+ * look: a dot beside the words, never a filled tag on every row. Cards on a phone, a table in a card
  * on a laptop.
  * The week's dots are in the table only: on a card they were seven circles
  * with no day letters, and the words beside them already say it. The
@@ -106,12 +107,12 @@ export function Roster({ rows, showGroups, filter }: {
         <div className="card mt-4 hidden overflow-hidden lg:block">
           <table className="w-full text-left text-body">
             <thead className="eyebrow border-b border-outline-variant">
-              <tr><Th>Player</Th>{showGroups && <Th>Groups</Th>}<Th><span className="sr-only">This week</span><WeekLetters today={today} /></Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></tr>
+              <tr><Th>Player</Th>{/* Below a full laptop the status needs the room; the chips above have the groups. */}{showGroups && <Th className="hidden xl:table-cell">Groups</Th>}<Th><span className="sr-only">This week</span><WeekLetters today={today} /></Th><Th>Done</Th><Th>Status</Th><Th><span className="sr-only">Actions</span></Th></tr>
             </thead>
-            <tbody className="divide-y divide-outline-variant">
+            <tbody className="divide-y divide-hairline">
               {shown.map((p) => (
                 <tr key={p.id} className={`group relative cursor-pointer hover:bg-surface-container-low ${active(p) ? '' : 'opacity-60'}`}>
-                  <td className="py-4 pl-5 pr-3">
+                  <td className="py-3 pl-5 pr-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       {/* Kept together: with a longer name the initial went on a line of its own. */}
                       <span className="flex items-center gap-3 whitespace-nowrap">
@@ -121,10 +122,11 @@ export function Roster({ rows, showGroups, filter }: {
                       <PayTag pay={p.pay} />
                     </span>
                   </td>
-                  {showGroups && <td className="max-w-[14rem] truncate px-3 py-4 text-on-surface-variant">{p.groups.join(', ') || '—'}</td>}
-                  <td className="px-3 py-4">{active(p) && <WeekDots week={p.week} />}</td>
-                  <td className="px-3 py-4 text-on-surface-variant">{active(p) ? <Standing p={p} /> : '—'}</td>
-                  <td className="py-2 pl-3 pr-5 text-right">
+                  {showGroups && <td className="hidden max-w-[14rem] truncate px-3 py-3 text-on-surface-variant xl:table-cell">{p.groups.join(', ') || '—'}</td>}
+                  <td className="px-3 py-3">{active(p) && <WeekDots week={p.week} />}</td>
+                  <td className="whitespace-nowrap px-3 py-3 tabular-nums text-on-surface">{(active(p) && p.count) || <span className="text-on-surface-variant">—</span>}</td>
+                  <td className="px-3 py-3 text-on-surface">{active(p) ? <Standing p={p} /> : '—'}</td>
+                  <td className="py-1 pl-3 pr-5 text-right">
                     <span className="flex min-h-11 items-center justify-end gap-3">
                       {nudgeable(p) && (
                         <span className="relative z-10"><NoteButton to={p.id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton></span>
@@ -143,27 +145,25 @@ export function Roster({ rows, showGroups, filter }: {
 }
 
 /**
- * Where their week stands: a coloured tag only when it needs a look, plain
- * words when it doesn't. `stacked`, on a phone card, puts the count on its
- * own line: beside the tag it wrapped mid-phrase.
+ * Where their week stands: a coloured dot and the words. On a phone card
+ * (`stacked`) the count is a line under them; on a laptop it has a column.
  */
 function Standing({ p, stacked }: { p: RosterRow; stacked?: boolean }) {
+  const detail = stacked || !p.count ? p.detail : null;
   return (
     <>
-      {p.nothingSet ? <StatusTag status="none">{p.reason}</StatusTag>
-        : p.status === 'good'
-        ? <span className="font-semibold text-on-surface">{p.reason}</span>
-        : <StatusTag status={p.status}>{p.reason}</StatusTag>}
-      {p.detail && (stacked
-        ? <span className="mt-1 block text-body-sm">{p.detail}</span>
-        : <span className="text-body-sm"> · <span className="inline-block">{p.detail}</span></span>)}
-      {p.nudged && <span className="mt-1 block text-body-sm">{p.nudged}</span>}
+      <span className="flex items-baseline gap-2">
+        <StatusDot status={p.nothingSet ? 'none' : p.status} />
+        <span className="font-medium text-on-surface">{p.reason}{detail && !stacked && <span className="font-normal text-on-surface-variant"> · {detail}</span>}</span>
+      </span>
+      {detail && stacked && <span className="mt-0.5 block pl-[18px] text-body-sm">{detail}</span>}
+      {p.nudged && <span className="mt-0.5 block pl-[18px] text-body-sm text-on-surface-variant">{p.nudged}</span>}
     </>
   );
 }
 
-function Th({ children }: { children: React.ReactNode }) {
-  return <th scope="col" className="px-3 py-3 font-semibold first:pl-5 last:pr-5">{children}</th>;
+function Th({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return <th scope="col" className={`px-3 py-3 font-semibold first:pl-5 last:pr-5 ${className}`}>{children}</th>;
 }
 
 /**
