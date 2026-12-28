@@ -4,6 +4,9 @@ import {
 } from '@/components/site/blocks';
 import { SiteVideo } from '@/components/site/SiteVideo';
 
+/** The phone's bar above the page matches the navy it opens on. */
+export const viewport = { themeColor: '#091C41' };
+
 export const metadata = {
   title: 'Train.futbol: keep your players training between sessions',
   description: 'For private soccer trainers. Decide what each player works on between sessions and how much, get it to them, and see who did it.',
@@ -66,7 +69,7 @@ export default function SiteHome() {
             <li className={`${TILE} justify-between bg-white text-site-ink`}>
               <ul className="flex flex-wrap gap-2.5 pt-2">
                 {PICKS.map(([name, picked]) => (
-                  <li key={name} className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-[15px] font-semibold ${picked ? 'bg-site-accent' : 'border border-site-ink/20 text-site-ink/70'}`}>
+                  <li key={name} className={`inline-flex min-h-11 items-center gap-2 rounded-[10px] px-4 text-[15px] font-semibold ${picked ? 'border-2 border-site-ink bg-site-pale' : 'border border-site-ink/20 text-site-ink/70'}`}>
                     {picked && <Check />}{name}
                   </li>
                 ))}

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { COLUMN, FULL, H2, PageTop, SectionTop, SessionCard, TILE, TileWords, WeekReport } from '@/components/site/blocks';
+import { COLUMN, DrillCard, FinishCard, FULL, H2, PageTop, SectionTop, SessionCard, TILE, TileWords } from '@/components/site/blocks';
 import { FindTrainer } from '@/components/site/FindTrainer';
 import { selfServeHref } from '@/lib/root-link';
 
@@ -38,23 +38,13 @@ export default async function PlayersPage() {
               </TileWords>
             </li>
             <li className={`${TILE} justify-between bg-site-ink text-white`}>
-              <div className="rounded-[20px] bg-white p-5 text-site-ink sm:p-6">
-                <span aria-hidden className="flex h-[132px] items-center justify-center rounded-[14px] bg-site-deep text-site-ink">
-                  <span className="flex size-14 items-center justify-center rounded-full bg-site-accent">
-                    <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 size-6"><path d="M7 4l13 8-13 8z" /></svg>
-                  </span>
-                </span>
-                <p className="mt-4 text-[17px] font-semibold">Wall passes, two touch</p>
-                <p className="text-[14.5px] text-site-ink/65">3 × 20 each foot</p>
-              </div>
+              <DrillCard />
               <TileWords title="Watch it, do it">
                 See how each drill goes and how much your trainer wants. Then go and do it.
               </TileWords>
             </li>
             <li className={`${TILE} justify-between bg-white text-site-ink`}>
-              <div className="rounded-[20px] ring-1 ring-site-ink/10">
-                <WeekReport title="Your week" rows={[['Sessions done', [0, 2, 5]]]} />
-              </div>
+              <FinishCard />
               <TileWords title="Check it off" ink>
                 Your trainer sees which days you trained. Next time, you start from what you practiced.
               </TileWords>

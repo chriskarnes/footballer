@@ -135,12 +135,12 @@ export function TileWords({ title, ink, children }: { title: string; ink?: boole
   );
 }
 
-/** The week at a glance: a check on each day a player finished a session, and nothing more. */
+/** The week at a glance: a check on each day a player finished a session, and nothing more. The app's own marks (WeekDots). */
 export function WeekReport({ title = 'This week', rows = WEEK }: { title?: string; rows?: [string, number[]][] }) {
   return (
-    <div className="rounded-[20px] bg-white p-5 text-site-ink sm:p-6">
+    <div className="rounded-[24px] bg-white p-5 text-site-ink sm:p-6">
       <p className="site-loud text-[26px]">{title}</p>
-      <div aria-hidden className="mt-4 grid grid-cols-7 text-center text-[13px] font-medium text-site-ink/65">
+      <div aria-hidden className="mt-4 grid grid-cols-7 text-center text-[13px] font-semibold text-site-ink/65">
         {DAYS.map((d) => <span key={d}>{d[0]}</span>)}
       </div>
       <ul className="mt-1 divide-y divide-site-ink/10">
@@ -149,8 +149,8 @@ export function WeekReport({ title = 'This week', rows = WEEK }: { title?: strin
             <p className="text-[14.5px] font-semibold">{name}<span className="sr-only"> trained on {done.map((i) => DAYS[i]).join(', ')}</span></p>
             <div aria-hidden className="mt-1.5 grid grid-cols-7 justify-items-center">
               {DAYS.map((d, i) => done.includes(i)
-                ? <span key={d} className="flex size-6 items-center justify-center rounded-full bg-site-ink text-white"><Check /></span>
-                : <span key={d} className="size-6 rounded-full bg-site-ink/10" />)}
+                ? <span key={d} className="flex size-7 items-center justify-center rounded-full bg-site-ink text-white"><Check /></span>
+                : <span key={d} className="size-7 rounded-full border-2 border-site-ink/15" />)}
             </div>
           </li>
         ))}
@@ -159,25 +159,72 @@ export function WeekReport({ title = 'This week', rows = WEEK }: { title?: strin
   );
 }
 
-/** A session as a player sees it, part way through unless told how many are done. */
+/**
+ * A session as a player sees it (Runner): its name on a solid block with a
+ * segment for each drill, then the drills to tick. Part way through unless
+ * told how many are done.
+ */
 export function SessionCard({ done = 2 }: { done?: number }) {
   return (
-    <div className="rounded-[20px] bg-white p-5 text-site-ink sm:p-6">
-      <div className="flex items-baseline justify-between">
-        <p className="site-loud text-[26px]">First touch</p>
-        <p className="text-[14px] font-semibold text-site-mid">3 drills</p>
+    <div className="overflow-hidden rounded-[24px] bg-white text-site-ink">
+      <div className="rounded-b-[20px] bg-site-deep px-5 pb-5 pt-5 text-white sm:px-6">
+        <p className="site-loud text-[30px]">First touch</p>
+        <div aria-hidden className="mt-3 flex gap-1.5">
+          {SESSION.map((d, i) => <span key={d.name} className={`h-2 flex-1 rounded-full ${i < done ? 'bg-site-accent' : 'bg-white/25'}`} />)}
+        </div>
+        <p className="mt-2.5 text-[14px] font-semibold">{done} of {SESSION.length} done</p>
       </div>
-      <ul className="mt-4 divide-y divide-site-ink/10">
+      <ul className="divide-y divide-site-ink/10 px-5 py-1 sm:px-6">
         {SESSION.map((d, i) => (
-          <li key={d.name} className="flex items-center gap-3 py-3">
-            {i < done ? <Tick small /> : <span aria-hidden className="size-6 shrink-0 rounded-full border-2 border-site-ink/25" />}
+          <li key={d.name} className="flex items-center gap-3.5 py-3">
+            {i < done
+              ? <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-full bg-site-deep text-white"><Check /></span>
+              : <span aria-hidden className="size-8 shrink-0 rounded-full border-2 border-site-deep" />}
             <span className="min-w-0">
-              <span className="block text-[14.5px] font-semibold leading-snug">{d.name}</span>
-              <span className="block text-[13px] text-site-ink/65">{d.amount}</span>
+              <span className="block text-[15px] font-semibold leading-snug">{d.name}</span>
+              <span className="block text-[13.5px] text-site-ink/65">{d.amount}</span>
             </span>
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** One drill, open: the video, then how much in the tall type, then how. */
+export function DrillCard() {
+  return (
+    <div className="overflow-hidden rounded-[24px] bg-site-pale p-5 text-site-ink sm:p-6">
+      <span aria-hidden className="flex h-[118px] items-center justify-center rounded-[16px] bg-site-deep">
+        <span className="flex size-14 items-center justify-center rounded-full bg-site-accent">
+          <svg viewBox="0 0 24 24" fill="currentColor" className="ml-0.5 size-6"><path d="M7 4l13 8-13 8z" /></svg>
+        </span>
+      </span>
+      <p className="mt-4 text-[17px] font-semibold">Wall passes, two touch</p>
+      <p className="site-loud mt-1 text-[28px]">3 × 20 each foot</p>
+      <ol className="mt-3 space-y-1.5 text-[14.5px] leading-snug">
+        {['Stand five steps from the wall.', 'One touch to set it, one to pass.'].map((step, i) => (
+          <li key={step} className="flex gap-3"><b aria-hidden>{i + 1}</b>{step}</li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** What a player sees after the last drill: well done, and the week so far. */
+export function FinishCard() {
+  const done = [0, 2, 5];
+  return (
+    <div className="rounded-[24px] bg-site-deep px-5 py-7 text-center text-white sm:px-6">
+      <span aria-hidden className="mx-auto flex size-14 items-center justify-center rounded-full bg-site-accent text-site-ink [&_svg]:size-7"><Check /></span>
+      <p className="site-loud mt-4 text-[40px]">Nice work!</p>
+      <p className="mt-1 text-[15px] font-medium text-site-pale">All 3 drills done</p>
+      <div aria-hidden className="mt-5 grid grid-cols-7 justify-items-center gap-y-2 text-[12.5px] font-semibold">
+        {DAYS.map((d) => <span key={d}>{d[0]}</span>)}
+        {DAYS.map((d, i) => done.includes(i)
+          ? <span key={d} className="flex size-7 items-center justify-center rounded-full bg-site-accent text-site-ink"><Check /></span>
+          : <span key={d} className="size-7 rounded-full bg-white/15" />)}
+      </div>
     </div>
   );
 }

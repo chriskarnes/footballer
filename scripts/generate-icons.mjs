@@ -8,9 +8,9 @@
  * for the monochrome palette — and both times the art existed only inside the
  * PNGs it produced. The source of an image should be readable.
  *
- * INK and PAPER are inverse-surface and inverse-primary from globals.css: the
- * icon is the primary button, cut out and given corners. If the palette moves
- * again, move these two values and run it.
+ * Navy, white and gold are the marketing site's (--site-ink, --site-accent in
+ * globals.css). An academy with its own colours has its own icon (brand/icon).
+ * If the palette moves again, move these values and run it.
  *
  * The mark is a T with the dot from ".futbol" beside it. The wordmark dropped
  * its monogram because a domain name reads as one word and a tile in front of
@@ -22,15 +22,16 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
-const INK = '#1B1B1B';
+const INK = '#091C41';
 const PAPER = '#FFFFFF';
+const GOLD = '#FCC53F';
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
 /** Paths rather than text: no font to resolve, identical on every machine. */
 const markFull = `
   <rect x="88"  y="140" width="280" height="78"  rx="8" fill="${PAPER}"/>
   <rect x="189" y="140" width="78"  height="256" rx="8" fill="${PAPER}"/>
-  <circle cx="396" cy="367" r="29" fill="${PAPER}"/>`;
+  <circle cx="396" cy="367" r="34" fill="${GOLD}"/>`;
 
 /** Dotless and larger, for sizes where the dot is one muddy pixel. */
 const markCompact = `

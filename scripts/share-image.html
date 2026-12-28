@@ -1,0 +1,29 @@
+<!doctype html>
+<!-- The picture a link to train.futbol shows in a text or a post. Open at
+     1200 x 630 in Chrome and save as public/site/share.png:
+     chrome --headless=new - -window-size=1200,630 - -screenshot=public/site/share.png scripts/share-image.html -->
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@500;600;700&display=block" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;overflow:hidden;background:#091C41;color:#fff;font-family:Inter;position:relative}
+.l{font-family:Anton;text-transform:uppercase;letter-spacing:-.012em;line-height:1.04}
+.w{position:absolute;left:72px;top:58px;font-size:38px}.g{color:#FCC53F}
+h1{position:absolute;left:72px;top:152px;font-size:92px;font-weight:400}
+.f{position:absolute;left:72px;bottom:52px;font-size:25px;font-weight:500;color:#D5E5F7}
+.tile{position:absolute;right:0;top:0;width:470px;height:630px;background:#FCC53F}
+.p{position:absolute;right:66px;top:62px;width:338px;height:640px;border:10px solid #091C41;border-radius:50px;background:#F2F6FB;overflow:hidden}
+.b{background:#122C5E;border-radius:0 0 30px 30px;padding:34px 26px 26px}
+.t{font-size:46px}.s{margin-top:22px;height:54px;border-radius:99px;background:#fff;color:#122C5E;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center}
+.d{display:grid;grid-template-columns:repeat(7,1fr);justify-items:center;gap:9px 0;margin-top:24px;font-size:14px;font-weight:600}
+.d i{width:29px;height:29px;border-radius:50%;background:#ffffff2e;display:flex;align-items:center;justify-content:center}.d i.y{background:#FCC53F}
+.r{margin:22px 18px 0;background:#fff;border-radius:22px;color:#091C41;padding:4px 18px}.r div{display:flex;gap:14px;align-items:center;padding:15px 0;font-size:17px;font-weight:600}
+.r div+div{border-top:1px solid #091c411a}.r i{width:30px;height:30px;border-radius:50%;border:2.5px solid #122C5E;display:flex;align-items:center;justify-content:center}.r i.y{background:#122C5E}
+</style>
+<div class="tile"></div><p class="l w">Train<span class="g">.futbol</span></p>
+<h1 class="l">One session<br>a week.<br><span class="g">Training<br>all week.</span></h1>
+<p class="f">For private soccer trainers</p>
+<div class="p"><div class="b"><p class="l t">First touch</p><div class="s">Start</div><div class="d"><b>M</b><b>T</b><b>W</b><b>T</b><b>F</b><b>S</b><b>S</b>
+<i class="y">N</i><i></i><i class="y">N</i><i></i><i></i><i></i><i></i></div></div>
+<div class="r"><div><i class="y">W</i>Ball mastery</div><div><i></i>First touch</div></div></div>
+<script>const k=c=>`<svg viewBox="0 0 24 24" width="17" fill="none" stroke="${c}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`;
+document.querySelectorAll('i.y').forEach(e=>e.innerHTML=k(e.textContent==='N'?'#091C41':'#fff'))</script>

@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import {
-  COLUMN, FULL, GoldAsk, H2, PageTop, PriceSection, SectionTop, TileWords,
+  Check, COLUMN, FULL, GoldAsk, H2, PageTop, PriceSection, SectionTop, TileWords,
 } from '@/components/site/blocks';
+import { PhoneScreen } from '@/components/site/PhoneScreen';
 
 export const metadata = {
   title: 'For trainers · Train.futbol',
@@ -12,7 +13,18 @@ const TILE = 'flex flex-col justify-between rounded-[28px] p-7 sm:p-8';
 
 /** Made-up drills and players, for the pictures. */
 const DRILLS = [['Wall passes, two touch', '3 × 20 each foot'], ['Turn and go', '3 × 8 each way'], ['Weak foot finishing', '3 × 10']];
-const STANDING = [['Leo', 'On track', 'bg-site-accent'], ['Maya', 'Missed a session', 'bg-site-ink/10'], ['Sam', 'No training in a week', 'bg-site-ink/10']];
+const STANDING: [string, string, string, number[]][] = [
+  ['Leo', 'On track', 'bg-status-good', [0, 2, 5]], ['Maya', 'Missed a session', 'bg-status-warn', [1]], ['Sam', 'No training in a week', 'bg-status-bad', []],
+];
+/** The same screen for three trainers: only the colors and the work differ. */
+const PHONES = [
+  { primary: '#6E1A37', accent: '#8EC5EC', session: 'Weak foot', drills: 4, done: [1], missed: [3], today: 4,
+    rows: [{ name: 'Wall passes', day: 'Tuesday', done: true }, { name: 'Weak foot', day: 'Today', done: false }] },
+  { primary: '#091C41', accent: '#FCC53F', session: 'First touch', drills: 5, done: [0, 2], today: 3,
+    rows: [{ name: 'Ball mastery', day: 'Wednesday', done: true }, { name: 'First touch', day: 'Today', done: false }] },
+  { primary: '#EA580C', accent: '#111111', session: '1v1 moves', drills: 6, done: [0, 1, 3], today: 5,
+    rows: [{ name: 'Finishing', day: 'Thursday', done: true }, { name: '1v1 moves', day: 'Today', done: false }] },
+];
 
 /**
  * For trainers: what it is in their own terms, what it costs, and how to
@@ -61,10 +73,17 @@ export default function TrainersPage() {
 
             <li className={`${TILE} bg-site-ink text-white lg:col-span-3`}>
               <ul className="divide-y divide-site-ink/10 rounded-[20px] bg-white px-5 py-2 text-site-ink sm:px-6">
-                {STANDING.map(([name, where, tint]) => (
-                  <li key={name} className="flex min-h-[68px] items-center justify-between gap-3">
-                    <span className="text-[16px] font-semibold">{name}</span>
-                    <span className={`rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold ${tint}`}>{where}</span>
+                {STANDING.map(([name, where, dot, days]) => (
+                  <li key={name} className="flex min-h-[72px] flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+                    <span>
+                      <span className="block text-[16px] font-semibold">{name}</span>
+                      <span className="flex items-center gap-2 whitespace-nowrap text-[13.5px] font-medium text-site-ink/75"><i aria-hidden className={`size-2 shrink-0 rounded-full ${dot}`} />{where}</span>
+                    </span>
+                    <span aria-hidden className="flex gap-1.5">
+                      {[0, 1, 2, 3, 4, 5, 6].map((d) => days.includes(d)
+                        ? <i key={d} className="flex size-5 items-center justify-center rounded-full bg-site-ink text-white [&_svg]:size-3"><Check /></i>
+                        : <i key={d} className="size-5 rounded-full border-2 border-site-ink/15" />)}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -73,7 +92,7 @@ export default function TrainersPage() {
               </TileWords>
             </li>
 
-            <li className={`${TILE} bg-white text-site-ink lg:col-span-2`}>
+            <li className={`${TILE} bg-white text-site-ink lg:col-span-3`}>
               <div className="rounded-[18px] bg-site-paper p-4">
                 <p className="text-[13.5px] font-medium text-site-ink/65">Next for Leo</p>
                 <p className="mt-1 text-[16px] font-semibold">First touch, then weak foot</p>
@@ -83,10 +102,10 @@ export default function TrainersPage() {
               </TileWords>
             </li>
 
-            <li className={`${TILE} bg-white text-site-ink lg:col-span-2`}>
+            <li className={`${TILE} bg-white text-site-ink lg:col-span-3`}>
               <ul className="flex flex-wrap gap-2.5">
                 {['Tuesday group', 'Leo', 'Finishing group', 'Maya'].map((g) => (
-                  <li key={g} className="inline-flex min-h-10 items-center rounded-full border border-site-ink/20 px-4 text-[14.5px] font-semibold">{g}</li>
+                  <li key={g} className="inline-flex min-h-11 items-center rounded-[10px] border border-site-ink/20 px-4 text-[14.5px] font-semibold">{g}</li>
                 ))}
               </ul>
               <TileWords title="Groups or one-on-one" ink>
@@ -94,13 +113,29 @@ export default function TrainersPage() {
               </TileWords>
             </li>
 
-            <li className={`${TILE} bg-site-accent text-site-ink md:max-lg:col-span-2 lg:col-span-2`}>
-              <p className="w-fit max-w-full rounded-full bg-white px-5 py-3 text-[15.5px] font-semibold [overflow-wrap:anywhere]">yourname.train.futbol</p>
-              <TileWords title="Your own page" ink>
-                It has your name and your colors. Players join from one link, with nothing to install.
-              </TileWords>
-            </li>
           </ul>
+        </div>
+      </section>
+
+      {/* ---------------------------------------------------------- phones */}
+      <section className={`${FULL} overflow-hidden bg-site-accent py-20 text-site-ink sm:py-28`}>
+        <div className={`${COLUMN} grid items-center gap-12 lg:grid-cols-[1fr_1.7fr] lg:gap-14`}>
+          <div>
+            <span className="site-tag">Your own page</span>
+            <h2 className={`${H2} mt-5`}>Your name. Your colors.</h2>
+            <p className="mt-5 max-w-[28rem] text-[17px] font-medium leading-relaxed">
+              Players open your page, not ours. Pick two colors, add your logo, and every screen they see is yours.
+              They join from one link, with nothing to install.
+            </p>
+            <p className="mt-7 w-fit max-w-full rounded-full bg-white px-5 py-3 text-[15.5px] font-semibold [overflow-wrap:anywhere]">yourname.train.futbol</p>
+          </div>
+          {/* Three on a wide screen; on a phone, the middle one, whole. */}
+          <div className="flex items-center justify-center gap-5">
+            {PHONES.map((p, i) => (
+              <PhoneScreen key={p.primary} {...p}
+                className={i === 1 ? 'w-full max-w-[290px] shrink-0 sm:w-[270px]' : `hidden w-[240px] min-w-0 shrink ${i === 0 ? 'sm:block' : 'xl:block'}`} />
+            ))}
+          </div>
         </div>
       </section>
 

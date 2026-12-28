@@ -1,8 +1,9 @@
-import type { Viewport } from 'next';
+import type { Metadata, Viewport } from 'next';
 import '../globals.css';
 import { fontVars } from '@/lib/fonts';
 import { SiteChrome } from '@/components/site/SiteChrome';
 import { baseMetadata } from '@/lib/site-metadata';
+import { ROOT_DOMAIN } from '@/lib/tenant';
 
 /**
  * The marketing site's own root layout (proxy.ts serves it on train.futbol's
@@ -17,7 +18,14 @@ import { baseMetadata } from '@/lib/site-metadata';
  * built per visit. Going between the two is a full page load, as it is
  * between train.futbol and an academy's address anyway.
  */
-export const metadata = baseMetadata;
+export const metadata: Metadata = {
+  ...baseMetadata,
+  metadataBase: new URL(`https://${ROOT_DOMAIN}`),
+  // What a link to the site shows in a text or a post. Made from
+  // scripts/share-image.html. Each page's own title and description go with it.
+  openGraph: { type: 'website', siteName: 'Train.futbol', images: [{ url: '/site/share.png', width: 1200, height: 630, alt: 'Train.futbol. One session a week. Training all week.' }] },
+  twitter: { card: 'summary_large_image' },
+};
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -26,10 +34,8 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
   // Always light: the site sets its own dark parts (.site-dark).
   colorScheme: 'light',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#121212' },
-  ],
+  // The pale band every page but the homepage opens on.
+  themeColor: '#D5E5F7',
 };
 
 export default function SiteLayout({ children }: { children: React.ReactNode }) {
