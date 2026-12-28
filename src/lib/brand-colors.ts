@@ -258,3 +258,25 @@ export function brandCss(primary: string, accent: string) {
   return `:root{${decls(light)}}`
     + `@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){${decls(dark)}}}`;
 }
+
+/** What's at the very top of a page: the solid block, a pale header, or the trainer's bar. */
+export type PageTop = 'solid' | 'pale' | 'chrome';
+
+/**
+ * The browser's own bar over the page (Safari, Android), the same colour as
+ * what the page starts with, so there's no seam. A meta tag can't read a
+ * custom property, so these are the values themselves: the academy's, or the
+ * unbranded ones in globals.css. The block doesn't flip in the dark; the pale
+ * header and the trainer's bar do.
+ */
+export function barColors(top: PageTop, brand?: { primary: string | null; accent: string | null } | null) {
+  const t = brand?.primary && brand.accent ? brandTokens(brand.primary, brand.accent) : null;
+  const solid = brand?.primary ?? '#1B1B1B';
+  const [light, dark] = top === 'solid' ? [solid, solid]
+    : top === 'pale' ? [t?.light['--app-pale'] ?? '#E6E6E6', t?.dark['--app-pale'] ?? '#282828']
+    : [solid, t?.dark['--app-chrome'] ?? '#282828'];
+  return [
+    { media: '(prefers-color-scheme: light)', color: light },
+    { media: '(prefers-color-scheme: dark)', color: dark },
+  ];
+}

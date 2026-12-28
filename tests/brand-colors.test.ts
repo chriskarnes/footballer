@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { brandTokens, contrast, oklch, PAGE_DARK, CARD_DARK } from '../src/lib/brand-colors';
+import { barColors, brandTokens, contrast, oklch, PAGE_DARK, CARD_DARK } from '../src/lib/brand-colors';
 import { PALETTES } from '../src/lib/branding';
 
 // The academies' own colours and a spread of the usual club ones.
@@ -62,4 +62,18 @@ test('the done tick shows on the brand block, and keeps the second colour where 
     assert.ok(contrast(t['--app-on-accent-fill'], t['--app-accent-fill']) >= 4.5, `${p} + ${a}: the tick in it`);
   }
   assert.equal(brandTokens('#6E1A37', '#8EC5EC').light['--app-accent-fill'], '#8EC5EC');
+});
+
+// The browser's bar is the colour the page starts with: the same token the page draws.
+test('the browser bar matches the top of the page', () => {
+  const at = (top: 'solid' | 'pale' | 'chrome', b?: { primary: string; accent: string }) => barColors(top, b).map((x) => x.color);
+  for (const [primary, accent] of PAIRS) {
+    const { light, dark } = brandTokens(primary, accent);
+    assert.deepEqual(at('solid', { primary, accent }), [primary, primary]);
+    assert.deepEqual(at('pale', { primary, accent }), [light['--app-pale'], dark['--app-pale']]);
+    assert.deepEqual(at('chrome', { primary, accent }), [light['--app-chrome'], dark['--app-chrome']]);
+  }
+  assert.deepEqual(at('solid'), ['#1B1B1B', '#1B1B1B']);
+  assert.deepEqual(at('pale'), ['#E6E6E6', '#282828']);
+  assert.deepEqual(at('chrome'), ['#1B1B1B', '#282828']);
 });

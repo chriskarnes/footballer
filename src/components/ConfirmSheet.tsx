@@ -31,9 +31,9 @@ export function ConfirmSheet({
             onCancel={(e) => { e.preventDefault(); onCancel(); }}
             {...backdrop}>
       {open && (
-        <div className="sheet-in card p-5 shadow-level3">
-          <p id="confirm-sheet-title" className="h-card">{title}</p>
-          {body && <div className="mt-1.5 text-body leading-snug text-on-surface-variant">{body}</div>}
+        <div className="sheet-in card !rounded-[28px] p-6 shadow-level3">
+          <h2 id="confirm-sheet-title" className="h-card text-display-sm">{title}</h2>
+          {body && <div className="mt-2 text-body leading-snug text-on-surface-variant">{body}</div>}
           <div className="mt-5 flex gap-2.5">
             <button type="button" onClick={onCancel} className="btn-ghost min-h-13 flex-1">Cancel</button>
             <button type="button" onClick={onConfirm} disabled={busy}

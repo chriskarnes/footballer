@@ -51,7 +51,7 @@ export function NoteProvider({ players, groups = [], only = false, children }: {
         {ask && (
           <div className="note-panel">
             <div className="flex items-center justify-between gap-4">
-              <h2 id="note-dialog-title" className="h-card">{title}</h2>
+              <h2 id="note-dialog-title" className="h-card text-display-sm">{title}</h2>
               <button type="button" aria-label="Close" onClick={() => setAsk(null)}
                       className="pressable -mr-2 flex h-10 w-10 items-center justify-center rounded-full text-on-surface-variant">
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>

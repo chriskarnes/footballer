@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PageHead } from './PageHead';
+import { BlockCard } from './BlockCard';
 import { InviteLink } from './InviteLink';
 import { FinishSetup, ListedSwitch, SetupYou } from './Setup';
 import { AvatarPicker } from '@/components/AvatarPicker';
@@ -88,31 +89,33 @@ export function SetupChecklist({ name, email, setup: s, content, profile, invite
           const isDone = done[i];
           const open = i === current;
           return (
-            <li key={st.title} className="card p-5"
-                // .card's shadow would hide a ring; an outline is how the app marks a card.
-                style={open ? { outline: '2px solid var(--md-sys-color-on-surface)', outlineOffset: -2 } : undefined}>
+            // The step they're on is the page's block; the rest stay white.
+            open ? (
+              <BlockCard key={st.title} as="li" eyebrow={`Step ${i + 1}`} title={st.title} line={st.why}>{st.body}</BlockCard>
+            ) : (
+            <li key={st.title} className="card p-5">
               <div className="flex items-start gap-3">
                 <span className="-ml-1 -mt-1 shrink-0">
                   {isDone ? <TickMark on /> : (
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full border-[2.5px] border-primary text-title font-extrabold text-primary">{i + 1}</span>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-outline text-title font-bold text-on-surface-variant">{i + 1}</span>
                   )}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h2 className="text-title font-extrabold leading-snug text-on-surface">{st.title}</h2>
+                  <h2 className="text-title font-bold leading-snug text-on-surface">{st.title}</h2>
                   <p className="mt-0.5 text-body-lg leading-snug text-on-surface-variant">
-                    {isDone && !open ? st.done : st.why}
+                    {isDone ? st.done : st.why}
                   </p>
                 </div>
               </div>
-              {open && st.body}
               {/* A done step can be opened again to change it. */}
-              {isDone && !open && (
+              {isDone && (
                 <details className="mt-1 pl-13">
                   <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-body font-semibold text-on-surface-variant underline underline-offset-4 [&::-webkit-details-marker]:hidden">Change</summary>
                   <div>{st.body}</div>
                 </details>
               )}
             </li>
+            )
           );
         })}
       </ol>

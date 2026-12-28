@@ -1,5 +1,8 @@
 import { redirect } from 'next/navigation';
+import { topViewport } from '@/lib/page-top';
 import { speedOpen } from '@/lib/speed-gate';
+
+export const generateViewport = () => topViewport('pale');
 
 /**
  * Speed & Stamina is an extra a trainer can turn on for their players (0019),

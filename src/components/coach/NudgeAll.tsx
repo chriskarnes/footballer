@@ -58,7 +58,7 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
         {open && (
           // The list scrolls, not the panel: Send stays in view however many there are.
           <div className="note-panel flex flex-col overflow-hidden">
-            <h2 id="nudge-all-title" className="h-card">Nudge {going.length} {going.length === 1 ? 'player' : 'players'}</h2>
+            <h2 id="nudge-all-title" className="h-card text-display-sm">Nudge {going.length} {going.length === 1 ? 'player' : 'players'}</h2>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
               <p className="text-body text-on-surface-variant">Each gets their own note. Untick anyone to leave out.</p>
               <button type="button" onClick={() => setSkip(going.length ? new Set(people.map((p) => p.id)) : new Set())}

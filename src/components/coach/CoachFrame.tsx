@@ -32,6 +32,8 @@ const PLACES = [
 const WIDE = [/^\/coach$/, /^\/coach\/week$/, /^\/coach\/groups$/, /^\/coach\/content$/, /^\/coach\/sessions$/, /^\/coach\/drills$/, /^\/coach\/players\/[^/]+$/,
   // One group: its week beside its details, as a player's page is. Not /new, which is a form.
   /^\/coach\/groups\/(?!new$)[^/]+$/,
+  // Colors and logo: the choices beside the preview of them.
+  /^\/coach\/brand$/,
   // The session builder: the session beside the drills to put in it.
   /^\/coach\/sessions\/[^/]+$/,
   // A program: its weeks in columns.

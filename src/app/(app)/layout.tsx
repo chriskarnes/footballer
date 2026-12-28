@@ -6,6 +6,7 @@ import { AreaFrame } from '@/components/AreaFrame';
 import { ServiceWorker } from '@/components/ServiceWorker';
 import { PendingSaves } from '@/components/PendingSaves';
 import { DayTurn } from '@/components/DayTurn';
+import { barColors } from '@/lib/brand-colors';
 import { getAcademy } from '@/lib/branding-server';
 import { appOf } from '@/lib/app-identity';
 import { libraryFor } from '@/lib/library-gate';
@@ -46,14 +47,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * themeColor is the browser's bar above the page (Safari, Android). It's the
- * brand band's colour, since the band is what sits at the top: a white bar
- * over a black or royal-blue band read as a gap. (The marketing site has
- * its own layout, app/(site).) A meta tag can't read a custom property, so the value is
- * the academy's own hex (#1B1B1B is the unbranded band, --app-brand-primary).
+ * themeColor is the browser's bar above the page (Safari, Android): the
+ * colour of whatever the page starts with. The solid block is the default
+ * (Train, an invite, signing in); sections that start pale, and the trainer
+ * area, say so in their own layout (lib/page-top.ts). The marketing site has
+ * its own layout, app/(site).
  */
 export async function generateViewport(): Promise<Viewport> {
-  const band = (await getAcademy()).academy?.branding.primary ?? '#1B1B1B';
+  const { academy } = await getAcademy();
   return {
     width: 'device-width',
     initialScale: 1,
@@ -65,7 +66,7 @@ export async function generateViewport(): Promise<Viewport> {
     // Said in the head, before the stylesheet arrives, so a dark-mode phone
     // starts on a dark canvas, not a white one.
     colorScheme: 'light dark',
-    themeColor: band,
+    themeColor: barColors('solid', academy?.branding),
   };
 }
 

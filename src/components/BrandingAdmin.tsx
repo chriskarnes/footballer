@@ -1,6 +1,5 @@
 'use client';
-import { Wordmark } from './Wordmark';
-import { BandTag } from './BandText';
+import { BrandPreview } from './BrandPreview';
 import { CheckIcon } from './Chip';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -9,6 +8,7 @@ import { LOGO_MAX_BYTES, LOGO_TYPES, PALETTES, type Branding } from '@/lib/brand
 import { removeLogo, resetBranding, saveBranding, uploadLogo } from '@/app/(app)/admin/actions';
 import { ConfirmSheet } from './ConfirmSheet';
 import { offline } from '@/lib/plain-error';
+import { SaveBar } from './coach/SaveBar';
 import { useToast } from './coach/Toast';
 
 /** 'none' is the monochrome app; 'custom' is two colours picked by hand. */
@@ -29,7 +29,7 @@ export function BrandingAdmin({ initial, academyName }: { initial: Branding | nu
   const [custom, setCustom] = useState<{ primary: string; accent: string }>({
     primary: initial?.primary ?? '#1D4ED8', accent: initial?.accent ?? '#FACC15' });
   const [logo, setLogo] = useState<string | null>(initial?.logo ?? null);
-  const [status, setStatus] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
+  const [status, setStatus] = useState<{ tone: 'err'; text: string } | null>(null);
   const toast = useToast();
   const [saving, startSave] = useTransition();
   const [logoBusy, startLogo] = useTransition();
@@ -114,33 +114,26 @@ export function BrandingAdmin({ initial, academyName }: { initial: Branding | nu
   }
 
   const shown = name.trim() || academyName;
+  const colourName = choice === 'none' ? 'Unbranded' : choice === 'custom' ? 'Custom colors' : PALETTES.find((p) => p.id === choice)?.name;
 
   return (
-    <div className="pb-10">
+    // From xl the preview sits beside the choices and stays there, so a colour
+    // far down the list is seen as it's picked.
+    <div className="mt-7 pb-4 xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,440px)] xl:gap-x-10">
       {/* ---------------------------------------------------------- PREVIEW */}
-      <section className="mt-7 brand-card p-6"
-               aria-label="Preview">
-        {/* The top of Train, as players see it: the same wordmark and band text. */}
-        <div className="text-on-surface-brand"><Wordmark name={shown} logo={logo} onBrand /></div>
-        <div className="mt-5"><BandTag>Today</BandTag></div>
-        <div className="loud mt-3 text-loud-sm text-on-surface-brand">Touch and pass</div>
-        <p className="mt-3 text-body-sm font-semibold text-on-surface-brand-variant">Today&rsquo;s session · 45 min</p>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-track">
-          <div className="h-full w-[62%] rounded-full bg-accent-fill" />
-        </div>
-        <div className="mt-5 flex gap-2.5">
-          <span className="btn-primary btn-on-brand btn-big flex-1">Start</span>
+      <section aria-label="Preview" className="lg:max-w-lg xl:sticky xl:top-6 xl:col-start-2 xl:row-start-1 xl:self-start">
+        <BrandPreview name={shown} logo={logo} />
+        <div className="mt-4 flex flex-wrap items-center gap-2" aria-hidden="true">
+          <span className="btn-primary btn-sm">Build session</span>
+          <span className="chip chip-on"><CheckIcon />Dribbling</span>
+          <span className="chip">Passing</span>
+          <span className="text-body-sm font-semibold text-primary underline underline-offset-4">A link</span>
         </div>
       </section>
-      <div className="mt-4 flex flex-wrap items-center gap-2" aria-hidden="true">
-        <span className="btn-primary btn-sm">Build session</span>
-        <span className="chip chip-on"><CheckIcon />Dribbling</span>
-        <span className="chip">Passing</span>
-        <span className="text-body-sm font-semibold text-primary underline underline-offset-4">A link</span>
-      </div>
 
+      <div className="lg:max-w-2xl xl:col-start-1 xl:row-start-1">
       {/* ------------------------------------------------------------- NAME */}
-      <section className="mt-9">
+      <section className="mt-9 xl:mt-0">
         <p className="eyebrow mb-0.5">Name</p>
         <p className="mb-2.5 text-body-sm text-on-surface-variant">
           How your academy is named in the header, the browser tab and the installed app. A dot
@@ -156,7 +149,7 @@ export function BrandingAdmin({ initial, academyName }: { initial: Branding | nu
       <section className="mt-9">
         <p className="eyebrow mb-0.5">Colors</p>
         <p className="mb-3 text-body-sm text-on-surface-variant">
-          The main color fills buttons, the selected chip and the session card; the accent sits
+          The main color fills your sidebar, buttons and the session card; the accent sits
           on it. Text colors are worked out for contrast, so every choice stays readable.
         </p>
         <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Color palette">
@@ -211,19 +204,16 @@ export function BrandingAdmin({ initial, academyName }: { initial: Branding | nu
       </section>
 
       {/* ------------------------------------------------------------- SAVE */}
-      <div className="mt-9">
-        <button type="button" onClick={save} disabled={saving || !dirty} className="btn-primary pressable w-full">
-          {saving ? 'Saving…' : dirty ? 'Save brand' : 'Saved'}
+      {/* In view from the first swatch to the last, like the other long editors. */}
+      <SaveBar className="mt-9" summary={colourName} note={dirty ? 'Not saved yet' : 'What your players see now'} error={status?.text}>
+        <button type="button" onClick={save} disabled={saving || !dirty} className="btn-primary btn-sm pressable shrink-0 px-7">
+          {saving ? 'Saving…' : dirty ? 'Save' : 'Saved'}
         </button>
-        {status && (
-          <p role={status.tone === 'err' ? 'alert' : 'status'} className={`mt-3 text-body-sm font-semibold ${status.tone === 'err' ? 'text-on-surface' : 'text-on-surface-variant'}`}>
-            {status.text}
-          </p>
-        )}
-        <button type="button" onClick={() => setResetting(true)}
-                className="mt-6 text-body-sm font-semibold text-on-surface-variant underline underline-offset-4">
-          Clear colors and logo
-        </button>
+      </SaveBar>
+      <button type="button" onClick={() => setResetting(true)}
+              className="mt-6 min-h-11 text-body-sm font-semibold text-on-surface-variant underline underline-offset-4">
+        Clear colors and logo
+      </button>
       </div>
 
       <ConfirmSheet open={resetting} busy={clearing} title="Clear colors and logo?"

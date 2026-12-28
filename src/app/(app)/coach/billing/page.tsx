@@ -1,6 +1,7 @@
 import { PageHead } from '@/components/coach/PageHead';
 import { StatusTag } from '@/components/coach/StatusTag';
 import { staffOnly } from '@/components/coach/Gate';
+import { PayCounts, PriceBlock } from '@/components/coach/BillingParts';
 import { BillingButtons } from '@/components/coach/BillingButtons';
 import { billingState, dollars, isLive, monthlyCents, PRICE_CENTS } from '@/lib/billing';
 import { billingDb, billingOn, playerCount, readBilling, stripe, syncCheckout, syncSeats } from '@/lib/billing-server';
@@ -63,32 +64,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     return (
       <div className="animate-pop">
         <PageHead title="Billing" back={back} />
-        <section className="card mt-8 p-6">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="font-brand text-[44px] font-extrabold leading-none text-on-surface">{dollars(terms.priceCents)}</span>
-            <span className="text-body font-semibold text-on-surface-variant">a month, paid by each player&rsquo;s family</span>
+        <PriceBlock price={dollars(terms.priceCents)} per={<>a month, paid by each player&rsquo;s family</>} lead="You pay nothing.">
+          Each player trains free for {terms.trialDays} days, then their family adds a card to keep going. Until
+          they do, the player&rsquo;s sessions stay locked.
+        </PriceBlock>
+        <section className="mt-4">
+          <div className="mb-4">
+            <PayCounts counts={[
+              { label: 'Paying', n: paying, tone: 'good' }, { label: 'In free days', n: count('trial'), tone: 'warn' },
+              { label: 'Not paying', n: count('locked'), tone: 'bad' }, { label: 'Inactive', n: count('paused') },
+            ]} />
           </div>
-          <p className="mt-4 text-body-lg font-semibold text-on-surface">You pay nothing.</p>
-          <p className="mt-1 text-body leading-relaxed text-on-surface-variant">
-            Each player trains free for {terms.trialDays} days, then their family adds a card to keep going. Until
-            they do, the player&rsquo;s sessions stay locked.
-          </p>
-        </section>
-        <section className="mt-8">
-          <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-outline-variant py-5 sm:grid-cols-4">
-            {([
-              ['Paying', paying, 'good'], ['In free days', count('trial'), 'warn'],
-              ['Not paying', count('locked'), 'bad'], ['Inactive', count('paused'), null],
-            ] as const).map(([label, n, tone]) => (
-              <div key={label} className="flex flex-col-reverse">
-                <dd className="text-[1.75rem] font-bold leading-none tracking-tight text-on-surface tabular-nums">{n}</dd>
-                <dt className="mb-2 flex items-center gap-1.5 eyebrow">
-                  {tone && <span aria-hidden="true" className={`inline-block h-2 w-2 rounded-full ${tone === 'good' ? 'bg-status-good' : tone === 'warn' ? 'bg-status-warn' : 'bg-status-bad'}`} />}
-                  {label}
-                </dt>
-              </div>
-            ))}
-          </dl>
           {!list.length ? <p className="text-body text-on-surface-variant">No players yet.</p> : (
             <ul className="card divide-y divide-hairline">
               {list.map((p) => (
@@ -130,18 +116,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
     <div className="animate-pop">
       <PageHead title="Billing" back={back} />
 
-      <section className="card mt-8 p-6">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="font-brand text-[44px] font-extrabold leading-none text-on-surface">{dollars(PRICE_CENTS)}</span>
-          <span className="text-body font-semibold text-on-surface-variant">per player, per month</span>
-        </div>
-        <p className="mt-4 text-body-lg font-semibold text-on-surface">
-          {players} active {players === 1 ? 'player' : 'players'} · {dollars(monthlyCents(players))} a month
-        </p>
-        <p className="mt-1 text-body leading-relaxed text-on-surface-variant">
-          Trainers aren&rsquo;t counted. An inactive or removed player stops counting from your next payment.
-        </p>
-      </section>
+      <PriceBlock price={dollars(PRICE_CENTS)} per="per player, per month"
+                  lead={`${players} active ${players === 1 ? 'player' : 'players'} · ${dollars(monthlyCents(players))} a month`}>
+        Trainers aren&rsquo;t counted. An inactive or removed player stops counting from your next payment.
+      </PriceBlock>
 
       <section className="card mt-4 p-6">
         {!ready ? (

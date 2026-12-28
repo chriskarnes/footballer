@@ -25,7 +25,7 @@ export default async function BrandPage() {
   // Opened from setup step 1, the way back is the checklist.
   const setup = await inSetup(v.db, v.academy.id, v.role);
   return (
-    <div className="lg:max-w-2xl">
+    <div>
       {/* Just the title: the preview under it shows the name, and Save's
           toast says when players see it. */}
       <PageHead back={setup ? { href: '/coach/setup', label: 'Setup' } : { href: '/coach/team', label: 'Settings' }} title="Colors and logo" />

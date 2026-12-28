@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { GroupFilter } from '@/components/coach/GroupFilter';
 import { GroupGone } from '@/components/coach/GroupGone';
 import { staffOnly } from '@/components/coach/Gate';
+import { BlockCard } from '@/components/coach/BlockCard';
 import { InviteLink } from '@/components/coach/InviteLink';
 import { JoinRequests, type JoinRequest } from '@/components/coach/JoinRequests';
 import { loadContent } from '@/lib/academy-data';
@@ -304,15 +305,12 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       {/* The invite link leads only while there's nobody to list; after that it lives under Settings. */}
       {!all.length && !error && (
         <section className="mt-6 lg:max-w-xl">
-          <div className="card p-5">
-            <div className="h-card">Invite your players</div>
-            <p className="mt-1 text-body leading-snug text-on-surface-variant">
-              Text this link to a player or a parent. They sign in with their email and appear here.
-            </p>
+          <BlockCard title="Invite your players"
+                     line="Text this link to a player or a parent. They sign in with their email and appear here.">
             {invite?.code
               ? <InviteLink path={`/join/${invite.code}`} role="player" canRotate={false} />
-              : <p className="mt-3 text-body">No invite link yet.</p>}
-          </div>
+              : <p className="mt-4 text-body">No invite link yet.</p>}
+          </BlockCard>
         </section>
       )}
     </div>
