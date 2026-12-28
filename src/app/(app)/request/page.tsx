@@ -1,3 +1,4 @@
+import { PageBand } from '@/components/PageBand';
 import Link from 'next/link';
 import { BandTag, BandTitle, BrandBand } from '@/components/BrandBand';
 import { SignIn } from '@/components/SignIn';
@@ -19,9 +20,8 @@ export default async function RequestPage() {
   if (v.academy?.selfServe) redirect('/');
   if (!v.academy) {
     return (
-      <div className="pt-10">
-        <h1 className="h-page">Open your trainer&rsquo;s address</h1>
-        <p className="mt-2 text-body-lg leading-relaxed text-on-surface-variant">Asking to join happens on your trainer&rsquo;s own page.</p>
+      <div>
+        <PageBand title="Open your trainer’s address">Asking to join happens on your trainer&rsquo;s own page.</PageBand>
         <a href={await rootHref()} className="btn-primary pressable mt-6 w-full">Find your trainer</a>
       </div>
     );

@@ -34,6 +34,7 @@ import { membershipLine } from '@/lib/membership';
  * it reads, top to bottom:
  *
  *   who you are      the name and photo, in the band
+ *   progress         this week, weeks in a row, all of it
  *   soccer week      trainer, practice and game days, tapped to change
  *   saved sessions   kept from Train to do later
  *   your plans       every saved week
@@ -255,6 +256,22 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       {/* Every section 40px from the last. NoteBanner keeps its own gap below. */}
       <div className="mt-10"><NoteBanner latest /></div>
 
+      {/* What they have to show for it, in the page's one block: this week, the
+          run of weeks, and all of it. */}
+      {finished.length > 0 && (
+        <section className="mt-10" aria-label="Your progress">
+          <dl className={`brand-card grid gap-x-3 px-5 py-6 ${['grid-cols-1', 'grid-cols-2', 'grid-cols-3'][stats.length - 1]}`}>
+            {stats.map(([value, label]) => (
+              // On its own, the number and its label share a line.
+              <div key={label} className={stats.length === 1 ? 'flex flex-row-reverse items-baseline justify-end gap-2.5' : 'flex flex-col-reverse justify-end'}>
+                <dt className="mt-1.5 text-body font-semibold leading-tight text-on-surface-brand-variant">{label}</dt>
+                <dd className="loud text-loud-lg">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
       {/* Their soccer days, once answered on Train: it's a setting from then on. */}
       {myWeek?.schedule && (
         <section className="mt-10">
@@ -282,26 +299,6 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
         <section className="card mt-10 p-5">
           <div className="h-sec">Want a weekly plan?</div>
           <Link href="/plan" className="btn-ghost mt-4 min-h-13 w-full text-body-lg font-bold">Make my week</Link>
-        </section>
-      )}
-
-      {/* What they have to show for it: this week, the run of weeks, and all of it. */}
-      {finished.length > 0 && (
-        <section className="mt-10" aria-label="Your progress">
-          {stats.length === 1 ? (
-            <p className="card px-4 py-4 text-body-lg font-semibold text-on-surface-variant">
-              <span className="loud text-headline text-on-surface">{stats[0][0]}</span> {stats[0][1]}
-            </p>
-          ) : (
-            <dl className={`grid gap-2.5 ${stats.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-              {stats.map(([value, label]) => (
-                <div key={label} className="card flex flex-col-reverse px-3 py-4 text-center">
-                  <dt className="mt-1.5 text-body-sm font-semibold leading-tight text-on-surface-variant">{label}</dt>
-                  <dd className="loud text-[28px] text-on-surface">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
         </section>
       )}
 

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { shortDate } from '@/lib/dates';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { BackButton, BackLink } from './BackLink';
+import { BackButton } from './BackLink';
+import { PageBand } from './PageBand';
 import { ConfirmSheet } from './ConfirmSheet';
 import { haptic } from '@/lib/haptics';
 import { HEIGHT_TEST, PHASES, PROGRESSION, TESTS, fmtTest } from '@/lib/speed';
@@ -51,12 +52,9 @@ export function SpeedTestCard() {
 
   return (
     <div className="animate-pop">
-      <BackLink href="/speed" label="Speed" />
-      <p className="eyebrow mb-2">Test day</p>
-      <h1 className="h-page">Your card</h1>
-      <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">
+      <PageBand title="Test day" back={{ href: '/speed', label: 'Speed' }}>
         Six quick tests, every four weeks. Try to beat your last numbers.
-      </p>
+      </PageBand>
 
       <button type="button" onClick={() => { haptic('tap'); setScreen('entry'); }}
               className="btn-primary pressable mt-6 w-full">

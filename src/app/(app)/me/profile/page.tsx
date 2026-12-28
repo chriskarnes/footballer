@@ -1,7 +1,7 @@
 import { signedInUser } from '@/lib/auth-user';
 import { redirect } from 'next/navigation';
 import { serverClient } from '@/lib/supabase/server';
-import { BackLink } from '@/components/BackLink';
+import { PageBand } from '@/components/PageBand';
 import { ProfileSetup, type ProfileValues } from '@/components/ProfileSetup';
 import { AvatarPicker } from '@/components/AvatarPicker';
 import { YourName } from '@/components/coach/YourName';
@@ -76,8 +76,7 @@ export default async function ProfilePage() {
   if (viewer?.staff) {
     return (
       <div>
-        <BackLink href="/me" label="Me" />
-        <h1 className="h-page">My profile</h1>
+        <PageBand title="My profile" back={{ href: '/me', label: 'Me' }} />
         <AvatarPicker name={initial.display_name} email={user.email} updatedAt={avatarAt?.avatar_updated_at ?? null} />
         <YourName initial={initial.display_name ?? ''} />
         {emails}
@@ -88,8 +87,9 @@ export default async function ProfilePage() {
 
   return (
     <div>
-      <BackLink href="/me" label="Me" />
-      <ProfileSetup email={user.email} initial={initial} parent={by?.signed_up_by === 'parent' ? true : by?.signed_up_by === 'player' ? false : null}
+      {/* A player who joined on their own reads it as theirs; anyone else may be a parent. */}
+      <PageBand title={by?.signed_up_by === 'player' ? 'My profile' : 'Player profile'} back={{ href: '/me', label: 'Me' }} />
+      <ProfileSetup email={user.email} initial={initial} heading={false} parent={by?.signed_up_by === 'parent' ? true : by?.signed_up_by === 'player' ? false : null}
         photo={<AvatarPicker name={initial.display_name} email={user.email} updatedAt={avatarAt?.avatar_updated_at ?? null} />} />
       {emails}
       {leaving}

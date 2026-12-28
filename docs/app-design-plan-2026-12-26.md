@@ -10,6 +10,8 @@ December 26, 2026. Built from two separate audits (one per side), run against co
 
 ---
 
+**Status, December 28:** Runs 0 to 4 are built, and the player half of Run 6. Left out of Run 4: Speed's own block and year tiles, since Speed is now off unless a trainer turns it on. Still to do: Run 5 and the trainer half of Run 6 (setup, empty states, dialogs, billing, Colors and logo).
+
 ## The idea
 
 Both audits, working separately, found the same thing: the app wears the marketing site's old look. Wide capitals, a glow on the band, white cards on white. The site is now tall type, flat blocks of color, big rounded tiles and few words.

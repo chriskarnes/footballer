@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { BackLink } from '@/components/BackLink';
+import { PageBand } from '@/components/PageBand';
 import { SignIn } from '@/components/SignIn';
 import { MembershipButtons } from '@/components/MembershipButtons';
 import { getViewer } from '@/lib/viewer';
@@ -25,9 +25,8 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
   const { done, session_id } = await searchParams;
   if (!v.user) {
     return (
-      <div className="animate-pop pt-6">
-        <h1 className="h-page">Membership</h1>
-        <p className="mt-3 text-body text-on-surface-variant">Sign in to see it.</p>
+      <div className="animate-pop">
+        <PageBand title="Membership">Sign in to see it.</PageBand>
         <div className="mt-5"><SignIn next="/membership" /></div>
       </div>
     );
@@ -42,12 +41,10 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
   const m = await myMembership();
   if (!m) {
     return (
-      <div className="animate-pop pt-6">
-        <BackLink href="/me" label="Me" />
-        <h1 className="h-page">Membership</h1>
-        <p className="mt-3 text-body leading-relaxed text-on-surface-variant">
+      <div className="animate-pop">
+        <PageBand title="Membership" back={{ href: '/me', label: 'Me' }}>
           There&rsquo;s nothing to pay here{v.academy ? ` at ${v.academy.name}` : ''}.
-        </p>
+        </PageBand>
       </div>
     );
   }
@@ -60,16 +57,14 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
     : access.state === 'paused' ? { tone: 'plain' as const, word: 'Paused' }
     : access.state === 'locked' ? { tone: 'rose' as const, word: 'Not active' } : null;
   return (
-    <div className="animate-pop pt-6">
-      <BackLink href="/me" label="Me" />
-      <p className="eyebrow mb-2">{m.academyName}</p>
-      <h1 className="h-page">Membership</h1>
+    <div className="animate-pop">
+      <PageBand title="Membership" back={{ href: '/me', label: 'Me' }}>{m.academyName}</PageBand>
 
       <section className="card mt-6 p-6">
         {terms.mode === 'players_pay' && (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-brand text-[44px] font-extrabold leading-none text-on-surface">{dollars(paying && row?.price_cents ? row.price_cents : terms.priceCents)}</span>
+              <span className="loud text-loud-xl text-on-surface">{dollars(paying && row?.price_cents ? row.price_cents : terms.priceCents)}</span>
               <span className="text-body font-semibold text-on-surface-variant">a month</span>
             </div>
             {status && <Tag tone={status.tone}>{status.word}</Tag>}
@@ -82,7 +77,7 @@ export default async function MembershipPage({ searchParams }: { searchParams: P
            className={`mt-4 text-body leading-relaxed ${access.state === 'past_due' || access.state === 'locked' ? 'font-semibold text-on-surface' : 'text-on-surface-variant'}`}>
           {membershipLine(terms, access, row)}
         </p>
-        {terms.mode === 'players_pay' && !paying && access.state !== 'paused' && <Included trainer={trainer?.name} />}
+        {terms.mode === 'players_pay' && !paying && access.state !== 'paused' && <div className="mt-5"><Included trainer={trainer?.name} /></div>}
         <div className="mt-6">
           {access.state === 'paused' ? null : billingOn()
             ? <MembershipButtons action={paying ? 'manage' : 'add'} hasCustomer={!!row?.stripe_customer_id && !paying} />

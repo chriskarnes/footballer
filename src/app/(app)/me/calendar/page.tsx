@@ -1,7 +1,7 @@
 import { signedInUser } from '@/lib/auth-user';
 import { redirect } from 'next/navigation';
 import { serverClient } from '@/lib/supabase/server';
-import { BackLink } from '@/components/BackLink';
+import { PageBand } from '@/components/PageBand';
 import { CalendarSection } from '@/components/CalendarSection';
 import { libraryAllowed } from '@/lib/library-gate';
 import { speedAllowed } from '@/lib/speed-gate';
@@ -25,8 +25,7 @@ export default async function CalendarPage() {
   if (error) redirect('/me');
   return (
     <div>
-      <BackLink href="/me" label="Me" />
-      <h1 className="h-page">Calendar</h1>
+      <PageBand title="Calendar" back={{ href: '/me', label: 'Me' }} />
       <CalendarSection initial={data ?? null} plan={plan} speed={speed} />
     </div>
   );

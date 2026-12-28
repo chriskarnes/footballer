@@ -5,6 +5,7 @@ import { agreeHere, askParent } from '@/app/(app)/consent/actions';
 import { offline } from '@/lib/plain-error';
 import { CONSENT_DAYS } from '@/lib/child';
 import { SignOut } from './SignOut';
+import { PageBand } from './PageBand';
 
 export type ConsentGateProps = {
   how: 'here' | 'email';
@@ -44,11 +45,10 @@ function AgreeHere({ name, academy, accountEmail, privacy, onBack }: ConsentGate
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
   return (
-    <div className="animate-pop pt-6">
-      <h1 className="h-page">Before {name} trains</h1>
-      <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">
+    <div className="animate-pop">
+      <PageBand title={`Before ${name} trains`}>
         {name} is under 13, so a parent or guardian agrees first. It takes a moment.
-      </p>
+      </PageBand>
       <KeptList name={name} academy={academy} privacy={privacy} />
       <label className="mt-5 flex cursor-pointer items-start gap-3 text-body-lg font-medium leading-snug text-on-surface">
         <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-current" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
@@ -92,11 +92,10 @@ function AskByEmail(p: ConsentGateProps) {
   });
   if (theirs) return <AgreeHere {...p} onBack={() => setTheirs(false)} />;
   return (
-    <div className="animate-pop pt-6">
-      <h1 className="h-page">Ask a parent or guardian</h1>
-      <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">
+    <div className="animate-pop">
+      <PageBand title="Ask a parent or guardian">
         You&rsquo;re under 13, so a parent or guardian says yes before you train. We&rsquo;ll email them a link.
-      </p>
+      </PageBand>
       {!editing && sentTo ? (
         <div className="card mt-5 p-5" role="status">
           <div className="h-card">Sent to {sentTo}</div>

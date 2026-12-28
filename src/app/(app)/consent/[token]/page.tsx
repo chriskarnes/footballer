@@ -1,3 +1,4 @@
+import { PageBand } from '@/components/PageBand';
 import { LINK_DAYS, shortName } from '@/lib/child';
 import { hashToken, playerAcademies } from '@/lib/consent-server';
 import { serviceDb } from '@/lib/service-db';
@@ -18,11 +19,10 @@ export default async function ConsentPage({ params }: { params: Promise<{ token:
   const privacy = await rootHref('/privacy');
   if (!found) {
     return (
-      <div className="animate-pop pt-6">
-        <h1 className="h-page">This link has run out</h1>
-        <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">
+      <div className="animate-pop">
+        <PageBand title="This link has run out">
           It was already used, or it&rsquo;s more than {LINK_DAYS} days old. If your player still needs you to agree, ask them to send a new one from the app.
-        </p>
+        </PageBand>
       </div>
     );
   }

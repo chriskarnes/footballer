@@ -1,4 +1,4 @@
-import { Brand } from '@/components/Brand';
+import { BandTitle, BrandBand } from '@/components/BrandBand';
 
 /**
  * Served by the service worker when a navigation fails with no connection.
@@ -6,17 +6,18 @@ import { Brand } from '@/components/Brand';
  */
 export default function Offline() {
   return (
-    <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
-      <Brand />
-      <h1 className="h-page mt-8">You&rsquo;re offline</h1>
-      <p className="mt-2.5 text-body-lg leading-relaxed text-on-surface-variant">
-        The app needs a connection to load a new session. Anything already open keeps
-        working — including the drill you&rsquo;re in the middle of.
-      </p>
+    <div>
+      <BrandBand>
+        <BandTitle tagged={false}>You&rsquo;re offline</BandTitle>
+        <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
+          A new session needs a connection. Anything already open keeps working, even the drill
+          you&rsquo;re in the middle of.
+        </p>
+      </BrandBand>
       {/* A plain link to this same address, not a script: this page is served
           from the cache, and its scripts may not be, so a button that needed
           them did nothing. */}
-      <a href="" className="btn-primary pressable mt-7">Try again</a>
+      <a href="" className="btn-primary btn-big pressable mt-6 w-full">Try again</a>
     </div>
   );
 }

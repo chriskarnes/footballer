@@ -1,4 +1,4 @@
-import { BackLink } from '@/components/BackLink';
+import { PageBand } from '@/components/PageBand';
 import { MarkSeen, NewDot } from '@/components/MarkSeen';
 import { getViewer } from '@/lib/viewer';
 import { readInbox, ago } from '@/lib/notes';
@@ -21,8 +21,7 @@ export default async function NotesPage() {
 
   return (
     <div className="animate-pop">
-      <BackLink href="/me" label="Me" />
-      <h1 className="h-page">Notes from your trainer</h1>
+      <PageBand title="Notes from your trainer" back={{ href: '/me', label: 'Me' }} />
       {notes.length ? (
         <ul className="mt-6 space-y-2.5">
           {notes.map((n) => (

@@ -1,6 +1,6 @@
 # Player app: UX check and plan
 
-> **Status, 2026-12-28:** Runs A and B are built (items 1, 2, 4–9 and 12). Run C (3) is built too: Speed is off for everyone unless a trainer turns it on, and then it steps aside on days with practice, a game or their trainer (options 1 and 3 together; needs migration 0048). Run D (10, 11) is still to do.
+> **Status, 2026-12-28:** Runs A and B are built (items 1, 2, 4–9 and 12). Run C (3) is built too: Speed is off for everyone unless a trainer turns it on, and then it steps aside on days with practice, a game or their trainer (options 1 and 3 together; needs migration 0048). Run D (10, 11) is built as well, December 28.
 
 December 28, 2026, against commit `a907909`, on the local dev server with the Kestrel demo. No app code was changed.
 

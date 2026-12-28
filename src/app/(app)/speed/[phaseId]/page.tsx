@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { trainingLocked } from '@/lib/membership-server';
 import { TrainingLocked } from '@/components/TrainingLocked';
 import { notFound } from 'next/navigation';
-import { BackLink } from '@/components/BackLink';
+import { PageBand } from '@/components/PageBand';
 import { KIND_LABELS, phaseById, sessionsFor, sessionSeconds } from '@/lib/speed';
 
 /**
@@ -20,13 +20,10 @@ export default async function PhasePage({ params }: { params: Promise<{ phaseId:
 
   return (
     <div className="animate-pop">
-      <BackLink href="/speed" label="Speed" />
-
-      <h1 className="h-page">{phase.name}</h1>
-      <p className="mt-3 text-body-lg font-semibold text-primary">
+      <PageBand title={phase.name} back={{ href: '/speed', label: 'Speed' }}>
         Up to {phase.sprintCap} m of sprints and {phase.contactCap} jumps a session
-      </p>
-      <p className="mt-4 text-title-sm leading-relaxed text-on-surface-variant">{phase.goal}</p>
+      </PageBand>
+      <p className="mt-5 text-title-sm leading-relaxed text-on-surface-variant">{phase.goal}</p>
 
       <div className="stagger mt-8 space-y-8">
         {([1, 2, 3] as const).map((b) => {

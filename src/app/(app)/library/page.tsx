@@ -49,7 +49,7 @@ export default async function LibraryPage() {
   if (await trainingLocked()) return <TrainingLocked />;
   if (!(await libraryAllowed())) {
     // Their academy's own library, when their trainer lets them browse it.
-    const own = await AcademyLibrary({});
+    const own = await AcademyLibrary();
     return own ? <div className="animate-pop">{own}</div> : <LibraryLocked next="/library" />;
   }
   const [programs, sessions] = await Promise.all([getPrograms(), getSessions()]);

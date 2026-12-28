@@ -1,4 +1,4 @@
-import { BackLink } from '@/components/BackLink';
+import { PageBand } from '@/components/PageBand';
 import { CAVEATS, GROWTH_RULES, LOAD_RULES, RED_FLAGS, SOURCES } from '@/lib/speed';
 
 /**
@@ -9,9 +9,8 @@ import { CAVEATS, GROWTH_RULES, LOAD_RULES, RED_FLAGS, SOURCES } from '@/lib/spe
 export default function SciencePage() {
   return (
     <div className="animate-pop">
-      <BackLink href="/speed" label="Speed" />
-      <h1 className="h-page">The science</h1>
-      <p className="mt-3 text-title-sm leading-relaxed text-on-surface-variant">
+      <PageBand title="The science" back={{ href: '/speed', label: 'Speed' }} />
+      <p className="mt-5 text-title-sm leading-relaxed text-on-surface-variant">
         Each part of the program maps to peer-reviewed work. The components are individually
         supported; the package is conventional academy practice, and the 4-week tests are how you
         confirm it is working for your athletes.

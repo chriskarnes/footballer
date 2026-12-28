@@ -8,7 +8,7 @@ import { getPrograms, getSessions } from '@/lib/library';
 import { formatTouches } from '@/lib/session-builder';
 import { PROGRAM_BLURBS, formatMinutes, splitSessionName } from '@/lib/program-copy';
 import { serverClient } from '@/lib/supabase/server';
-import { BackLink } from '@/components/BackLink';
+import { PageBand } from '@/components/PageBand';
 import { BlockSection, BlockStrip, SessionList, type Block, type CardSession } from '@/components/ProgramSessions';
 
 
@@ -71,12 +71,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ progra
 
   return (
     <div className="animate-pop">
-      <BackLink href="/library" label="Library" />
-
-      <h1 className="h-page">{program.name}</h1>
-      {blurb && (
-        <p className="mt-3 text-body-lg leading-relaxed text-on-surface-variant">{blurb}</p>
-      )}
+      <PageBand title={program.name} back={{ href: '/library', label: 'Library' }}>{blurb}</PageBand>
 
       <dl className="mt-6 flex divide-x divide-hairline">
         {blocked

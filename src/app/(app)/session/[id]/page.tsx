@@ -1,3 +1,4 @@
+import { PageBand } from '@/components/PageBand';
 import Link from 'next/link';
 import { BackLink } from '@/components/BackLink';
 import { trainingLocked } from '@/lib/membership-server';
@@ -159,15 +160,12 @@ async function fromHistory(id: string): Promise<{ go: string } | { off: 'library
 /** A session from history that this academy can't open, said plainly, with the way back. */
 function NotHere({ what }: { what: 'library' | 'speed' }) {
   return (
-    <div className="animate-pop pt-10">
-      <h1 className="h-page">
-        {what === 'speed' ? 'Speed is off here' : 'This session is from somewhere with the drill library'}
-      </h1>
-      <p className="mt-2 text-body-lg leading-relaxed text-on-surface-variant">
+    <div className="animate-pop">
+      <PageBand title={what === 'speed' ? 'Speed is off here' : 'This session is from somewhere with the drill library'}>
         {what === 'speed'
           ? 'Speed & Stamina is turned off on this page, so it can’t run here. It’s still in your training.'
           : 'It’s built from drills this page doesn’t have, so it can’t run here. It’s still in your training.'}
-      </p>
+      </PageBand>
       <Link href="/me" className="btn-primary pressable mt-6 w-full">Back to Your training</Link>
     </div>
   );

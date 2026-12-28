@@ -1,9 +1,9 @@
-import Link from 'next/link';
 import { getViewer } from '@/lib/viewer';
 import { loadMyContent } from '@/lib/academy-data';
-import { drillTags, programWeek, type SessionRow } from '@/lib/academy-week';
+import { drillTags, programWeek, sessionsForWeek, type SessionRow } from '@/lib/academy-week';
 import { localDate } from '@/lib/progress';
-import { LibrarySearch, type LibraryRow } from './LibrarySearch';
+import { LibraryField, LibraryFinder, LibraryLink, LibraryResults, type LibraryRow } from './LibrarySearch';
+import { DrillTopics } from './DrillTopics';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 import { BandTitle, BrandBand } from './BrandBand';
 
@@ -30,12 +30,12 @@ const rank = (t: string) => { const i = ORDER.indexOf(t); return i < 0 ? ORDER.l
  * lets them browse (0015). Any session or drill runs and is recorded like
  * one their trainer set. Null when it's off or there's nothing in it.
  *
- * Programs, then one closed row per drill category that opens in place, as a
- * program does. Every drill used to be listed under its category's heading:
- * fifty drills and sixteen headings to scroll through on a phone. The
- * programs they're on come first; past eight drills, there's a search.
+ * The program they're on is the one block, open at this week's sessions, with
+ * its other weeks a tap away. The other programs share a tile, and the drill
+ * topics are a grid, two across: it was nineteen rows that all looked the
+ * same. Past eight drills there's a search, in the band.
  */
-export async function AcademyLibrary({ heading = true }: { heading?: boolean }) {
+export async function AcademyLibrary() {
   const v = await getViewer();
   if (!v.academy || !v.user || !v.role) return null;
   // The same read as their week, so the page asks once.
@@ -63,7 +63,9 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
     // Two groups on one program at different weeks: the further one.
     if (p && n) onWeek.set(p.id, Math.max(n, onWeek.get(p.id) ?? 0));
   }
-  const programs = [...c.programs].sort((a, b) => Number(onWeek.has(b.id)) - Number(onWeek.has(a.id)));
+  // One with no sessions in it yet has nothing to open.
+  const programs = c.programs.filter((p) => c.sessions.some((s) => s.program_id === p.id))
+    .sort((a, b) => Number(onWeek.has(b.id)) - Number(onWeek.has(a.id)));
 
   const byId = new Map(c.drills.map((d) => [d.id, d]));
   const size = (s: SessionRow) => {
@@ -77,43 +79,66 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
     ...c.drills.map((d) => ({ href: `/train/drill/${d.id}?from=library`, name: d.name, detail: d.amount ?? `${d.minutes} min` })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 
+  const sessionRow = (s: SessionRow): LibraryRow => ({ href: `/train/session/${s.id}?from=library`, name: s.name, detail: size(s) });
+  // Theirs, further along first where they're on two; it gets the block.
+  const current = programs[0] && onWeek.has(programs[0].id) ? programs[0] : null;
+  const week = current ? onWeek.get(current.id)! : 0;
+  // What their week is made of: a week with nothing of its own repeats the last.
+  const thisWeek = current ? sessionsForWeek(c.sessions, current.id, week) : [];
+  const others = programs.filter((p) => p !== current);
+
+  /** A program's sessions, week by week. */
+  const weeksOf = (programId: string, here?: number) => {
+    const all = c.sessions.filter((s) => s.program_id === programId).sort((a, b) => a.week - b.week || a.position - b.position);
+    return [...new Set(all.map((s) => s.week))].map((w) => (
+      <div key={w} className="border-t border-hairline">
+        <h3 className="px-4 pb-1 pt-3.5 text-body-sm font-bold text-on-surface-variant">Week {w}{w === here ? ' · This week' : ''}</h3>
+        <ul className="divide-y divide-hairline">{all.filter((s) => s.week === w).map((s) => <LibraryLink key={s.id} row={sessionRow(s)} />)}</ul>
+      </div>
+    ));
+  };
+
   const sections = (
     <>
-      {!!c.programs.length && (
-        <section className="mt-8">
-          <h2 className="h-sec mb-3">Programs</h2>
-          <div className="stagger space-y-2.5">
-            {programs.map((p) => {
-              const sessions = c.sessions.filter((s) => s.program_id === p.id).sort((a, b) => a.week - b.week || a.position - b.position);
-              if (!sessions.length) return null;
-              const weeks = [...new Set(sessions.map((s) => s.week))];
+      {current && (
+        <section className="mt-6">
+          <div className="brand-card p-5">
+            <p className="text-body font-semibold text-on-surface-brand-variant">Your program</p>
+            <h2 className="loud mt-1.5 text-[28px]">{current.name}</h2>
+            <p className="mt-2 text-body-lg font-semibold text-on-surface-brand-variant">
+              Week {week} of {current.weeks}
+            </p>
+          </div>
+          <div className="card mt-2.5 overflow-hidden">
+            <h3 className="px-4 pb-1 pt-4 text-body-sm font-bold text-on-surface-variant">This week</h3>
+            <ul className="divide-y divide-hairline">{thisWeek.map((s) => <LibraryLink key={s.id} row={sessionRow(s)} />)}</ul>
+            <details className="group border-t border-hairline">
+              <summary className="pressable flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-4 [&::-webkit-details-marker]:hidden">
+                <span className="text-body-lg font-bold text-on-surface">Every week</span>
+                <span className="transition-transform group-open:rotate-90"><Chevron /></span>
+              </summary>
+              {weeksOf(current.id, thisWeek[0]?.week)}
+            </details>
+          </div>
+        </section>
+      )}
+
+      {!!others.length && (
+        <section className="mt-9">
+          <h2 className="h-sec mb-3">{current ? 'More programs' : 'Programs'}</h2>
+          <div className="card divide-y divide-hairline overflow-hidden">
+            {others.map((p) => {
+              const n = c.sessions.filter((s) => s.program_id === p.id).length;
               return (
-                <details key={p.id} className="card group overflow-hidden">
-                  <summary className="pressable flex cursor-pointer list-none items-center gap-4 p-4">
+                <details key={p.id} className="group">
+                  <summary className="pressable flex min-h-16 cursor-pointer list-none items-center gap-4 px-4 py-3 [&::-webkit-details-marker]:hidden">
                     <span className="min-w-0 flex-1">
                       <span className="block text-title-sm font-bold leading-snug text-on-surface">{p.name}</span>
-                      <span className="mt-0.5 block text-body font-semibold text-on-surface-variant">{onWeek.has(p.id) ? `You’re on week ${onWeek.get(p.id)}` : `${sessions.length} ${sessions.length === 1 ? 'session' : 'sessions'}`}</span>
+                      <span className="mt-0.5 block text-body font-semibold text-on-surface-variant">{onWeek.has(p.id) ? `You’re on week ${onWeek.get(p.id)}` : `${n} ${n === 1 ? 'session' : 'sessions'}`}</span>
                     </span>
                     <span className="transition-transform group-open:rotate-90"><Chevron /></span>
                   </summary>
-                  {weeks.map((w) => (
-                    <div key={w} className="border-t border-outline-variant">
-                      <h3 className="px-4 pb-1 pt-3.5 text-body-sm font-bold text-on-surface-variant">Week {w}</h3>
-                      <ul className="divide-y divide-hairline">
-                        {sessions.filter((s) => s.week === w).map((s) => (
-                          <li key={s.id}>
-                            <Link href={`/train/session/${s.id}?from=library`} className="flex min-h-14 items-center gap-3 px-4 py-3">
-                              <span className="min-w-0 flex-1">
-                                <span className="block text-body-lg font-bold text-on-surface">{s.name}</span>
-                                <span className="block text-body font-medium text-on-surface-variant">{size(s)}</span>
-                              </span>
-                              <Chevron />
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+                  {weeksOf(p.id)}
                 </details>
               );
             })}
@@ -122,48 +147,24 @@ export async function AcademyLibrary({ heading = true }: { heading?: boolean }) 
       )}
 
       {!!groups.length && (
-        <section className="mt-8">
+        <section className="mt-9">
           <h2 className="h-sec mb-3">Drills</h2>
-          <div className="space-y-2.5">
-            {groups.map((g) => (
-              <details key={g.key} className="card group overflow-hidden">
-                <summary className="pressable flex cursor-pointer list-none items-center gap-4 p-4">
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-title-sm font-bold leading-snug text-on-surface">{g.title}</span>
-                    <span className="mt-0.5 block text-body font-semibold text-on-surface-variant">{g.drills.length} {g.drills.length === 1 ? 'drill' : 'drills'}</span>
-                  </span>
-                  <span className="transition-transform group-open:rotate-90"><Chevron /></span>
-                </summary>
-                <ul className="divide-y divide-hairline border-t border-outline-variant">
-                  {g.drills.map((d) => (
-                    <li key={d.id}>
-                      <Link href={`/train/drill/${d.id}?from=library`} className="flex min-h-14 items-center gap-3 px-4 py-3">
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-body-lg font-bold text-on-surface">{d.name}</span>
-                          <span className="block truncate text-body font-medium text-on-surface-variant">{d.amount ?? `${d.minutes} min`}</span>
-                        </span>
-                        <Chevron />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            ))}
-          </div>
+          <DrillTopics topics={groups.map((g) => ({
+            key: g.key, title: g.title,
+            rows: g.drills.map((d) => ({ href: `/train/drill/${d.id}?from=library`, name: d.name, detail: d.amount ?? `${d.minutes} min` })),
+          }))} />
         </section>
       )}
     </>
   );
 
   return (
-    <div>
-      {heading && (
-        <BrandBand pale>
-          <BandTitle tagged={false}>Library</BandTitle>
-        </BrandBand>
-      )}
-
-      {c.drills.length > 8 ? <LibrarySearch rows={rows}>{sections}</LibrarySearch> : sections}
-    </div>
+    <LibraryFinder>
+      <BrandBand pale>
+        <BandTitle tagged={false}>Library</BandTitle>
+        {c.drills.length > 8 && <LibraryField />}
+      </BrandBand>
+      <LibraryResults rows={rows}>{sections}</LibraryResults>
+    </LibraryFinder>
   );
 }

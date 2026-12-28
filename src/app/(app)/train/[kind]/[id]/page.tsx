@@ -1,3 +1,4 @@
+import { PageBand } from '@/components/PageBand';
 import { headers } from 'next/headers';
 import { trainingLocked } from '@/lib/membership-server';
 import { TrainingLocked } from '@/components/TrainingLocked';
@@ -109,12 +110,10 @@ export default async function TrainerSessionPage({ params, searchParams }: {
     const here = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
     const href = `${academyOrigin(a.slug, here)}/train/${kind}/${id}${history ? fromHistory : ''}`;
     return (
-      <div className="animate-pop pt-10">
-        <p className="eyebrow mb-3">{a.name}</p>
-        <h1 className="h-page">This session is from another academy&rsquo;s page</h1>
-        <p className="mt-2 text-body-lg leading-relaxed text-on-surface-variant">
+      <div className="animate-pop">
+        <PageBand title="This session is from another academy’s page">
           It&rsquo;s from {a.name}. Open it on their page and it runs there.
-        </p>
+        </PageBand>
         <a href={href} className="btn-primary pressable mt-6 w-full">Open on {a.name}&rsquo;s page</a>
         <Link href={back.href} className="btn-ghost pressable mt-2.5 w-full">Back to {back.label}</Link>
       </div>

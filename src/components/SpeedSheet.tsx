@@ -37,7 +37,7 @@ export function SpeedSheet({ open, onClose, onStart, trainer }: {
           <span className="flex h-12 w-12 items-center justify-center rounded-large bg-surface-container-high text-on-surface">
             <SpeedIcon className="h-7 w-7" />
           </span>
-          <h2 id="speed-invite-title" className="mt-4 text-display font-extrabold leading-tight tracking-tight text-on-surface">
+          <h2 id="speed-invite-title" className="loud mt-4 text-loud-sm text-on-surface">
             Speed is its own program
           </h2>
           {trainer && (
