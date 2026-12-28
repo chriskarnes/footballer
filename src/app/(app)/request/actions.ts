@@ -1,5 +1,7 @@
 'use server';
+import { after } from 'next/server';
 import { getViewer } from '@/lib/viewer';
+import { tellTrainers } from '@/lib/notify';
 import { shortName } from '@/lib/child';
 
 /** Asks to join the academy this request came in on. */
@@ -19,5 +21,9 @@ export async function askToJoin(name: string, message: string, who?: 'player' | 
   // Let in already (from another tab, or by the trainer): nothing was asked.
   // Asked to train here already (0029): that request stands.
   if (data === 'trainer_asked') return { ok: false as const, error: 'This account has asked to train here. The owner will answer that first.' };
+  if (data === 'requested') {
+    const { academy, user } = v;
+    after(() => tellTrainers(academy, { id: user.id, name: n, role: 'player', message: message.trim().slice(0, 300) }));
+  }
   return { ok: true as const, member: data === 'member' };
 }

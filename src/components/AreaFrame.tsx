@@ -13,7 +13,7 @@ const inAdmin = (path: string) => path === '/admin' || path.startsWith('/admin/'
 // Open to a player whose free days are over (0038): their account (to sign
 // out, leave or delete), the page that takes the card, and the ways in.
 // The agreement link a parent opens (0043) is open too, on any phone.
-const OPEN = ['/me', '/membership', '/auth', '/join', '/claim', '/request', '/offline', '/consent'];
+const OPEN = ['/me', '/membership', '/auth', '/join', '/claim', '/request', '/offline', '/consent', '/emails'];
 const stillOpen = (path: string) => OPEN.some((p) => path === p || path.startsWith(`${p}/`));
 
 /** Where the signed-in player's membership stands, worked out by the layout. */

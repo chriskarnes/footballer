@@ -1,4 +1,5 @@
 import { CONSENT_DAYS, LINK_DAYS } from './child';
+import { render as shell, type Para } from './email-shell';
 
 /**
  * The two emails a parent or guardian gets for a player under 13 (COPPA's
@@ -7,19 +8,7 @@ import { CONSENT_DAYS, LINK_DAYS } from './child';
  * privacy policy, and always the way to say no.
  */
 
-type Para = string | { label: string; href: string };
-
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
-
-function render(subject: string, to: string, paras: Para[]) {
-  const text = paras.map((p) => typeof p === 'string' ? p : `${p.label}: ${p.href}`).join('\n\n');
-  const html = `<div style="font-family:system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;max-width:560px">${
-    paras.map((p) => typeof p === 'string'
-      ? `<p>${esc(p)}</p>`
-      : `<p><a href="${esc(p.href)}" style="display:inline-block;padding:12px 20px;background:#1a1a1a;color:#fff;border-radius:999px;text-decoration:none;font-weight:600">${esc(p.label)}</a></p>`).join('')
-  }</div>`;
-  return { to, subject, text, html };
-}
+const render = (subject: string, to: string, paras: Para[]) => shell({ subject, to, paras });
 
 const KEEP = (name: string) =>
   `What we keep about ${name}: their first name and last initial, an age range, positions and stronger foot, the training they do, and the email address the account signs in with. No photo, no address and no location.`;
@@ -39,7 +28,7 @@ export function requestEmail(p: { to: string; player: string; academies: string[
     SEES,
     { label: 'Agree, or have the account deleted', href: p.link },
     `The link works for ${LINK_DAYS} days. If nobody agrees within ${CONSENT_DAYS} days, we delete ${name}’s account and this email address with it.`,
-    { label: 'Our privacy policy', href: p.privacy },
+    { label: 'Our privacy policy', href: p.privacy, quiet: true },
     p.contact
       ? `If you didn’t expect this, you can ignore it, or write to ${p.contact} and we’ll delete the account straight away.`
       : 'If you didn’t expect this, you can ignore it.',
@@ -58,7 +47,7 @@ export function confirmEmail(p: { to: string; player: string; agreedOn: string; 
     p.contact
       ? `If you didn’t agree to this, write to ${p.contact} and we’ll delete the account.`
       : 'If you didn’t agree to this, open the account and delete it, as above.',
-    { label: 'Our privacy policy', href: p.privacy },
+    { label: 'Our privacy policy', href: p.privacy, quiet: true },
     'Train.futbol',
   ]);
 }

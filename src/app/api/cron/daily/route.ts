@@ -58,6 +58,11 @@ export async function GET(req: Request) {
   await step('count', () => startCounting(db, done));
   await step('unagreed', () => deleteUnagreed(db, done));
   await step('inactive', () => deleteInactive(db, done));
+  await step('email log', async () => {
+    // What was emailed when is only for the daily limits (0047).
+    const { error } = await db.from('email_log').delete().lt('sent_at', new Date(Date.now() - 30 * DAY).toISOString());
+    if (error && !notMadeYet(error)) throw error;
+  });
   await step('weeks', () => builtWeeks(db, done, started));
   await step('fallback weeks', () => fallbackWeeks(db, done, started));
 

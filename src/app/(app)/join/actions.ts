@@ -2,6 +2,8 @@
 import { signedInUser } from '@/lib/auth-user';
 import { readProfileMissing } from '@/lib/profile-check';
 import { redirect } from 'next/navigation';
+import { after } from 'next/server';
+import { tellTrainers } from '@/lib/notify';
 import { serverClient } from '@/lib/supabase/server';
 import { getAcademy } from '@/lib/branding-server';
 
@@ -28,8 +30,17 @@ export async function joinAcademy(code: string, who?: 'player' | 'parent') {
       : 'Couldn’t join just now. Try again.' };
   }
   // A trainer link asks the owner (0027): it isn't a key to every player's data.
-  if ((data as { role: string }).role === 'asked') return { ok: true as const, asked: true };
   const user = await signedInUser(db);
+  if ((data as { role: string }).role === 'asked') {
+    const [{ academy }, { data: me }] = await Promise.all([
+      getAcademy(), user ? db.from('profiles').select('display_name').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null })]);
+    // The page only opens a link on its own academy's address, so this is that academy.
+    if (user && academy && academy.id === (data as { academy_id: string }).academy_id) {
+      const name = (me as { display_name: string | null } | null)?.display_name?.trim() || user.email || 'Someone';
+      after(() => tellTrainers(academy, { id: user.id, name, role: 'trainer', message: '' }));
+    }
+    return { ok: true as const, asked: true };
+  }
   // Whose email this is belongs to the account. A trainer joining another
   // academy for their own child keeps theirs: their players know them by it.
   if (user && (who === 'player' || who === 'parent')) {

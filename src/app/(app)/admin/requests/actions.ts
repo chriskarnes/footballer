@@ -2,6 +2,9 @@
 import { revalidatePath, updateTag } from 'next/cache';
 import { academyTag } from '@/lib/branding-server';
 import { serverClient } from '@/lib/supabase/server';
+import { getViewer } from '@/lib/viewer';
+import { emailOn } from '@/lib/email';
+import { sendClaim } from '@/lib/notify';
 
 export type Approved = { ok: true; slug: string; code: string } | { ok: false; error: string };
 
@@ -47,4 +50,17 @@ export async function setRequestStatus(id: string, status: 'new' | 'contacted' |
   revalidatePath('/admin/requests');
   revalidatePath('/admin');
   return { ok: true };
+}
+
+/** Emails an approved trainer their claim link, to the address they asked with. */
+export async function emailClaim(id: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const v = await getViewer();
+  if (!v.isAdmin) return { ok: false, error: 'Only platform admins can do that.' };
+  const { data } = await v.db.from('academy_requests').select('name, email, academy_name, slug, claim_code, claimed_at').eq('id', id).maybeSingle();
+  const r = data as { name: string; email: string; academy_name: string; slug: string | null; claim_code: string | null; claimed_at: string | null } | null;
+  if (!r?.slug || !r.claim_code) return { ok: false, error: 'There’s no link for this one yet.' };
+  if (r.claimed_at) return { ok: false, error: 'They’ve claimed it already.' };
+  if (!emailOn()) return { ok: false, error: 'Email isn’t switched on here. Copy the link and send it yourself.' };
+  const sent = await sendClaim({ to: r.email, name: r.name, academy: r.academy_name, slug: r.slug, code: r.claim_code });
+  return sent ? { ok: true } : { ok: false, error: 'Couldn’t send it. Copy the link and send it yourself.' };
 }

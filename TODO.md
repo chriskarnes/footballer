@@ -25,6 +25,12 @@ a soft launch with trainers you know until the legal review (§3) is back.
 - [ ] Resend: check the plan. Free stops at 100 emails a day (sign-in codes,
       parent emails and mail arriving at support@ all count), and anything
       over is turned away, not queued. Pro ($20 a month) has no daily limit.
+      On Pro, set `EMAIL_NOTES_PER_DAY` in Vercel (say 2000) and redeploy:
+      until then only 50 trainers' notes a day are emailed, to leave room for
+      sign-in codes.
+- [ ] Run migration `0047_emails.sql` after the app is deployed. Until it runs,
+      only you are emailed (new requests), and claim links; trainers and
+      players aren't.
 - [ ] Stripe: once §1b passes, switch to live with `supabase/stripe-go-live.sql`
       (the steps are at the top of that file).
 - [ ] Turn on Stripe's emails for failing webhooks. Nothing else alerts on

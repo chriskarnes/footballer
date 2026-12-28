@@ -1,9 +1,11 @@
 'use server';
 import { createHmac } from 'node:crypto';
 import { headers } from 'next/headers';
+import { after } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { serverClient } from '@/lib/supabase/server';
 import { addrKey } from '@/lib/sender-addr';
+import { tellAdmins } from '@/lib/notify';
 import { RESERVED_SLUGS } from '@/lib/tenant';
 
 export type Found = { slug: string; name: string; city: string | null };
@@ -72,5 +74,10 @@ export async function requestAcademy(_: unknown, form: FormData): Promise<{ ok: 
   if (error && /too many from here/.test(error.message)) return { ok: false, error: 'That’s a lot of requests from here. Try again in an hour.' };
   if (error && /too many requests/.test(error.message)) return { ok: false, error: 'We’re getting a lot of requests right now. Try again in an hour.' };
   if (error) return { ok: false, error: 'Couldn’t send that. Try again in a minute.' };
+  after(() => tellAdmins({
+    name, email, academy, message: args.p_message,
+    details: [slug && `${slug}.train.futbol`, args.p_city, args.p_players && `${args.p_players} players`,
+      args.p_trainers && `Trainers: ${args.p_trainers}`, args.p_content].filter((d): d is string => !!d),
+  }));
   return { ok: true };
 }

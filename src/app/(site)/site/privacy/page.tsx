@@ -17,7 +17,7 @@ export default function PrivacyPage() {
 
       <LegalSection title="What we keep">
         <ul>
-          <li><b>Your email address</b>, to sign you in. There are no passwords: we email a code and a link.</li>
+          <li><b>Your email address</b>, to sign you in, and to tell you when something needs you: a note from your trainer, a request to join, or being let in. There are no passwords: we email a code and a link. You can turn the other emails off under Me, then My profile, or from the link in each one. We keep a record of when we sent them, not what they said, for 30 days.</li>
           <li><b>Your profile</b>: a first name and last initial (we don&rsquo;t keep last names), an age range (not a birthday), positions, stronger foot, and, if you add them, your club, your area and a photo. Players under 13 don&rsquo;t have a photo, club or area.</li>
           <li><b>Whether the account was made by the player or a parent or guardian.</b></li>
           <li><b>For a player under 13</b>, their parent&rsquo;s or guardian&rsquo;s agreement: the email address it came from, when, and how.</li>
@@ -42,6 +42,7 @@ export default function PrivacyPage() {
         <p>We use a small number of companies to run the app. They handle your information only to provide their service to us.</p>
         <ul>
           <li><b>Hosting and the database</b> (currently Vercel and Supabase): everything above is stored and served through them, including the sign-in emails.</li>
+          <li><b>Email</b> (currently Resend): it delivers the emails we send, so it handles the address each goes to and what it says, including a trainer&rsquo;s note.</li>
           <li><b>AI services</b> (currently Anthropic and Google): if you type what you want to train in your own words, that text is sent to turn it into a session. Players under 13 aren&rsquo;t offered this. When a trainer has the AI help with a player&rsquo;s week, the player&rsquo;s age range, positions and recent session titles are sent with the trainer&rsquo;s drills. Names, email addresses and photos are never sent.</li>
           <li><b>Payments</b> (Stripe): where an academy is paid for by card, Stripe takes the card and the payment on its own pages. We send Stripe the email address of the account that pays and the academy&rsquo;s name, and for a trainer the number of players they pay for. A player&rsquo;s name is never sent. We never see or store the card number; we keep Stripe&rsquo;s reference for the payer and where the subscription stands (free days, paid, ended).</li>
           <li><b>YouTube</b>: drill videos are YouTube&rsquo;s. When you play one, YouTube receives the request and may set its own cookies.</li>
@@ -60,6 +61,7 @@ export default function PrivacyPage() {
           <li>A player is asked their age before their email. Under 13, a parent or guardian signs up instead, with their own email, and agrees in the app.</li>
           <li>If a player under 13 has an account of their own, they&rsquo;re asked for a parent&rsquo;s or guardian&rsquo;s email, and we send that address a link to agree, or to have the account deleted. We use that address only to ask and to confirm.</li>
           <li>The day after a parent or guardian agrees, we email them to confirm, with how to change their mind.</li>
+          <li>We don&rsquo;t email a player under 13 in their own inbox about their training. A trainer&rsquo;s note is emailed only where the account is a parent&rsquo;s or guardian&rsquo;s own, once they&rsquo;ve agreed; otherwise it&rsquo;s in the app.</li>
           <li>If nobody agrees within 30 days, we delete the account, and the parent&rsquo;s or guardian&rsquo;s email address with it.</li>
         </ul>
         <p>For players under 13 we keep less: no photo, club or area, and no typed requests to an AI service. Nothing about them is sold, used for advertising, or shared beyond the trainer and the companies listed above.</p>

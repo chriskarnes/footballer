@@ -1,6 +1,8 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { after } from 'next/server';
 import { getViewer } from '@/lib/viewer';
+import { tellLetIn, tellPlayers } from '@/lib/notify';
 import { plain } from '@/lib/plain-error';
 import { localDate, mondayOf } from '@/lib/progress';
 import { cancelPlayerBilling, resumePlayerBilling } from '@/lib/billing-server';
@@ -13,7 +15,7 @@ import { cancelPlayerBilling, resumePlayerBilling } from '@/lib/billing-server';
 async function staff() {
   const v = await getViewer();
   if (!v.academy || !v.user || !v.staff) return null;
-  return v as typeof v & { academy: NonNullable<typeof v.academy> };
+  return v as typeof v & { academy: NonNullable<typeof v.academy>; user: NonNullable<typeof v.user> };
 }
 
 export async function sendNote(input: { body: string; to: string[] | null; kind: 'note' | 'nudge' }) {
@@ -42,6 +44,8 @@ export async function sendNote(input: { body: string; to: string[] | null; kind:
   if (error) return { ok: false as const, error: plain(error) };
 
   revalidatePath('/coach', 'layout');
+  const { academy, user } = v;
+  after(() => tellPlayers(academy, user.id, [{ to, body }]));
   // Sent from the note dialog: the page it's over stays where it is.
   return { ok: true as const };
 }
@@ -68,6 +72,10 @@ export async function sendNudges(items: { to: string; body: string }[]): Promise
     if (failed >= 3 && !sent.length) break;
   }
   revalidatePath('/coach', 'layout');
+  if (sent.length) {
+    const { academy, user } = v, went = new Set(sent);
+    after(() => tellPlayers(academy, user.id, list.filter((i) => went.has(i.to)).map((i) => ({ to: [i.to], body: i.body.trim().slice(0, 1000) }))));
+  }
   if (sent.length < list.length) {
     const left = list.length - sent.length;
     return { ok: false, sent, error: sent.length
@@ -146,6 +154,7 @@ export async function answerJoinRequest(userId: string, approve: boolean, shown:
   if (error && /owner/i.test(error.message)) return { ok: false as const, error: 'Only the academy’s owner lets trainers in.' };
   if (error && !already) return { ok: false as const, error: plain(error) };
   revalidatePath('/coach', 'layout');
+  if (approve && !already) { const { academy } = v; after(() => tellLetIn(academy, userId, role)); }
   return { ok: true as const, already };
 }
 

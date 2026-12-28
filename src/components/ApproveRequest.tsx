@@ -1,7 +1,6 @@
 'use client';
-import { mailtoAddr } from '@/lib/mailto';
 import { useEffect, useState } from 'react';
-import { approveRequest } from '@/app/(app)/admin/requests/actions';
+import { approveRequest, emailClaim } from '@/app/(app)/admin/requests/actions';
 import { academyOrigin } from '@/lib/tenant';
 import { offline } from '@/lib/plain-error';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
@@ -10,8 +9,8 @@ import { useCopied } from '@/lib/use-copied';
 /**
  * Approving a "Get started" request, on its card in /admin/requests: the
  * address and name (the request's, editable), then Approve. That makes the
- * academy and gives the trainer's claim link, to copy or send from your own
- * email. There's no email service yet, so the app doesn't send it.
+ * academy and gives the trainer's claim link, to email from here or
+ * copy and send yourself.
  *
  * Approved already, the card shows the link, and whether it's been claimed.
  */
@@ -27,6 +26,7 @@ export function ApproveRequest({ id, slug, academyName, email, trainer, approved
   const [done, setDone] = useState(approved);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [emailed, setEmailed] = useState(false);
   const [copied, flashCopied] = useCopied();
   const [here, setHere] = useState('');
   const [confirming, setConfirming] = useState(false);
@@ -35,10 +35,6 @@ export function ApproveRequest({ id, slug, academyName, email, trainer, approved
   if (done) {
     const url = here ? `${academyOrigin(done.slug, here)}/claim/${done.code}` : '';
     const first = trainer.split(' ')[0];
-    const subject = `${name} is ready on train.futbol`;
-    const body = `Hi ${first},\n\nYour academy, ${name}, is ready at ${done.slug}.train.futbol.\n\n`
-      + `Open this link and sign in with this email address to make it yours. A short checklist then walks you `
-      + `through your first drills, a session and a program, and your players' invite link.\n\n${url}\n`;
     return (
       <div className="mt-5">
         <p className="text-body font-bold text-on-surface">
@@ -59,10 +55,16 @@ export function ApproveRequest({ id, slug, academyName, email, trainer, approved
               </button>
               <span role="status" className="sr-only">{copied ? 'Copied' : ''}</span>
             </div>
-            <a href={`mailto:${mailtoAddr(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`}
-               className="btn-primary btn-sm pressable mt-2.5 inline-flex">
-              Email it to {first}
-            </a>
+            <button type="button" disabled={busy} className="btn-primary btn-sm pressable mt-2.5"
+                    onClick={async () => {
+                      setBusy(true); setErr('');
+                      const r = await emailClaim(id).catch(offline);
+                      setBusy(false);
+                      if (r.ok) setEmailed(true); else setErr(r.error);
+                    }}>
+              {busy ? 'Sending…' : emailed ? 'Send it again' : `Email it to ${first}`}
+            </button>
+            <p role="status" className="mt-2 text-body-sm font-semibold text-on-surface empty:hidden">{emailed ? `Sent to ${email}.` : ''}</p>
             <p className="mt-2 text-body-sm text-on-surface-variant">
               Only {email} can claim it, signed in with that address.
             </p>

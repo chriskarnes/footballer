@@ -133,7 +133,7 @@ export function NoteComposer({ players, groups = [], initial, fixed, initialBody
         <button type="button" disabled={!body.trim()} className="btn-ghost pressable mt-2.5 w-full"
                 onClick={() => navigator.share({ text: body.trim() }).catch(() => {})}>Text it instead</button>
       )}
-      <p className="mt-3 text-center text-body-sm text-on-surface-variant">Players see it in the app and can&rsquo;t reply.</p>
+      <p className="mt-3 text-center text-body-sm text-on-surface-variant">It&rsquo;s in the app, and emailed to players who get emails. They can&rsquo;t reply.</p>
       {err && <p role="alert" className="mt-3 text-body font-semibold text-on-surface">Couldn&rsquo;t send: {err}</p>}
     </div>
   );
