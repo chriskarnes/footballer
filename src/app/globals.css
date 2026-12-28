@@ -750,13 +750,12 @@ body:not(.app-page) .card { box-shadow: var(--md-sys-elevation-level1); }
 
 /* A long builder's Save (SaveBar.tsx): at the end of the builder, and stuck
    to the bottom of the screen while the builder runs on past it. On a phone
-   it clears the floating tab bar: the bar's 24px (or the home indicator)
-   under it, and 66px of bar, and a gap. Frosted like the tab bar, so the
+   it takes the tab bar's place (below). Frosted like the tab bar, so the
    list scrolling under it stays visible. */
 .save-bar {
   position: sticky;
   z-index: 30;
-  bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4.875rem);
+  bottom: max(1rem, env(safe-area-inset-bottom));
   padding: .5rem;
   border-radius: var(--md-sys-shape-corner-extra-large);
   background: color-mix(in srgb, var(--md-sys-color-surface-container-lowest) 88%, transparent);
@@ -765,6 +764,9 @@ body:not(.app-page) .card { box-shadow: var(--md-sys-elevation-level1); }
   box-shadow: 0 0 0 1px var(--app-card-edge), var(--md-sys-elevation-level2);
 }
 @media (min-width: 1024px) { .save-bar { bottom: 1.5rem; } }
+/* On a phone the tab bar goes while something is being built: Save takes its
+   place at the foot of the screen, and the way out is the page's back link. */
+@media (max-width: 1023px) { body:has(.save-bar) .coach-nav { display: none; } }
 
 /* Not in yet (Gate.tsx): the trainer menu's links lead nowhere, so it waits. */
 body:has([data-gate]) .coach-nav { display: none; }

@@ -5,8 +5,8 @@
  *
  * It sits where the button always was, at the end of the builder, and floats
  * at the bottom of the screen while the builder runs past it (sticky, so no
- * second copy of the button and nothing to measure). On a phone it rides
- * above the tab bar. What's in it so far is said beside the button, and an
+ * second copy of the button and nothing to measure). On a phone it
+ * takes the tab bar's place. What's in it so far is said beside the button, and an
  * error from the save shows in the bar, where the press was.
  */
 export function SaveBar({ summary, note, error, className = '', children }: {
@@ -27,7 +27,7 @@ export function SaveBar({ summary, note, error, className = '', children }: {
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1 pl-2">
           <p className="truncate text-body font-semibold text-on-surface">{summary}</p>
-          {note && <p className="truncate text-body-sm text-on-surface-variant">{note}</p>}
+          {note && <p className="line-clamp-2 text-body-sm leading-snug text-on-surface-variant">{note}</p>}
         </div>
         {children}
       </div>

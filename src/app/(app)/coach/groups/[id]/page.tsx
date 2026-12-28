@@ -24,7 +24,7 @@ export const metadata = { title: 'Group', robots: { index: false } };
  * One group, around what a trainer comes to it for:
  *
  *   - This week: everyone in it, who's on track and who's behind. Nudge
- *     sits on the red rows only; Nudge all, above the list, covers the
+ *     sits on the red rows only; Nudge all, in the header, covers the
  *     amber ones too. Adding is at the foot, by finding a player, with Edit
  *     players beside it for taking someone out.
  *   - Beside it, what the group does at home this week: its program's
@@ -99,14 +99,15 @@ export default async function GroupPage({ params, searchParams }: {
     ? `${shortDate(g.starts_on)} – ${shortDate(addDays(mondayOf(g.starts_on), program.weeks * 7 - 1))}` : null;
 
   // Everyone behind on what was set, amber and red. A Nudge on every one of
-  // those rows was a column of pills: red rows keep theirs, and this line's
-  // Nudge all (or Nudge, for one amber) reaches the rest.
+  // those rows was a column of pills: red rows keep theirs, and the header's
+  // Nudge all (or Nudge, for one amber) reaches the rest. Picking its next
+  // program is the filled button when that's due; one at a time.
   const behind = g.archived ? [] : training.filter((p) => !p.progress.nothingSet && p.progress.status !== 'good');
-  const LINE = 'inline-flex min-h-11 items-center font-semibold text-on-surface underline underline-offset-4';
-  const nudgeLine = behind.length > 1
-    ? <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))} className={LINE} />
+  const LOUD = `${ending?.ended ? 'btn-ghost' : 'btn-primary'} btn-sm pressable`;
+  const nudgeAll = behind.length > 1
+    ? <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))} className={LOUD} />
     : behind.length && behind[0].progress.status === 'warn'
-      ? <NoteButton to={behind[0].user_id} kind="nudge" className={LINE}>Nudge {behind[0].first}</NoteButton>
+      ? <NoteButton to={behind[0].user_id} kind="nudge" className={LOUD}>Nudge {behind[0].first}</NoteButton>
       : null;
   // A word, not a pill: a column of pills read as one more set of buttons.
   const NUDGE = 'inline-flex min-h-11 shrink-0 items-center px-2 text-body-sm font-semibold text-on-surface underline underline-offset-4 hover:decoration-2';
@@ -142,8 +143,9 @@ export default async function GroupPage({ params, searchParams }: {
     <div className="animate-pop">
       <PageHead back={{ href: '/coach/groups', label: 'Groups' }}
                 title={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{g.name}{g.archived && <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-caption font-semibold text-on-surface-variant">Finished</span>}</span>}
-                action={!!members.length && <NoteButton group={g.id} className="btn-ghost btn-sm pressable">Send a note</NoteButton>}>
-        {[when && `Meets ${when}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ')}
+                action={!!members.length && <><NoteButton group={g.id} className="btn-ghost btn-sm pressable">Send a note</NoteButton>{nudgeAll}</>} actionRow>
+        {[when && `Meets ${when}`, `${members.length} ${members.length === 1 ? 'player' : 'players'}`,
+          !g.archived && !!training.length && `${onTrack} of ${training.length} on track`].filter(Boolean).join(' · ')}
         {ending && (
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
             <span role="status"><b className="font-semibold text-on-surface">{ending.short}.</b>{!ending.ended && ` ${PICK_LATER}`}</span>
@@ -157,10 +159,7 @@ export default async function GroupPage({ params, searchParams }: {
       <section className="order-2 mt-8 xl:order-none">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 className="h-card text-display-sm">This week</h2>
-          {/* A div, not a p: Nudge all brings its own dialog. */}
-          <div className="text-body text-on-surface-variant">
-            {range}{!!training.length && ` · ${onTrack} of ${training.length} on track`}{nudgeLine && <> · {nudgeLine}</>}
-          </div>
+          <p className="text-body text-on-surface-variant">{range}</p>
         </div>
         <div className="card mt-4 overflow-hidden">
           <GroupMembers groupId={g.id} groupName={g.name}

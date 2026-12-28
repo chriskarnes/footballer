@@ -133,10 +133,8 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
       )}
 
       <section>
-        <div className="mb-2 flex items-baseline justify-between">
-          <p className="eyebrow">In this session</p>
-          <span className="text-body text-on-surface-variant">{ids.length} {ids.length === 1 ? 'drill' : 'drills'} · {minutes} min</span>
-        </div>
+        {/* How many and how long is in the bar with Save, always in view. */}
+        <p className="eyebrow mb-2">In this session</p>
         {ids.length ? (
           <ol className="card divide-y divide-hairline">
             {ids.map((id, i) => {
@@ -255,13 +253,9 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
                 {save(() => run(() => saveLibrarySession({ libraryId: id, ...body, back: target.back ?? '/coach/sessions' })))}
               </SaveBar>
               <div className={REST}>
-              {!!usedIn.length && (
-                <p className="text-body leading-snug text-on-surface-variant">
-                  Used in <b className="font-semibold text-on-surface">{usedIn.join(', ')}</b>. Saving changes it there too.
-                </p>
-              )}
+              {/* That saving changes it there too is in the bar, once. */}
               {id && (usedIn.length
-                ? <p className="text-center text-body text-on-surface-variant">To delete it, take it out of those weeks first.</p>
+                ? <p className="text-body leading-snug text-on-surface-variant">Used in <b className="font-semibold text-on-surface">{usedIn.join(', ')}</b>. To delete it, take it out of there first.</p>
                 : <Remove label="Delete this session" title="Delete this session?" confirm="Delete"
                           body="It isn’t in any program. The drills stay."
                           run={() => deleteLibrarySession(id)} then="/coach/sessions" />)}
@@ -281,7 +275,8 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
                   : { relink: placementId, ...body, back })))}
             </SaveBar>
             <div className={REST}>
-            {shared && (
+            {/* One place is named in the bar already. */}
+            {alsoIn.length > 1 && shared && (
               <p className="text-body leading-snug text-on-surface-variant">
                 Also used in <b className="font-semibold text-on-surface">{alsoIn.join(', ')}</b>.
               </p>

@@ -22,7 +22,9 @@ const TEXT_ACTION = 'text-body font-semibold text-on-surface underline underline
 /**
  * A program, week by week. Built weeks list their sessions; an unbuilt week
  * says which week it repeats, so a trainer can see exactly what a player in
- * week 5 gets without building weeks 2 to 5.
+ * week 5 gets without building weeks 2 to 5. On a laptop the weeks sit two or
+ * three across, and the one a group is on is headed in the academy's colour
+ * with the group's name.
  *
  * Above the weeks, who's on it: groups following it, and players given it
  * straight, each at their own week, with Add players to give it to more.
@@ -51,8 +53,9 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   // Who is on which week right now: changing that week swaps the sessions
   // under them, and what they've done of it this week stops showing as done.
   const today = localDate(new Date(), academy.timeZone);
+  const groupsOn = (n: number) => groups.filter((g) => g.starts_on && programWeek(g.starts_on, p.weeks, today) === n).map((g) => g.name);
   const onWeek = (n: number) => [
-    ...groups.filter((g) => g.starts_on && programWeek(g.starts_on, p.weeks, today) === n).map((g) => g.name),
+    ...groupsOn(n),
     ...(() => {
       const k = c.playerPrograms.filter((x) => x.program_id === p.id && (!members || current.has(x.user_id))
         && programWeek(x.starts_on, p.weeks, today) === n).length;
@@ -108,27 +111,34 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
       <PageHead back={{ href: '/coach/content', label: 'Programs' }} title={p.name} action={<DuplicateProgram id={p.id} />}>
         {p.description}
       </PageHead>
+      <div className="lg:max-w-2xl">
       <ProgramPlayers programId={p.id} programName={p.name} groups={groupRows} players={direct} candidates={candidates}
                       anyone={!!members?.length} failed={!members} />
+      </div>
 
       <h2 className="h-card mt-10 text-display-sm">{p.weeks} {p.weeks === 1 ? 'week' : 'weeks'}</h2>
-      <ol className="mt-3 space-y-3">
+      <ol className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-3">
         {Array.from({ length: p.weeks }, (_, i) => i + 1).map((n) => {
           const own = built.has(n);
           const shown = sessionsForWeek(c.sessions, p.id, n);
           const repeats = !own && shown.length ? shown[0].week : null;
+          const here = groupsOn(n);
           return (
             // A built week is a card; one that only repeats (or is empty) is
             // a dashed slot on the page, so the built ones stand out.
-            <li key={n} id={`week-${n}`} className={own ? 'card p-5' : 'rounded-large-increased border border-dashed border-outline-variant p-5'}>
-              <div className="flex items-baseline justify-between gap-3">
-                <div className="h-card">Week {n}</div>
-                <span className="text-body-sm text-on-surface-variant">
+            <li key={n} id={`week-${n}`} className={`flex flex-col overflow-hidden rounded-[24px] ${own ? 'card' : 'border border-dashed border-outline-variant'}`}>
+              {/* Where a group is now, as the one block of colour. */}
+              <div className={`flex items-baseline justify-between gap-3 px-5 ${here.length ? 'border-b border-brand-edge bg-surface-brand py-4 text-on-surface-brand' : 'pt-5'}`}>
+                <div className="min-w-0">
+                  <h3 className={here.length ? 'loud text-display' : 'h-card'}>Week {n}</h3>
+                  {!!here.length && <p className="mt-1 text-body-sm font-semibold text-on-surface-brand-variant"><span className="sr-only">On it now: </span>{here.join(', ')}</p>}
+                </div>
+                <span className={`shrink-0 text-body-sm ${here.length ? 'text-on-surface-brand-variant' : 'text-on-surface-variant'}`}>
                   {own ? `${shown.length} ${shown.length === 1 ? 'session' : 'sessions'}` : repeats ? `Repeats week ${repeats}` : 'Nothing yet'}
                 </span>
               </div>
               {own && (
-                <ul className="mt-3 divide-y divide-hairline border-t border-outline-variant">
+                <ul className={`mx-5 divide-y divide-hairline ${here.length ? 'mt-1' : 'mt-3 border-t border-hairline'}`}>
                   {shown.map((s) => {
                     const mins = s.drill_ids.reduce((a, d) => a + (drills.get(d)?.minutes ?? 0), 0);
                     return (
@@ -145,7 +155,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
               )}
               {/* Text, not pills: six weeks of buttons was a column of them.
                   An empty program's week 1 keeps a button: it's where to start. */}
-              <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 px-5 pb-5 pt-3">
                 {repeats
                   ? <CopyWeek programId={p.id} from={repeats} to={n} label={`Change week ${n}`} onNow={onWeek(n)} />
                   : <Link href={`/coach/programs/${p.id}/session?week=${n}`} className={!built.size && n === 1 ? 'btn-ghost btn-sm pressable' : TEXT_ACTION}>
@@ -159,7 +169,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
       </ol>
 
       {/* The same opener as a group's settings. */}
-      <div className="mt-9">
+      <div className="mt-9 lg:max-w-2xl">
         <Disclose label="Name, length and description"><ProgramForm program={p} solo={players} /></Disclose>
       </div>
     </div>

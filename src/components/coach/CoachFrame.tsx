@@ -33,7 +33,9 @@ const WIDE = [/^\/coach$/, /^\/coach\/week$/, /^\/coach\/groups$/, /^\/coach\/co
   // One group: its week beside its details, as a player's page is. Not /new, which is a form.
   /^\/coach\/groups\/(?!new$)[^/]+$/,
   // The session builder: the session beside the drills to put in it.
-  /^\/coach\/sessions\/[^/]+$/, /^\/coach\/programs\/[^/]+\/session$/];
+  /^\/coach\/sessions\/[^/]+$/,
+  // A program: its weeks in columns.
+  /^\/coach\/programs\/(?!new$)[^/]+$/, /^\/coach\/programs\/[^/]+\/session$/];
 
 function isOn(path: string, match: readonly string[]) {
   return match.some((m) => m === '/coach' ? path === '/coach' : path === m || path.startsWith(`${m}/`));

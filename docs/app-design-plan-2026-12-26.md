@@ -10,7 +10,7 @@ December 26, 2026. Built from two separate audits (one per side), run against co
 
 ---
 
-**Status, December 28:** Runs 0 to 4 are built, and the player half of Run 6. Left out of Run 4: Speed's own block and year tiles, since Speed is now off unless a trainer turns it on. Still to do: Run 5 and the trainer half of Run 6 (setup, empty states, dialogs, billing, Colors and logo).
+**Status, December 28:** Runs 0 to 5 are built, and the player half of Run 6. Left out of Run 4: Speed's own block and year tiles, since Speed is now off unless a trainer turns it on. Still to do: the trainer half of Run 6 (setup, empty states, dialogs, billing, Colors and logo).
 
 ## The idea
 

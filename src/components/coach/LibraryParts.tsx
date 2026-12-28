@@ -48,16 +48,11 @@ export function Thumb({ url }: { url: string | null }) {
   );
 }
 
-/**
- * A program's first letter on a colour of its own, from its id: the same one
- * every time, so a program is known by sight in the list. Dark enough for
- * white type.
- */
-export function ProgramTile({ id, name }: { id: string; name: string }) {
-  let h = 0;
-  for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) % 360;
+/** A program's first letter on the academy's own colour, so a program's row is told from a session's. */
+export function ProgramTile({ name }: { name: string }) {
   return (
-    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-medium font-brand text-body-lg font-extrabold text-white"
-          style={{ background: `hsl(${h} 45% 38%)` }}>{name.trim().charAt(0).toUpperCase()}</span>
+    <span aria-hidden="true" className="loud flex h-9 w-9 shrink-0 items-center justify-center rounded-medium border border-brand-edge bg-surface-brand text-title-lg text-on-surface-brand">
+      {name.trim().charAt(0)}
+    </span>
   );
 }

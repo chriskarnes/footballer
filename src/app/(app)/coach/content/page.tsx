@@ -54,7 +54,7 @@ export default async function ProgramsPage() {
         {programs.length ? (
           <LibraryTable cols={['Program', 'Sessions', 'Length', 'Followed by']} noun={['program', 'programs']} widths={['w-[36%]', 'w-[16%]', 'w-[22%]']}
                         rows={programs.map((p) => ({
-                          id: p.id, href: `/coach/programs/${p.id}`, name: p.name, mark: <ProgramTile key="mark" id={p.id} name={p.name} />,
+                          id: p.id, href: `/coach/programs/${p.id}`, name: p.name, mark: <ProgramTile key="mark" name={p.name} />,
                           madeOf: p.madeOf,
                           size: p.length, used: p.followed || 'No one yet',
                         }))} />
