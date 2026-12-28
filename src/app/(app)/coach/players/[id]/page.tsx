@@ -15,6 +15,7 @@ import { soccerLabel } from '@/lib/soccer-days';
 import { buildWeek, firstFreeDay, isBuilt, programWeek, setItems, teamDays } from '@/lib/academy-week';
 import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
 import { nudgeDraft } from '@/lib/nudge';
+import { loadNudged } from '@/lib/nudged-server';
 import { PageHead } from '@/components/coach/PageHead';
 import { TESTS, fmtTest } from '@/lib/speed';
 import { shortDate } from '@/lib/dates';
@@ -52,7 +53,7 @@ export default async function PlayerPage({ params }: {
   // One round for everything: the player is handed the content's promise,
   // and the roster marks no longer wait until the rest is in.
   const contentP = loadContent(db, academy.id);
-  const [content, { players, error }, { data: notes }, { data: runsRaw }, { data: speedRaw }, { terms, marks }] = await Promise.all([
+  const [content, { players, error }, { data: notes }, { data: runsRaw }, { data: speedRaw }, { terms, marks }, nudged] = await Promise.all([
     contentP,
     loadPlayers(db, academy, { player: id, days: READ_DAYS, content: contentP }),
     db.from('note_recipients')
@@ -63,6 +64,7 @@ export default async function PlayerPage({ params }: {
     // Their Speed test days, from their account (0024). Before that, nothing.
     db.rpc('academy_player_speed_tests', { p_academy: academy.id, p_player: id }).then((r) => r, () => ({ data: null })),
     rosterMarks(db, academy.id),
+    loadNudged(db, academy, id),
   ]);
   const tests = (Array.isArray(speedRaw) ? speedRaw : []) as { date: string; values: Record<string, number> }[];
   const runs: Record<string, { feel: 'easy' | 'right' | 'hard' | null }> = {};
@@ -106,7 +108,7 @@ export default async function PlayerPage({ params }: {
   const [latest, ...older] = sentNotes;
 
   return (
-    <NoteProvider only players={[{ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, pr) }]}>
+    <NoteProvider only players={[{ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, pr, p.next) }]}>
     <div className="animate-pop">
       <PageHead back={{ href: '/coach', label: 'Players' }}
                 title={<span className="flex items-center gap-3.5"><Avatar name={p.name} className="h-12 w-12 text-title" /><span className="min-w-0">{p.name}</span></span>}
@@ -127,6 +129,7 @@ export default async function PlayerPage({ params }: {
             {mark?.canTrain && mark.attention && <span className="inline-block rounded-full border border-on-surface px-2.5 py-0.5 text-caption font-semibold text-on-surface">{mark.label}</span>}
           </span>
           {line && <span>{line}</span>}
+          {tagged && nudged.lines.has(p.user_id) && <span>{nudged.lines.get(p.user_id)}</span>}
         </span>
       </PageHead>
      <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)] xl:gap-x-10">

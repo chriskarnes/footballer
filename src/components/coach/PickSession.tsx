@@ -1,5 +1,6 @@
 'use client';
 import { offline } from '@/lib/plain-error';
+import { useUnsaved } from '@/lib/unsaved';
 import { useState, useTransition } from 'react';
 import { placeSessions } from '@/app/(app)/coach/content-actions';
 import { SearchBox } from '@/components/SearchBox';
@@ -18,6 +19,7 @@ export function PickSession({ programId, week, sessions }: { programId: string; 
   const [busy, start] = useTransition();
   // In the order ticked: that's the order they go into the week.
   const [picked, setPicked] = useState<string[]>([]);
+  useUnsaved(!!picked.length);
   const [err, setErr] = useState('');
   const flip = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const [q, setQ] = useState('');

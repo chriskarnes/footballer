@@ -1279,8 +1279,10 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
    which would otherwise trap anything fixed — and gets focus trapping, Escape
    and the backdrop for free. Bottom-anchored, at the page's own width, the
    same place the install sheet rises from. */
+/* !important: inside a space-y-* stack, that utility's margin-top won, and
+   the sheet opened at the top of the screen. */
 .confirm-sheet {
-  margin: auto auto 0; width: 100%; max-width: 32rem;
+  margin: auto auto 0 !important; width: 100%; max-width: 32rem;
   max-height: none; border: 0; background: transparent; color: inherit;
   padding: 0 16px max(20px, env(safe-area-inset-bottom));
 }
@@ -1288,7 +1290,7 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
 /* From 640px, centred like the note dialog: a sheet glued to the bottom of
    a laptop screen is far from the button that opened it. */
 @media (min-width: 640px) {
-  .confirm-sheet { margin: auto; padding: 24px; }
+  .confirm-sheet { margin: auto !important; padding: 24px; }
 }
 
 /* The note dialog — <NoteProvider />. The same native <dialog>, but it holds

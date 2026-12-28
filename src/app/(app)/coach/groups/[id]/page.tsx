@@ -17,6 +17,7 @@ import { Avatar } from '@/components/Avatar';
 import { PageHead } from '@/components/coach/PageHead';
 import { rosterMarks } from '@/lib/membership-server';
 import { nudgeDraft } from '@/lib/nudge';
+import { loadNudged } from '@/lib/nudged-server';
 
 export const metadata = { title: 'Group', robots: { index: false } };
 
@@ -52,10 +53,11 @@ export default async function GroupPage({ params, searchParams }: {
   const contentP = loadContent(db, academy.id);
   // What was added for the whole group this week (0045), one entry for each
   // time it was added: one insert, so one created_at. Before 0045, none.
-  const [c, { players, error }, { marks }, { data: pushedRaw }] = await Promise.all([
+  const [c, { players, error }, { marks }, { data: pushedRaw }, nudged] = await Promise.all([
     contentP, loadPlayers(db, academy, { content: contentP }), rosterMarks(db, academy.id),
     db.from('player_week_sessions').select('id, user_id, name, weekday, created_at')
       .eq('academy_id', academy.id).eq('group_id', id).eq('made_by', 'added').eq('week_of', thisMonday).order('created_at'),
+    loadNudged(db, academy),
   ]);
   const g = c.groups.find((x) => x.id === id);
   if (!g) notFound();
@@ -105,7 +107,7 @@ export default async function GroupPage({ params, searchParams }: {
   const behind = g.archived ? [] : training.filter((p) => !p.progress.nothingSet && p.progress.status !== 'good');
   const LOUD = `${ending?.ended ? 'btn-ghost' : 'btn-primary'} btn-sm pressable`;
   const nudgeAll = behind.length > 1
-    ? <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))} className={LOUD} />
+    ? <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress, p.next), nudged: nudged.lines.get(p.user_id), fresh: nudged.fresh.has(p.user_id) }))} className={LOUD} />
     : behind.length && behind[0].progress.status === 'warn'
       ? <NoteButton to={behind[0].user_id} kind="nudge" className={LOUD}>Nudge {behind[0].first}</NoteButton>
       : null;
@@ -139,7 +141,7 @@ export default async function GroupPage({ params, searchParams }: {
   }));
 
   return (
-    <NoteProvider players={players.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress) }))} groups={noteGroups}>
+    <NoteProvider players={players.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress, p.next) }))} groups={noteGroups}>
     <div className="animate-pop">
       <PageHead back={{ href: '/coach/groups', label: 'Groups' }}
                 title={<span className="flex flex-wrap items-center gap-x-3 gap-y-1">{g.name}{g.archived && <span className="rounded-full bg-surface-container-high px-2.5 py-0.5 text-caption font-semibold text-on-surface-variant">Finished</span>}</span>}
@@ -176,6 +178,7 @@ export default async function GroupPage({ params, searchParams }: {
                     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-body-sm text-on-surface-variant">
                       {out ? <InactiveTag /> : <><StatusTag status={p.progress.nothingSet ? 'none' : p.progress.status}>{p.progress.reason}</StatusTag>{detail && <span>{detail}</span>}</>}
                     </span>
+                    {!out && nudged.lines.has(p.user_id) && <span className="mt-1 block text-body-sm text-on-surface-variant">{nudged.lines.get(p.user_id)}</span>}
                     {!out && onCustom.has(p.user_id) && <span className="mt-1 block text-body-sm text-on-surface-variant">{CUSTOM_NOTE}</span>}
                     </span>
                   </Link>

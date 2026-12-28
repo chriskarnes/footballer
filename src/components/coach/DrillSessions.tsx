@@ -1,5 +1,6 @@
 'use client';
 import { offline } from '@/lib/plain-error';
+import { useUnsaved } from '@/lib/unsaved';
 import Link from 'next/link';
 import { useToast } from '@/components/coach/Toast';
 import { useState, useTransition } from 'react';
@@ -32,6 +33,7 @@ export function DrillSessions({ drillId, library = [], programs, fresh }: {
   const router = useRouter();
   const toast = useToast();
   const changed = on.size !== saved.size || [...on].some((id) => !saved.has(id));
+  useUnsaved(changed);
 
   const flip = (id: string) => setOn((xs) => { const n = new Set(xs); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const save = () => start(async () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nudgedLines } from '../src/lib/nudged';
+import { justNudged, nudgedLines } from '../src/lib/nudged';
 
 // Thursday 2026-11-19; this week from Mon 16, last week from Mon 9.
 const TODAY = '2026-11-19';
@@ -25,4 +25,14 @@ test('the latest nudge, this week or last, with whether it was seen', () => {
 test('the day is the academy’s, not UTC’s', () => {
   // 02:00 UTC Wednesday is Tuesday evening in New York.
   assert.equal(nudgedLines([row('a', '2026-11-18T02:00:00Z')], TODAY, 'America/New_York').get('a'), 'Nudged Tue');
+});
+
+test('nudged today or yesterday is too fresh to nudge again', () => {
+  const rows = [
+    row('today', '2026-11-19T15:00:00Z'), row('yesterday', '2026-11-18T15:00:00Z'),
+    row('before', '2026-11-17T15:00:00Z'), row('note', '2026-11-19T15:00:00Z', null, 'note'),
+    // The latest one counts, not the first.
+    row('twice', '2026-11-10T15:00:00Z'), row('twice', '2026-11-19T09:00:00Z'),
+  ];
+  assert.deepEqual([...justNudged(rows, TODAY, 'UTC')].sort(), ['today', 'twice', 'yesterday']);
 });

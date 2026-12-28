@@ -13,12 +13,17 @@ import { useToast } from './Toast';
  * week's line under the title), so `className` styles it to fit there.
  */
 export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', label }: {
-  people: { id: string; name: string; body: string }[]; className?: string;
+  people: { id: string; name: string; body: string;
+    /** "Nudged Tue · seen", if they were lately. */
+    nudged?: string | null;
+    /** Nudged today or yesterday: starts unticked, so nobody gets two in a row by accident. */
+    fresh?: boolean }[]; className?: string;
   /** "Nudge all" by default, with the count. */
   label?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [skip, setSkip] = useState<Set<string>>(new Set());
+  const rested = () => new Set(people.filter((p) => p.fresh).map((p) => p.id));
+  const [skip, setSkip] = useState<Set<string>>(rested);
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();
   const ref = useRef<HTMLDialogElement>(null);
@@ -44,14 +49,14 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
       setErr(r.error);
       return;
     }
-    close(); setSkip(new Set());
+    close();
     toast(`Nudged ${r.sent} ${r.sent === 1 ? 'player' : 'players'}.`);
   });
 
   if (people.length < 2) return null;
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>{label ?? `Nudge all ${people.length}`}</button>
+      <button type="button" className={className} onClick={() => { setSkip(rested()); setOpen(true); }}>{label ?? `Nudge all ${people.length}`}</button>
       <dialog ref={ref} className="note-dialog" aria-labelledby="nudge-all-title"
               onCancel={(e) => { e.preventDefault(); close(); }}
               {...backdrop}>
@@ -59,8 +64,8 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
           // The list scrolls, not the panel: Send stays in view however many there are.
           <div className="note-panel flex flex-col overflow-hidden">
             <h2 id="nudge-all-title" className="h-card text-display-sm">Nudge {going.length} {going.length === 1 ? 'player' : 'players'}</h2>
-            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4">
-              <p className="text-body text-on-surface-variant">Each gets their own note. Untick anyone to leave out.</p>
+            <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+              <p className="text-body text-on-surface-variant">{people.some((p) => p.fresh) ? 'Anyone nudged since yesterday starts unticked.' : 'Each gets their own note. Untick anyone to leave out.'}</p>
               <button type="button" onClick={() => setSkip(going.length ? new Set(people.map((p) => p.id)) : new Set())}
                       className="min-h-11 text-body-sm font-semibold text-on-surface underline underline-offset-4">
                 {going.length ? 'Untick all' : 'Tick all'}
@@ -73,7 +78,7 @@ export function NudgeAll({ people, className = 'btn-ghost btn-sm pressable', lab
                     <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-primary" checked={!skip.has(p.id)}
                            onChange={() => setSkip((s) => { const n = new Set(s); if (n.has(p.id)) n.delete(p.id); else n.add(p.id); return n; })} />
                     <span className={`min-w-0 ${skip.has(p.id) ? 'opacity-50' : ''}`}>
-                      <span className="block text-body font-bold text-on-surface">{p.name}</span>
+                      <span className="block text-body font-bold text-on-surface">{p.name}{p.nudged && <span className="font-medium text-on-surface-variant"> · {p.nudged}</span>}</span>
                       <span className="mt-0.5 block text-body-sm leading-snug text-on-surface-variant">{p.body}</span>
                     </span>
                   </label>

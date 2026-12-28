@@ -43,6 +43,8 @@ export function ProgramSetup({ userId, first, groups, finished = 0, programs, ow
   const [program, setProgram] = useState('');
   // Stopping takes their sessions away from this week on: asked first.
   const [stopping, setStopping] = useState<{ program_id: string; label: string } | null>(null);
+  // So does taking them out of a group. Putting them in stays one tap.
+  const [leaving, setLeaving] = useState<{ id: string; name: string } | null>(null);
   const left = programs.filter((p) => !own.some((o) => o.program_id === p.id));
 
   return (
@@ -52,8 +54,8 @@ export function ProgramSetup({ userId, first, groups, finished = 0, programs, ow
         {groups.length ? (
           <div className="flex flex-wrap gap-2">
             {groups.map((g) => (
-              <Chip key={g.id} on={g.member} disabled={busy} onClick={() => run(() => setMembership(g.id, userId, !g.member), undefined,
-                g.member ? `${first} is out of ${g.name}.` : `${first} is in ${g.name}.`)}>{g.name}</Chip>
+              <Chip key={g.id} on={g.member} disabled={busy} onClick={() => (g.member ? setLeaving(g)
+                : run(() => setMembership(g.id, userId, true), undefined, `${first} is in ${g.name}.`))}>{g.name}</Chip>
             ))}
           </div>
         ) : finished ? (
@@ -92,6 +94,10 @@ export function ProgramSetup({ userId, first, groups, finished = 0, programs, ow
         ) : !programs.length && <p className="text-body text-on-surface-variant">Just for {first}, apart from any group. <Link href="/coach/programs/new" className="font-semibold text-on-surface underline underline-offset-4">Make a program</Link> first.</p>}
       </section>
       <Err err={err} />
+      <ConfirmSheet open={!!leaving} busy={busy} title={`Take ${first} out of ${leaving?.name ?? ''}?`} confirmLabel="Take out"
+        body={`${first} stops getting ${leaving?.name ?? ''}’s sessions. What they’ve done stays in their history, and you can add them back.`}
+        onCancel={() => setLeaving(null)}
+        onConfirm={() => leaving && run(() => setMembership(leaving.id, userId, false), undefined, `${first} is out of ${leaving.name}.`, () => setLeaving(null))} />
       <ConfirmSheet open={!!stopping} busy={busy} title={`Stop ${stopping?.label ?? ''}?`} confirmLabel="Stop program"
         body={`${first} stops getting its sessions from this week on. What they’ve done stays in their history.`}
         onCancel={() => setStopping(null)}

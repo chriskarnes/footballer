@@ -11,9 +11,11 @@ import { useBackdropClose } from '@/lib/use-backdrop-close';
  * onCancel; nothing closes it silently. See .confirm-sheet in globals.css.
  */
 export function ConfirmSheet({
-  open, title, body, confirmLabel, busy, onConfirm, onCancel,
+  open, title, body, confirmLabel, cancelLabel = 'Cancel', busy, onConfirm, onCancel,
 }: {
   open: boolean; title: string; body?: React.ReactNode; confirmLabel: string;
+  /** What not doing it is called, when Cancel could be read as either. */
+  cancelLabel?: string;
   busy?: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -35,7 +37,7 @@ export function ConfirmSheet({
           <h2 id="confirm-sheet-title" className="h-card text-display-sm">{title}</h2>
           {body && <div className="mt-2 text-body leading-snug text-on-surface-variant">{body}</div>}
           <div className="mt-5 flex gap-2.5">
-            <button type="button" onClick={onCancel} className="btn-ghost min-h-13 flex-1">Cancel</button>
+            <button type="button" onClick={onCancel} className="btn-ghost min-h-13 flex-1">{cancelLabel}</button>
             <button type="button" onClick={onConfirm} disabled={busy}
                     className="btn-primary pressable flex-1">
               {busy ? 'One moment…' : confirmLabel}

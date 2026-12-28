@@ -8,13 +8,14 @@ import { PlayersHead } from '@/components/coach/PlayersHead';
 import { NoteProvider } from '@/components/coach/NoteDialog';
 import { NudgeAll } from '@/components/coach/NudgeAll';
 import { nudgeDraft } from '@/lib/nudge';
+import { loadNudged } from '@/lib/nudged-server';
 import { StatusDot } from '@/components/coach/WeekDots';
 import { loadContent } from '@/lib/academy-data';
 import { setItems, teamDays } from '@/lib/academy-week';
 import { loadPlayers } from '@/lib/coach-data';
 import { LoadFailed } from '@/components/coach/LoadFailed';
 import { Empty } from '@/components/coach/Empty';
-import { addDays, byAttention, detailOf, localDate, mondayOf, weekdayOf } from '@/lib/progress';
+import { addDays, byAttention, detailOf, localDate, mondayOf, trainedCount, weekdayOf } from '@/lib/progress';
 
 export const metadata = { title: 'This week', robots: { index: false } };
 
@@ -48,9 +49,10 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const { group } = await searchParams;
   // One round: the players are handed the content's promise.
   const contentP = loadContent(db, academy.id);
-  const [content, { players: all, error }, { marks }, { data: invite }] = await Promise.all([
+  const [content, { players: all, error }, { marks }, { data: invite }, nudged] = await Promise.all([
     contentP, loadPlayers(db, academy, { content: contentP }), rosterMarks(db, academy.id),
     db.from('academy_invites').select('code').eq('academy_id', academy.id).eq('role', 'player').maybeSingle(),
+    loadNudged(db, academy),
   ]);
   if (error) return <LoadFailed title="This week" path="/coach/week" />;
   // Inactive (switched off, or free days over with nothing paying), as on
@@ -78,9 +80,9 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   // line's action), a note to anyone who can open the app.
   const training = players.filter((p) => !off(p.user_id));
   const behind = training.filter((p) => !p.progress.nothingSet && p.progress.status !== 'good');
-  const trained = training.filter((p) => (p.progress.weeks[3]?.done ?? 0) > 0 || p.progress.minutesThisWeek > 0).length;
+  const { trained, when } = trainedCount(training.map((p) => p.progress));
   const reach = all.filter((p) => !off(p.user_id));
-  const notePlayers = reach.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress) }));
+  const notePlayers = reach.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress, p.next) }));
   const noteGroups = groups.map((g) => ({
     id: g.id, name: g.name,
     members: content.memberships.filter((m) => m.group_id === g.id && reach.some((p) => p.user_id === m.user_id)).map((m) => m.user_id),
@@ -92,8 +94,8 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
       <PlayersHead on="/coach/week" group={inGroup?.id} listed={!!players.length} anyone={!!all.length}
                    invite={invite?.code ? `/join/${invite.code}` : null}>
         <b className="font-semibold text-on-surface">{weekRange(monday)}.</b>
-        {!!training.length && <> {trained} of {training.length} trained so far.</>}
-        {behind.length > 1 && <> <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }))}
+        {!!training.length && <> {trained} of {training.length} trained {when === 'this week' ? 'so far' : when}.</>}
+        {behind.length > 1 && <> <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress, p.next), nudged: nudged.lines.get(p.user_id), fresh: nudged.fresh.has(p.user_id) }))}
           className="font-semibold text-on-surface underline underline-offset-4" /></>}
       </PlayersHead>
 

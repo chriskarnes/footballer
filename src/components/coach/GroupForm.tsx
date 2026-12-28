@@ -1,7 +1,8 @@
 'use client';
 import { guarded } from '@/lib/plain-error';
 import Link from 'next/link';
-import { startTransition, useActionState, useState } from 'react';
+import { startTransition, useActionState, useRef, useState } from 'react';
+import { useFormUnsaved } from '@/lib/unsaved';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { saveGroup } from '@/app/(app)/coach/content-actions';
 import { WEEKDAYS } from '@/lib/types';
@@ -22,6 +23,8 @@ export function GroupForm({ group, programs, today }: {
   group?: GroupRow; programs: { id: string; name: string; weeks: number }[]; today: string;
 }) {
   const [state, action, pending] = useActionState(guarded(saveGroup), null);
+  const form = useRef<HTMLFormElement>(null);
+  useFormUnsaved(form, { pending, failed: !!state && !state.ok });
   // A new start date on the same program moves everyone in the group to
   // another week (or past its end): asked first, naming both weeks.
   const [ask, setAsk] = useState<{ fd: FormData; title: string; body: string; yes: string } | null>(null);
@@ -56,7 +59,7 @@ export function GroupForm({ group, programs, today }: {
     startTransition(() => action(fd));
   };
   return (
-    <form onSubmit={submit} className="space-y-5">
+    <form ref={form} onSubmit={submit} className="space-y-5">
       <ConfirmSheet open={!!ask} title={ask?.title ?? ''} body={ask?.body} confirmLabel={ask?.yes ?? ''}
         onCancel={() => setAsk(null)}
         onConfirm={() => { const fd = ask!.fd; setAsk(null); startTransition(() => action(fd)); }} />

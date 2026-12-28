@@ -1,6 +1,7 @@
 'use client';
 import { guarded, offline } from '@/lib/plain-error';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
+import { hasUnsaved, useFormUnsaved } from '@/lib/unsaved';
 import { saveDrill, deleteDrill } from '@/app/(app)/coach/content-actions';
 import { FOCUS_LABELS, type FocusArea } from '@/lib/types';
 import { Chip } from '@/components/Chip';
@@ -38,6 +39,12 @@ export function DrillForm({ drill, back, onSaved, onCancel, others, titled }: {
   titled?: boolean;
 }) {
   const [state, action, pending] = useActionState(guarded(saveDrill), null);
+  const form = useRef<HTMLFormElement>(null);
+  const mine = useFormUnsaved(form, { pending, failed: !!state && !state.ok });
+  // Saving a drill leaves its page, where the sessions it's in are ticked and
+  // saved apart: ticks not saved yet are asked about first.
+  const [held, setHeld] = useState<FormData | null>(null);
+  const send = (fd: FormData) => { if (titled && hasUnsaved(mine)) setHeld(fd); else action(fd); };
   const handed = useRef<string | null>(null);
   useEffect(() => {
     if (onSaved && state?.ok && state.drill && handed.current !== state.drill.id) {
@@ -54,7 +61,11 @@ export function DrillForm({ drill, back, onSaved, onCancel, others, titled }: {
   const yt = youtubeId(video);
 
   return (
-    <form id={titled ? FORM_ID : undefined} onSubmit={keepOnError(action)} className="space-y-5">
+    <form ref={form} id={titled ? FORM_ID : undefined} onSubmit={keepOnError(send)} className="space-y-5">
+      <ConfirmSheet open={!!held} title="Save without the sessions?" cancelLabel="Keep editing" confirmLabel="Save drill"
+        body="The sessions you picked for this drill aren’t saved yet. Save those first to keep them."
+        onCancel={() => setHeld(null)}
+        onConfirm={() => { const fd = held!; setHeld(null); startTransition(() => action(fd)); }} />
       <input type="hidden" name="id" value={drill?.id ?? ''} />
       <input type="hidden" name="back" value={back} />
       {!titled && <Field label="Name"><input name="name" required maxLength={80} defaultValue={drill?.name} placeholder="e.g. Wall passes" /></Field>}

@@ -1,6 +1,7 @@
 'use client';
 import { guarded, offline } from '@/lib/plain-error';
-import { useActionState, useState } from 'react';
+import { useActionState, useRef, useState } from 'react';
+import { useFormUnsaved } from '@/lib/unsaved';
 import { saveProgram, deleteProgram } from '@/app/(app)/coach/content-actions';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
 import { useRouter } from 'next/navigation';
@@ -11,13 +12,15 @@ import { Field, FormError, keepOnError } from './Field';
  *  `solo` is how many players have this program on their own, outside a group. */
 export function ProgramForm({ program, solo = 0 }: { program?: { id: string; name: string; description: string | null; weeks: number }; solo?: number }) {
   const [state, action, pending] = useActionState(guarded(saveProgram), null);
+  const form = useRef<HTMLFormElement>(null);
+  useFormUnsaved(form, { pending, failed: !!state && !state.ok });
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const router = useRouter();
   const toast = useToast();
   const [gone, setGone] = useState('');
   return (
-    <form onSubmit={keepOnError(action)} className="card space-y-5 p-5">
+    <form ref={form} onSubmit={keepOnError(action)} className="card space-y-5 p-5">
       <Field label="Name"><input name="name" required maxLength={60} defaultValue={program?.name} placeholder="e.g. Ball Mastery Foundations" /></Field>
       <Field label="How many weeks?" hint="Weeks you don’t build repeat the one before.">
         <input name="weeks" type="number" inputMode="numeric" min={1} max={52} defaultValue={program?.weeks ?? 8} />

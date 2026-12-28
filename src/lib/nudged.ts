@@ -9,10 +9,12 @@ export type NudgeRow = { user_id: string; seen_at: string | null; notes: { kind:
 
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/** Each player's latest nudge since last Monday, as a short line. */
-export function nudgedLines(rows: NudgeRow[], today: string, tz: string): Map<string, string> {
-  const monday = mondayOf(today);
-  const from = addDays(monday, -7);
+/** When a nudge is too fresh to send another by default: sent today or yesterday. */
+const FRESH_DAYS = 1;
+
+/** Each player's latest nudge since last Monday. */
+function latestNudges(rows: NudgeRow[], today: string, tz: string): Map<string, NudgeRow> {
+  const from = addDays(mondayOf(today), -7);
   const latest = new Map<string, NudgeRow>();
   for (const r of rows) {
     if (r.notes?.kind !== 'nudge') continue;
@@ -20,8 +22,20 @@ export function nudgedLines(rows: NudgeRow[], today: string, tz: string): Map<st
     const had = latest.get(r.user_id);
     if (!had || had.notes!.created_at < r.notes.created_at) latest.set(r.user_id, r);
   }
+  return latest;
+}
+
+/** Players nudged today or yesterday: left out of Nudge all unless ticked. */
+export function justNudged(rows: NudgeRow[], today: string, tz: string): Set<string> {
+  const since = addDays(today, -FRESH_DAYS);
+  return new Set([...latestNudges(rows, today, tz)].filter(([, r]) => localDate(r.notes!.created_at, tz) >= since).map(([id]) => id));
+}
+
+/** Each player's latest nudge since last Monday, as a short line. */
+export function nudgedLines(rows: NudgeRow[], today: string, tz: string): Map<string, string> {
+  const monday = mondayOf(today);
   const out = new Map<string, string>();
-  for (const [id, r] of latest) {
+  for (const [id, r] of latestNudges(rows, today, tz)) {
     const on = localDate(r.notes!.created_at, tz);
     const day = on === today ? 'today' : on >= monday ? DAY[weekdayOf(on)] : `last ${DAY[weekdayOf(on)]}`;
     out.set(id, `Nudged ${day}${r.seen_at ? ' · seen' : ''}`);

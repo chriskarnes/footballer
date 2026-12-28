@@ -1,5 +1,6 @@
 'use client';
 import { offline } from '@/lib/plain-error';
+import { useUnsaved } from '@/lib/unsaved';
 import { useMemo, useState, useTransition } from 'react';
 import { saveSession, deleteSession, saveLibrarySession, deleteLibrarySession } from '@/app/(app)/coach/content-actions';
 import { ConfirmSheet } from '@/components/ConfirmSheet';
@@ -71,6 +72,7 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
     .sort((a, b) => a.name.localeCompare(b.name)), [given, made]);
   const [name, setName] = useState(session?.name ?? '');
   const [ids, setIds] = useState<string[]>(session?.drill_ids ?? []);
+  useUnsaved(name !== (session?.name ?? '') || ids.join() !== (session?.drill_ids ?? []).join());
   const [q, setQ] = useState('');
   const [err, setErr] = useState('');
   const [busy, start] = useTransition();

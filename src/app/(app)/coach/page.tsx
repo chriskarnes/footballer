@@ -13,10 +13,10 @@ import { JoinRequests, type JoinRequest } from '@/components/coach/JoinRequests'
 import { loadContent } from '@/lib/academy-data';
 import { loadPlayers } from '@/lib/coach-data';
 import { ago } from '@/lib/notes';
-import { byAttention, detailOf, localDate } from '@/lib/progress';
+import { byAttention, detailOf, localDate, trainedCount } from '@/lib/progress';
 import { NoteButton, NoteProvider } from '@/components/coach/NoteDialog';
 import { nudgeDraft } from '@/lib/nudge';
-import { nudgedLines, type NudgeRow } from '@/lib/nudged';
+import { loadNudged } from '@/lib/nudged-server';
 import { finishDay, PICK_LATER, programEnds, type ProgramEnd } from '@/lib/program-end';
 import { NudgeAll } from '@/components/coach/NudgeAll';
 import { PlayersHead } from '@/components/coach/PlayersHead';
@@ -52,7 +52,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   // The players are built from the content, so they're handed its promise.
   const today = localDate(new Date(), academy.timeZone);
   const contentP = loadContent(db, academy.id);
-  const [content, setup, { terms, marks }, billingRow, { players: all, error }, { data: invite }, { data: asking }, { data: me }, { data: nudges }] = await Promise.all([
+  const [content, setup, { terms, marks }, billingRow, { players: all, error }, { data: invite }, { data: asking }, { data: me }, nudged] = await Promise.all([
     contentP,
     readSetup(db, academy.id),
     // Who's paying, who isn't, and who's switched off (0038, 0040).
@@ -70,15 +70,11 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       .order('created_at', { ascending: true }),
     user ? db.from('profiles').select('display_name').eq('id', user.id).maybeSingle() : Promise.resolve({ data: null }),
     // Nudges sent since last Monday, and whether each was opened: "Nudged Tue · seen".
-    db.from('note_recipients').select('user_id, seen_at, notes!inner(kind, created_at, academy_id)')
-      .eq('notes.academy_id', academy.id).eq('notes.kind', 'nudge')
-      .gte('notes.created_at', new Date(Date.now() - 15 * 86400000).toISOString())
-      .then((r: { data: unknown }) => r, () => ({ data: null })),
+    loadNudged(db, academy),
   ]);
   const billing = terms?.mode === 'trainer_pays' ? billingRow : null;
   // A new academy's owner is led back to the checklist until it's done.
   const steps = role === 'owner' && setup.ready && !setup.done ? setupSteps(setup, content) : null;
-  const nudged = nudgedLines((nudges ?? []) as NudgeRow[], today, academy.timeZone);
   // A trainer invited in has no name yet; the owner gives theirs in setup.
   const askName = !steps && !me?.display_name;
   all.sort(byAttention);
@@ -112,9 +108,8 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   // "A session behind" is only true of players with a week set; a player
   // with none who's gone a few days without training is amber too.
   const oneBehind = behind.every((p) => p.progress.hasPlan);
-  // Any training this week counts (set sessions, Speed, their own).
-  const thisWeek = (p: (typeof players)[number]) => p.progress.weeks[3]?.done ?? 0;
-  const trained = training.filter((p) => thisWeek(p) > 0 || p.progress.minutesThisWeek > 0).length;
+  // Any training counts (set sessions, Speed, their own). Last week's, until someone has this week.
+  const { trained, when } = trainedCount(training.map((p) => p.progress));
   // "Show them": the list narrowed to the players with nothing set.
   const shown = unsetOnly && unset.length ? unset : players;
   const rows: RosterRow[] = shown.map((p) => {
@@ -123,7 +118,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       id: p.user_id, name: p.name, groups: p.groups,
       status: p.progress.status, reason: p.progress.reason, detail: detailOf(p.progress),
       count: p.progress.hasPlan && !p.progress.nothingSet ? `${p.progress.done} of ${p.progress.planned}` : null,
-      nothingSet: p.progress.nothingSet, nudged: nudged.get(p.user_id) ?? null, week: p.progress.week,
+      nothingSet: p.progress.nothingSet, nudged: nudged.lines.get(p.user_id) ?? null, week: p.progress.week,
       pay: m?.label ? { label: m.label, active: m.canTrain, attention: m.attention } : null,
     };
   });
@@ -142,7 +137,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   // What the note dialog needs: everyone it could go to, and who's in each group.
   // Not the players switched off: they can't open the app to read one.
   const reach = all.filter((p) => isActive(p.user_id));
-  const notePlayers = reach.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress) }));
+  const notePlayers = reach.map((p) => ({ id: p.user_id, name: p.name, nudge: nudgeDraft(p.first, p.progress, p.next) }));
   const noteGroups = groups.map((g) => ({
     id: g.id, name: g.name,
     members: content.memberships.filter((m) => m.group_id === g.id && reach.some((p) => p.user_id === m.user_id)).map((m) => m.user_id),
@@ -184,7 +179,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     }] : []),
     ...endRows,
   ];
-  const people = behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress) }));
+  const people = behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress, p.next), nudged: nudged.lines.get(p.user_id), fresh: nudged.fresh.has(p.user_id) }));
   const nudge: Row | null = !counted || !behind.length ? null : {
     key: 'nudge', kind: 'nudge',
     // Both counts when there are both, so they add up to the button's
@@ -219,8 +214,8 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
         <b className="font-semibold text-on-surface">{players.length === 1 ? 'Your one player is' : `All ${players.length} players are`} inactive.</b>
         {terms?.mode === 'players_pay' && <> <Link href="/coach/billing" className={linkCls}>Billing</Link> shows who hasn&rsquo;t paid.</>}
       </>
-    : calm ? <><b className="font-semibold text-on-surface">Everyone&rsquo;s on track.</b> {trained} of {training.length} trained this week.</>
-    : <b className="font-semibold text-on-surface">{trained} of {training.length} trained this week.</b>;
+    : calm ? <><b className="font-semibold text-on-surface">Everyone&rsquo;s on track.</b> {trained} of {training.length} trained {when}.</>
+    : <b className="font-semibold text-on-surface">{trained} of {training.length} trained {when}.</b>;
 
   return (
     <NoteProvider players={notePlayers} groups={noteGroups}>
@@ -243,7 +238,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
       {counted && (
         <p className="brand-card hidden flex-col justify-center px-6 py-6 lg:flex">
           <span className="loud text-[48px] leading-none">{trained} of {training.length}</span>
-          <span className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">trained this week</span>
+          <span className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">trained {when}</span>
         </p>
       )}
       <section aria-labelledby="needs-you" className="card peer hidden pb-1 pt-4 has-[li]:block">

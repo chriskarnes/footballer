@@ -9,6 +9,7 @@ import { removeLogo, resetBranding, saveBranding, uploadLogo } from '@/app/(app)
 import { ConfirmSheet } from './ConfirmSheet';
 import { offline } from '@/lib/plain-error';
 import { SaveBar } from './coach/SaveBar';
+import { useUnsaved } from '@/lib/unsaved';
 import { useToast } from './coach/Toast';
 
 /** 'none' is the monochrome app; 'custom' is two colours picked by hand. */
@@ -64,6 +65,7 @@ export function BrandingAdmin({ initial, academyName }: { initial: Branding | nu
   const dirty = name.trim() !== (initial?.name ?? '')
     || (colours?.primary ?? null) !== (initial?.primary ?? null)
     || (colours?.accent ?? null) !== (initial?.accent ?? null);
+  useUnsaved(dirty);
 
   function save() {
     setStatus(null);

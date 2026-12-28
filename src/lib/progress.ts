@@ -177,6 +177,17 @@ export function sinceLabel(days: number | null): string {
   return `${days} days ago`;
 }
 
+/**
+ * How many trained, for the trainer's headline: this week, or last week
+ * until someone has. "0 of 17 trained this week" was the biggest thing on
+ * the page every Monday morning, before anyone had a session to do.
+ */
+export function trainedCount(list: Pick<Progress, 'weeks' | 'minutesThisWeek'>[]): { trained: number; when: 'this week' | 'last week' } {
+  const now = list.filter((p) => (p.weeks[3]?.done ?? 0) > 0 || p.minutesThisWeek > 0).length;
+  return now ? { trained: now, when: 'this week' }
+    : { trained: list.filter((p) => (p.weeks[2]?.done ?? 0) > 0).length, when: 'last week' };
+}
+
 /** Worst first, then those with nothing set, then the longest silence, then by name. */
 export function byAttention<T extends { progress: Progress; name: string }>(a: T, b: T) {
   const rank = (p: Progress) => (p.nothingSet ? 2 : { bad: 0, warn: 1, good: 3 }[p.status]);

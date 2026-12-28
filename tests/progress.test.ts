@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { detailOf, progress, type PlanDay } from '../src/lib/progress';
+import { detailOf, progress, type PlanDay, trainedCount } from '../src/lib/progress';
 import { nudgeDraft } from '../src/lib/nudge';
 
 const now = new Date('2026-11-18T18:00:00Z'); // a Wednesday
@@ -63,8 +63,15 @@ test('done ahead this week doesn’t cancel what was skipped last week', () => {
 });
 
 test('the nudge counts the same sessions, without saying "this week"', () => {
-  const body = nudgeDraft('Noah', { daysSince: 2, missed: 3 });
+  const body = nudgeDraft('Noah', { daysSince: 2, missed: 3 }, { day: 'today' });
   assert.match(body, /3 sessions to catch up on\./);
   assert.doesNotMatch(body, /this week/);
-  assert.match(nudgeDraft('Noah', { daysSince: 7, missed: 0 }), /been a little while/);
+  assert.match(nudgeDraft('Noah', { daysSince: 7, missed: 0 }, null), /been a little while/);
+});
+
+test('the headline is last week’s until someone trains', () => {
+  const w = (last: number, now: number, minutesThisWeek = 0) => ({ minutesThisWeek, weeks: [0, 0, last, now].map((done) => ({ monday: '', done, planned: null })) });
+  assert.deepEqual(trainedCount([w(2, 0), w(0, 0)]), { trained: 1, when: 'last week' });
+  assert.deepEqual(trainedCount([w(2, 0), w(3, 1)]), { trained: 1, when: 'this week' });
+  assert.deepEqual(trainedCount([w(2, 0, 12)]), { trained: 1, when: 'this week' });
 });

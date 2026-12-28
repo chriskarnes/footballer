@@ -1,8 +1,9 @@
 import 'server-only';
 import type { Academy } from './branding-server';
-import { addDays, localDate, progress, type Done, type PlanDay, type Progress } from './progress';
+import { upNext, type UpNext } from './nudge';
+import { addDays, localDate, progress, weekdayOf, type Done, type PlanDay, type Progress } from './progress';
 import { loadCompletions, loadContent, type AcademyContent, type CompletionRun } from './academy-data';
-import { asPlanDays, buildWeek, nothingSetIn, setItems, type WeekItem } from './academy-week';
+import { asPlanDays, buildWeek, nothingSetIn, setItems, teamDays, type WeekItem } from './academy-week';
 import { plain } from '@/lib/plain-error';
 
 /** One player as academy_players() returns them. */
@@ -12,7 +13,9 @@ type Raw = {
   plan_days: PlanDay[]; last_done: string | null; done: Done[];
 };
 
-export type Player = Raw & { name: string; first: string; progress: Progress; week: WeekItem[]; groups: string[] };
+export type Player = Raw & { name: string; first: string; progress: Progress; week: WeekItem[]; groups: string[];
+  /** What a nudge can point them at (lib/nudge). */
+  next: UpNext };
 
 /** The name a trainer knows them by: their own, or the front of their email. */
 export function nameOf(r: { display_name: string | null; email: string | null }) {
@@ -53,10 +56,13 @@ export async function loadPlayers(db: any, academy: Academy, opts: { player?: st
     // further back. Without it, Monday wiped a skipped week to "On track".
     const carried = setItems(buildWeek({ userId: r.user_id, today: addDays(today, -7), tz: academy.timeZone, ...content, completions }))
       .filter((i) => !i.done).length;
-    const groups = content.groups.filter((g) => !g.archived
-      && content.memberships.some((m) => m.group_id === g.id && m.user_id === r.user_id)).map((g) => g.name);
+    const inGroups = content.groups.filter((g) => !g.archived
+      && content.memberships.some((m) => m.group_id === g.id && m.user_id === r.user_id));
+    const groups = inGroups.map((g) => g.name);
     return {
       ...r, name, first: name.split(/\s+/)[0], week, groups,
+      next: upNext(week, weekdayOf(today), teamDays(content.schedules.find((x) => x.user_id === r.user_id)),
+        inGroups.flatMap((g) => (g.meets_weekday === null ? [] : [g.meets_weekday]))),
       // "x of y" is the trainer's week, counted as the player's Train counts
       // it: their own library plan and their Speed or free sessions are
       // training (last trained, minutes, history), not what was set.

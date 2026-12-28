@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { saveDefaults, savePlayerOptions } from '@/app/(app)/coach/plan-actions';
 import { setListed } from '@/app/(app)/coach/setup/actions';
 import { offline } from '@/lib/plain-error';
+import { useUnsaved } from '@/lib/unsaved';
 import { useToast } from './Toast';
 import { Listing } from './Setup';
 
@@ -49,6 +50,7 @@ export function SettingsForm({ initial, children }: { initial: SettingsValues; c
   const [saving, start] = useTransition();
   const changed = (keys: readonly (keyof SettingsValues)[]) => keys.some((k) => values[k] !== saved[k]);
   const dirty = changed([...DEFAULTS, ...PLAYERS, 'listed']);
+  useUnsaved(dirty);
 
   const save = () => start(async () => {
     setError('');
