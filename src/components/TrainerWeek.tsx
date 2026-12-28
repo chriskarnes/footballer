@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import { getTrainer, type MyWeek } from '@/lib/player-week';
-import { getUnread } from '@/lib/notes';
+import { ago, getUnread } from '@/lib/notes';
+import { dayKind, dayTitle, isRecent } from '@/lib/train-day';
 import { MoveDay } from './MoveDay';
 import { setItems } from '@/lib/academy-week';
 import { SoccerDaysPanel } from './SoccerDays';
+import { meetDays, nextMeeting } from '@/lib/next-meeting';
 import { AddSession } from './AddSession';
 import { Avatar } from './Avatar';
 import { BandTag, BandTitle, BrandBand } from './BrandBand';
 import { StartLink } from './StartLink';
 import { TickMark } from './TickMark';
 import { SpeedInvite } from './SpeedInvite';
-import { nextMeeting } from '@/lib/next-meeting';
 import { speedAllowed } from '@/lib/speed-gate';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -34,17 +35,18 @@ const Tick = ({ className }: { className: string }) => (
  *
  * With the week done, the band says so and has the one way on: a bonus
  * session if their trainer allows extras and there's one left, else Speed if
- * their trainer offers it. No week strip then; seven ticks would only say
+ * their trainer has it on and today is free. No week strip then; seven ticks would only say
  * "done" again. On a game day it's rest instead.
  *
  * With nothing left for today but more to come, it's "Done for today!" (or
- * "Rest day", "Game day") and when the next one is, with no Start: a session
- * headlined with a big Start read as "do this now", even with Thursday in
- * small print above it. The week below still opens any of them.
+ * what today is: a rest, practice, a game, their trainer) and when the next
+ * one is, with no Start: a session headlined with a big Start read as "do
+ * this now", even with Thursday in small print above it. A quiet "Do it
+ * today" is there for a player who wants to, except on a game day.
  */
 export async function TrainerWeek({ week }: { week: MyWeek }) {
   const { items, today, schedule } = week;
-  const [trainer, unread, speed] = await Promise.all([getTrainer().catch(() => null), getUnread(), speedAllowed().catch(() => true)]);
+  const [trainer, unread, speed] = await Promise.all([getTrainer().catch(() => null), getUnread(), speedAllowed()]);
   // The set sessions, as the trainer's pages count them: not extras.
   const set = setItems(items);
   const done = set.filter((i) => i.done).length;
@@ -65,7 +67,8 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
   // Only a set session is missed; an extra from an earlier day is just this week's.
   const extraLate = !!next && next.weekday < today && !set.includes(next);
   const weekDone = !next && items.length > 0;
-  const gameDay = !!schedule?.games.includes(today);
+  const kind = dayKind(today, schedule, week.groups);
+  const gameDay = kind === 'game';
   // Nothing left for today; the next one is on a later day.
   const later = !!next && next.weekday > today;
   const nextDay = next ? (next.weekday === today + 1 ? 'tomorrow' : DAYS[next.weekday]) : '';
@@ -78,7 +81,8 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
   // The trainer's words for the band: a note they sent, newest unread first,
   // else what they said about this session. A note from another trainer
   // here gets that trainer's initial, not the owner's photo.
-  const note = unread[0] ?? null;
+  // One over a week old has had its turn here: it stays on Me.
+  const note = unread.find((n) => isRecent(n.at)) ?? null;
   // What they said about a later day's session waits for that day.
   const said = note ? note.body : later ? null : next?.note ?? null;
   const author = note ? note.author : trainer?.name ?? null;
@@ -91,7 +95,7 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
       <BrandBand compact>
         <BandTag>{when}</BandTag>
         {weekDone ? <DoneTitle>Week done!</DoneTitle>
-          : later ? (doneToday ? <DoneTitle>Done for today!</DoneTitle> : <BandTitle>{gameDay ? 'Game day' : 'Rest day'}</BandTitle>)
+          : later ? (doneToday ? <DoneTitle>Done for today!</DoneTitle> : <BandTitle>{dayTitle(kind, trainer?.name ?? null)}</BandTitle>)
           : <BandTitle>{next ? next.title : 'Nothing yet'}</BandTitle>}
         {later && next ? (
           <p className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">
@@ -106,7 +110,8 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
         {/* The trainer, in their words, where the player is about to press. */}
         {said && (
           <TrainerSays href={note ? '/me/notes' : null} body={said}
-                       name={author} photo={theirs ? trainer?.photo ?? null : null} more={note ? unread.length - 1 : 0} />
+                       name={author} photo={theirs ? trainer?.photo ?? null : null}
+                       sent={note ? ago(note.at, week.timeZone) : null} more={note ? unread.length - 1 : 0} />
         )}
         {next && !later && (
           <StartLink href={`/train/${next.kind}/${next.ref}`} seen={note?.id}
@@ -114,9 +119,15 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
             Start
           </StartLink>
         )}
+        {later && next && !gameDay && !doneToday && (
+          <Link href={`/train/${next.kind}/${next.ref}`}
+                className="btn-ghost pressable mt-4 min-h-12 w-full border-on-surface-brand-variant font-bold text-on-surface-brand">
+            Do it today
+          </Link>
+        )}
         {weekDone && !gameDay && (
-          week.more && !week.more.why ? <AddSession why={null} inBand />
-          : speed ? <SpeedInvite trainer={trainer?.name ?? null} onBrand className="mt-4" />
+          week.more && !week.more.why ? <AddSession why={null} left={week.more.left} inBand />
+          : speed && kind === 'rest' && !doneToday ? <SpeedInvite trainer={trainer?.name ?? null} onBrand className="mt-4" />
           : null
         )}
         {!weekDone && <WeekStrip items={items} today={today} nextDay={next?.weekday ?? null} />}
@@ -126,6 +137,12 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
           </p>
         )}
       </BrandBand>
+
+      {/* Asked once, here, above the week because the answer moves the sessions
+          in it. After that it's a setting, and settings are on Me. */}
+      {!schedule && items.some((i) => i.kind !== 'addon') && (
+        <div className="mt-5"><SoccerDaysPanel days={null} meets={meetDays(week.groups)} /></div>
+      )}
 
       {items.length > 0 && (
         <>
@@ -143,7 +160,16 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
                   <span className="min-w-0 flex-1 py-2">
                     {/* The tick is hidden from screen readers; say it in words. */}
                     {it.done && <span className="sr-only">Done: </span>}
-                    <span className="block text-title-sm font-semibold leading-snug text-on-surface">{it.title}</span>
+                    <span className="block text-title-sm font-semibold leading-snug text-on-surface">
+                      {/* The arrow stays with the last word, so it takes no width from the
+                          name and never wraps on to a line of its own. */}
+                      {it.title.split(' ').slice(0, -1).join(' ')}{' '}
+                      <span className="whitespace-nowrap">
+                        {it.title.split(' ').at(-1)}
+                        <svg viewBox="0 0 24 24" aria-hidden="true" className="ml-1 inline-block h-4 w-4 align-[-0.15em] text-on-surface-variant" fill="none"
+                             stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>
+                      </span>
+                    </span>
                     {/* How long, on one still to do, so a player can pick one that
                         fits the time they have. Done, only the day matters. */}
                     <span className="mt-0.5 block text-body font-medium text-on-surface-variant">
@@ -159,13 +185,7 @@ export async function TrainerWeek({ week }: { week: MyWeek }) {
       )}
 
       {/* With the week done, the band has it. */}
-      {week.more && !weekDone && <AddSession why={week.more.why} />}
-
-      {/* Asked once, here, because the answer moves the sessions above. After
-          that it's a setting, and settings are on Me. */}
-      {!schedule && items.some((i) => i.kind !== 'addon') && (
-        <div className="mt-4"><SoccerDaysPanel days={null} /></div>
-      )}
+      {week.more && !weekDone && <AddSession why={week.more.why} left={week.more.left} />}
     </section>
   );
 }
@@ -201,7 +221,7 @@ function WeekStrip({ items, today, nextDay }: { items: MyWeek['items']; today: n
         const todo = items.filter((x) => !x.done && x.weekday === i);
         const doneHere = items.some((x) => x.done && (x.doneOn ?? x.weekday) === i);
         const isToday = i === today;
-        const label = `${DAYS[i]}${isToday ? ' (today)' : ''}: ${todo.length ? `${todo.length} to do` : doneHere ? 'done' : 'rest'}`;
+        const label = `${DAYS[i]}${isToday ? ' (today)' : ''}: ${todo.length ? `${todo.length} to do` : doneHere ? 'done' : 'nothing set'}`;
         return (
           <li key={i} aria-current={isToday ? 'date' : undefined}
               className={`flex w-full max-w-[46px] flex-col items-center gap-1.5 rounded-large py-1.5 ${isToday ? 'bg-[color-mix(in_srgb,var(--app-on-surface-brand)_18%,transparent)]' : ''}`}>
@@ -228,15 +248,21 @@ function WeekStrip({ items, today, nextDay }: { items: MyWeek['items']; today: n
  * so Start and the week still fit on a small phone. A note opens the notes
  * page, where the rest of it is.
  */
-function TrainerSays({ href, body, name, photo, more }: {
-  href: string | null; body: string; name: string | null; photo: string | null; more: number;
+function TrainerSays({ href, body, name, photo, sent, more }: {
+  href: string | null; body: string; name: string | null; photo: string | null;
+  /** When a note was sent; null for what they said about a session. */
+  sent: string | null; more: number;
 }) {
   const inner = (
     <>
       {(name || photo) && <Avatar name={name} src={photo} className="h-9 w-9 text-body" onBrand />}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 text-title-sm font-semibold leading-snug text-on-surface-brand">&ldquo;{body}&rdquo;</span>
-        {more > 0 && <span className="mt-0.5 block text-body font-semibold text-on-surface-brand-variant">+{more} more</span>}
+        {(sent || more > 0) && (
+          <span className="mt-0.5 block text-body font-semibold text-on-surface-brand-variant">
+            {[sent && sent[0].toUpperCase() + sent.slice(1), more > 0 && `+${more} more`].filter(Boolean).join(' · ')}
+          </span>
+        )}
       </span>
     </>
   );

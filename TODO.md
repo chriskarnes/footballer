@@ -28,9 +28,11 @@ a soft launch with trainers you know until the legal review (§3) is back.
       On Pro, set `EMAIL_NOTES_PER_DAY` in Vercel (say 2000) and redeploy:
       until then only 50 trainers' notes a day are emailed, to leave room for
       sign-in codes.
-- [ ] Run migration `0047_emails.sql` after the app is deployed. Until it runs,
+- [x] Run migration `0047_emails.sql` after the app is deployed. Until it runs,
       only you are emailed (new requests), and claim links; trainers and
       players aren't.
+- [ ] Run migration `0048_speed_off.sql` after the app is deployed. It turns
+      Speed off for every academy; trainers can turn it on in Settings.
 - [ ] Stripe: once §1b passes, switch to live with `supabase/stripe-go-live.sql`
       (the steps are at the top of that file).
 - [ ] Turn on Stripe's emails for failing webhooks. Nothing else alerts on

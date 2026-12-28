@@ -3,7 +3,7 @@
  * the week's sessions from their trainer on the days the app spreads them
  * to. UIDs are date + source, never content, so ticks update in place.
  */
-import { buildWeek, type AddonRow, type CustomRow, type DrillRow, type GroupRow, type MoveRow, type PlayerProgramRow, type ProgramRow, type ScheduleRow, type SessionRow, type CompletionRow } from './academy-week';
+import { buildWeek, type AddonRow, type CustomRow, type DrillRow, type GroupRow, type MoveRow, type PlayerProgramRow, type ProgramRow, type ScheduleRow, type SessionRow, type CompletionRow, teamDays } from './academy-week';
 import { addDays, mondayOf } from './progress';
 import { todayIn, type IcsEvent } from './ics';
 
@@ -62,4 +62,21 @@ export function academyEvents(feed: AcademyFeed, completed: CompletionRow[], ori
     }
   }
   return events;
+}
+
+/**
+ * The dates Speed steps aside for in the same feed: a session or a meeting
+ * with their trainer, practice, or a game. "Just for you" drills don't count,
+ * as in the app (asideDays).
+ */
+export function busyDates(feed: AcademyFeed, events: IcsEvent[], tz: string, now = new Date()): Set<string> {
+  const out = new Set(events.filter((e) => !e.uid.startsWith('addon-')).map((e) => e.date));
+  const row = feed.schedules?.find((s) => s.user_id === feed.user_id);
+  const soccer = row ? Object.values(teamDays(row)).flat() : [];
+  const today = todayIn(tz, now);
+  for (let n = -PAST; n <= FUTURE; n++) {
+    const d = addDays(today, n);
+    if (soccer.includes((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7)) out.add(d);
+  }
+  return out;
 }

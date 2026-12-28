@@ -103,7 +103,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // after another, each waited on the database in turn, on every page.
   const [lib, speed, m, gate] = await Promise.all([
     libraryFor().catch(() => ({ drills: true, own: false })),
-    speedAllowed().catch(() => true),
+    speedAllowed(),
     myMembership(),
     myConsentGate(),
   ]);

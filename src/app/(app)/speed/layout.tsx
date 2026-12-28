@@ -1,12 +1,13 @@
 import { redirect } from 'next/navigation';
-import { speedAllowed } from '@/lib/speed-gate';
+import { speedOpen } from '@/lib/speed-gate';
 
 /**
- * Speed & Stamina is the trainer's choice for their players (0019). With it
- * off there's no Speed tab, so an old link or a calendar event lands on Train
- * instead. Nothing of theirs is deleted.
+ * Speed & Stamina is an extra a trainer can turn on for their players (0019),
+ * off until they do (0048). With it off there's no Speed tab, so an old link or
+ * a calendar event lands on Train instead. Nothing of theirs is deleted. A
+ * trainer can always open it, to see what they'd be turning on.
  */
 export default async function SpeedLayout({ children }: { children: React.ReactNode }) {
-  if (!(await speedAllowed().catch(() => true))) redirect('/');
+  if (!(await speedOpen())) redirect('/');
   return children;
 }

@@ -13,6 +13,7 @@ import type { Exercise } from '@/lib/types';
 import { asExercise } from '@/lib/as-exercise';
 import { getMyWeek, getTrainer } from '@/lib/player-week';
 import { setItems } from '@/lib/academy-week';
+import { readPast } from '@/lib/past-session';
 
 export const metadata = { title: 'Session', robots: { index: false } };
 
@@ -30,16 +31,17 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
  */
 export default async function TrainerSessionPage({ params, searchParams }: {
   params: Promise<{ kind: string; id: string }>;
-  searchParams: Promise<{ from?: string }>;
+  searchParams: Promise<{ from?: string; w?: string }>;
 }) {
   // Not for a player whose free days are over or who is switched off: the
   // page itself holds nothing for them, whatever the frame shows.
   if (await trainingLocked()) return <TrainingLocked />;
   const { kind, id } = await params;
-  // "Do it again" from your history: back to the history, and run as new
-  // rather than opening as this week's finished one.
-  const { from } = await searchParams;
+  // From your history: it opens as the session that was done (`w`), with Do it
+  // again, which runs as new; and back is to the history.
+  const { from, w } = await searchParams;
   const history = from === 'history';
+  const fromHistory = `?from=history${w && /^[0-9a-f-]{36}$/.test(w) ? `&w=${w}` : ''}`;
   const v = await getViewer();
   if (!v.academy || !/^[0-9a-f-]{36}$/.test(id)) notFound();
   // Signed out here, though maybe signed in on the home-screen app: a link
@@ -47,7 +49,7 @@ export default async function TrainerSessionPage({ params, searchParams }: {
   // sign-in. "This isn't here any more" would be wrong; it's there once
   // they're signed in.
   if (!v.user) {
-    const path = `/train/${kind}/${id}${history ? '?from=history' : from === 'library' ? '?from=library' : ''}`;
+    const path = `/train/${kind}/${id}${history ? fromHistory : from === 'library' ? '?from=library' : ''}`;
     return (
       <div className="animate-pop">
         <BrandBand overlap>
@@ -74,9 +76,11 @@ export default async function TrainerSessionPage({ params, searchParams }: {
   const player = v.role === 'player';
   // The self-serve space has no trainer: getTrainer() still answers (nameless
   // and faceless), and the runner would say "Your trainer will see this".
-  const [week, trainer] = player
-    ? await Promise.all([getMyWeek().catch(() => null), v.academy.selfServe ? undefined : getTrainer()])
-    : [null, undefined];
+  const [week, trainer, past] = await Promise.all([
+    player ? getMyWeek().catch(() => null) : null,
+    player && !v.academy.selfServe ? getTrainer() : undefined,
+    history ? readPast(v.db, v.user.id, w).catch(() => null) : null,
+  ]);
   const item = week?.items.find((i) => i.kind === kind && i.ref === id);
   const completedDay = item?.done && !history ? item.doneOn ?? item.weekday : null;
   // What the trainer said about this session, said once at the top of it.
@@ -89,7 +93,7 @@ export default async function TrainerSessionPage({ params, searchParams }: {
     done: set.filter((i) => i.done).length, planned: set.length, counts: !!item && set.includes(item) && !item.done,
     next: next ? { title: next.title, day: next.weekday > week.today ? DAYS[next.weekday] : next.weekday === week.today ? 'today' : null } : null,
   } : null;
-  const mine = { week: stands, trainer, completedDay, note: item?.note ?? null, owner: v.user.id };
+  const mine = { week: stands, trainer, completedDay, note: item?.note ?? null, owner: v.user.id, past };
 
   // Not in this academy. A player in two academies sees both in their
   // history, and "Do it again" lands here on whichever address they're on:
@@ -103,7 +107,7 @@ export default async function TrainerSessionPage({ params, searchParams }: {
     if (!a) notFound();
     const h = await headers();
     const here = `${h.get('x-forwarded-proto') ?? 'https'}://${h.get('x-forwarded-host') ?? h.get('host')}`;
-    const href = `${academyOrigin(a.slug, here)}/train/${kind}/${id}${history ? '?from=history' : ''}`;
+    const href = `${academyOrigin(a.slug, here)}/train/${kind}/${id}${history ? fromHistory : ''}`;
     return (
       <div className="animate-pop pt-10">
         <p className="eyebrow mb-3">{a.name}</p>
@@ -146,7 +150,7 @@ export default async function TrainerSessionPage({ params, searchParams }: {
     const { data: d } = await v.db.from('drills').select('id, name, amount, minutes, focus, video_url, how').eq('id', id).eq('academy_id', v.academy.id).maybeSingle();
     if (!d) return elsewhere('drills');
     return <Runner title={d.name} drills={[asExercise(d as DrillRow, d.id, 0)]}
-                   sessionRef={d.id} source="academy" back={history ? back : { href: '/library', label: 'Library' }} trainer={trainer} owner={v.user.id} />;
+                   sessionRef={d.id} source="academy" back={history ? back : { href: '/library', label: 'Library' }} trainer={trainer} owner={v.user.id} past={past} />;
   }
 
   if (kind === 'addon') {

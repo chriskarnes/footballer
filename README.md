@@ -249,7 +249,8 @@ src/
     me/                       Sign-in, history, "do it again"
     plan/                     Weekly blueprint (stub — see PLAN.md)
     speed/                    Speed & stamina: a 12-month program, 4 phases × 3 blocks,
-                              each block closed by a test day; sessions play in the Runner
+                              each block closed by a test day; sessions play in the Runner.
+                              Off unless a trainer turns it on (Settings)
     offline/                  Shown by the service worker with no connection
     template.tsx              Route-change animation (remounts per navigation)
     manifest.ts               Served at /manifest.webmanifest

@@ -27,6 +27,9 @@ export function nextMeeting(groups: { when: string | null; day: number | null }[
   return groups.find((g) => g.when)?.when ?? null;
 }
 
+/** The weekdays their groups meet, for the soccer week: those days are never free. */
+export const meetDays = (groups: { day: number | null }[]) => groups.flatMap((g) => (g.day === null ? [] : [g.day]));
+
 /** How long a meeting counts as still on after it starts. */
 const MEETING_MINUTES = 90;
 

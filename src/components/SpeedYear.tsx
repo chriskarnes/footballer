@@ -9,6 +9,7 @@ import {
 import { useYearStart } from '@/lib/use-year-start';
 import { localDay, useSpeedCard } from '@/lib/speed-card';
 import { BandTag, BandTitle } from './BandText';
+import type { AsideDays } from '@/lib/speed-aside';
 import { TickMark } from './TickMark';
 import { ConfirmSheet } from './ConfirmSheet';
 import { SpeedSheet } from './SpeedSheet';
@@ -18,7 +19,7 @@ const FULL_DAY = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 type Completion = { source_ref: string | null; completed_at: string | null };
 type Shared = {
   ready: boolean; start: YearStart | null; now: Date | null; save: (s: YearStart | null) => void;
-  completions: Completion[];
+  completions: Completion[]; aside: AsideDays;
 };
 const SpeedContext = createContext<Shared | null>(null);
 
@@ -30,12 +31,16 @@ const SpeedContext = createContext<Shared | null>(null);
  * Done comes from finished speed sessions in history, so ticks need an
  * account; signed out, the year still runs, just without them.
  */
-export function SpeedYearProvider({ completions, children }: { completions: Completion[]; children: React.ReactNode }) {
+export function SpeedYearProvider({ completions, aside, children }: {
+  completions: Completion[];
+  /** The days this week Speed steps aside for the player's own soccer. */
+  aside: AsideDays; children: React.ReactNode;
+}) {
   const { start, ready, save } = useYearStart();
   // The date after mount: the server's clock isn't the player's.
   const now = useNow();
   return (
-    <SpeedContext.Provider value={{ ready: ready && !!now, start, now, save, completions }}>
+    <SpeedContext.Provider value={{ ready: ready && !!now, start, now, save, completions, aside }}>
       {children}
     </SpeedContext.Provider>
   );
@@ -45,7 +50,7 @@ type Running = Extract<Position, { state: 'running' }>;
 type Training = Exclude<DayPlan, { type: 'off' }>;
 
 /** This week of a running year: the days, which are done, today and the next one. */
-function thisWeek(pos: Running, now: Date, completions: Completion[], testDates: string[]) {
+function thisWeek(pos: Running, now: Date, completions: Completion[], testDates: string[], aside: AsideDays) {
   const since = mondayOf(now).getTime();
   // Test day is done once the card has numbers from this week (its dates
   // are the player's own calendar days).
@@ -57,7 +62,7 @@ function thisWeek(pos: Running, now: Date, completions: Completion[], testDates:
     .map((c) => c.source_ref!));
   const days = weekPlan(pos);
   const isDone = (d: DayPlan) => d.type === 'test' ? tested : d.type === 'session' && doneRefs.has(d.session.id);
-  const next = days.find((d): d is Training => d.weekday > pos.today && d.type !== 'off');
+  const next = days.find((d): d is Training => d.weekday > pos.today && d.type !== 'off' && !aside[d.weekday] && !isDone(d));
   return { days, isDone, today: days[pos.today], next };
 }
 
@@ -75,7 +80,7 @@ const minutes = (d: Extract<DayPlan, { type: 'session' }>) => Math.round(session
 /**
  * The band at the top of the Speed tab: what to do now, as Train's band does.
  * Today's session with Start, test day with Record, or a rest day and what's
- * next. Before the year has started, one button says what it is and starts
+ * next. On a day it steps aside, what that day is instead. Before the year has started, one button says what it is and starts
  * it, at the phase the calendar says it is.
  */
 export function SpeedNow({ trainer }: { trainer: { name: string | null } | null }) {
@@ -132,7 +137,7 @@ export function SpeedNow({ trainer }: { trainer: { name: string | null } | null 
     );
   }
 
-  const { today, next, isDone } = thisWeek(pos, s.now, s.completions, s.testDates);
+  const { today, next, isDone } = thisWeek(pos, s.now, s.completions, s.testDates, s.aside);
   // Where they are in the year, in their words; the block and the week's
   // name are the planner's, in "For adults and trainers".
   const year = (
@@ -140,6 +145,24 @@ export function SpeedNow({ trainer }: { trainer: { name: string | null } | null 
       {pos.phase.name} · week {pos.weekOfYear + 1} of {pos.totalWeeks}
     </p>
   );
+
+  // Their own soccer comes first: what today is, and no Start. The session is
+  // still in the week below for a player who wants it.
+  const away = s.aside[pos.today];
+  if (away && !isDone(today)) {
+    return (
+      <>
+        <BandTag>Today</BandTag>
+        <BandTitle>{away.title}</BandTitle>
+        <p className={info}>
+          {next
+            ? `No Speed today. Next: ${next.type === 'test' ? 'test day' : next.session.name}, ${FULL_DAY[next.weekday]}`
+            : 'No Speed today, and no free days left for it this week.'}
+        </p>
+        {year}
+      </>
+    );
+  }
 
   if (today.type === 'session' && !isDone(today)) {
     return (
@@ -212,14 +235,15 @@ export function SpeedWeek() {
   if (!s.ready || !s.now) return null;
   if (!s.start || !s.pos || s.pos.state !== 'running') return null;
   const pos = s.pos;
-  const { days, isDone } = thisWeek(pos, s.now, s.completions, s.testDates);
-  const training = days.filter((d) => d.type !== 'off');
+  const { days, isDone } = thisWeek(pos, s.now, s.completions, s.testDates, s.aside);
+  // One on a day it steps aside is a choice: counted once done, never missed.
+  const training = days.filter((d) => d.type !== 'off' && (!s.aside[d.weekday] || isDone(d)));
 
   return (
     <section className="mt-5">
       <div className="mb-3 flex items-end justify-between gap-3">
         <h2 className="h-sec">This week</h2>
-        <p className="text-body-lg font-bold text-on-surface-variant">{training.filter(isDone).length} of {training.length} done</p>
+        <p className="text-body-lg font-bold text-on-surface-variant">{training.length ? `${training.filter(isDone).length} of ${training.length} done` : 'All optional'}</p>
       </div>
       <ul className="card divide-y divide-hairline overflow-hidden">
         {days.map((d) => {
@@ -238,7 +262,8 @@ export function SpeedWeek() {
             );
           }
           const done = isDone(d);
-          const missed = !done && d.type === 'session' && d.weekday < pos.today;
+          const away = done ? undefined : s.aside[d.weekday];
+          const missed = !done && !away && d.type === 'session' && d.weekday < pos.today;
           return (
             <li key={d.day}>
               {/* Built like a drill in the session, as Train's week is. */}
@@ -253,6 +278,7 @@ export function SpeedWeek() {
                     {day} · {d.type === 'test' ? 'Six tests · about 45 min' : `${KIND_LABELS[d.session.kind]} · ${minutes(d)} min`}
                     {missed ? ' · Missed' : ''}
                   </span>
+                  {away && <span className="block text-body font-medium text-on-surface-variant">{away.row}</span>}
                 </span>
               </Link>
             </li>

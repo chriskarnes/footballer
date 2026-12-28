@@ -74,7 +74,7 @@ export function SelfServeAccess({ id, slug, site, open, licensed, code: initial 
           ? 'Anyone signed in can start with one tap, and the main site’s players page links here.'
           : licensed
             ? 'Players join with its invite link. It can’t open while it has the Forge library, which is for private use. Opening it takes your own drills in its library and the Forge library switched off; both are done in the database for now.'
-            : 'Players join with its invite link. Open it and anyone can start with one tap, and the main site links here. Today Train and Plan are built from the Forge library alone, so without it members get Speed and this space’s own Library, and Train says “Coming soon”.'}
+            : 'Players join with its invite link. Open it and anyone can start with one tap, and the main site links here. Today Train and Plan are built from the Forge library alone, so without it members get only this space’s own Library, and Train says “Coming soon”.'}
       </Aside>
 
       <ConfirmSheet open={ask === 'replace'} busy={busy} title="Replace the invite link?" confirmLabel="Replace it"

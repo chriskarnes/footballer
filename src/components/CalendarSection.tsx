@@ -24,7 +24,7 @@ const zone = () => {
  * sometime") or start at a set time. The zone is the device's, sent with
  * every change, so a timed 5 pm stays 5 pm where the player is.
  */
-export function CalendarSection({ initial, speed = true, plan = true }: {
+export function CalendarSection({ initial, speed = false, plan = true }: {
   initial: CalendarFeed | null;
   /** Whether they have Plan (the weekly plan is built from the drill library). */
   plan?: boolean;

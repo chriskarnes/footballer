@@ -7,7 +7,9 @@ import { PHASES, BLOCK_WEEKS, WEEK_TEMPLATE, SPEED_SESSIONS, SOURCES } from '@/l
 import { serverClient } from '@/lib/supabase/server';
 import { SpeedNow, SpeedPath, SpeedStop, SpeedWeek, SpeedYearProvider } from '@/components/SpeedYear';
 import { getAcademy } from '@/lib/branding-server';
-import { getTrainer } from '@/lib/player-week';
+import { getTrainer, readMyWeek } from '@/lib/player-week';
+import { asideDays, type AsideDays } from '@/lib/speed-aside';
+import { speedAllowed } from '@/lib/speed-gate';
 
 const Chevron = ({ className }: { className: string }) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none"
@@ -15,8 +17,9 @@ const Chevron = ({ className }: { className: string }) => (
 );
 
 /**
- * Speed is a long-term program, but the tab leads like Train does: one band
- * with what to do now, then this week. Test day is the player's too. The
+ * Speed is an extra library a trainer can turn on. The tab leads like Train
+ * does: one band with what to do now, then this week. On a day with a trainer's
+ * session, practice or a game it steps aside (asideDays). Test day is the player's too. The
  * rest (the year, the block, the week's shape, the science, where the year
  * started) is for the adults, in one closed section at the bottom.
  */
@@ -31,6 +34,7 @@ export default async function SpeedPage() {
   let trainer: { name: string | null } | null = null;
   // Finished speed sessions from the last eight days, to tick this week off.
   // Signed out there are none, and the year runs without ticks.
+  let aside: AsideDays = {};
   let completions: { source_ref: string | null; completed_at: string | null }[] = [];
   if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
     try {
@@ -38,21 +42,32 @@ export default async function SpeedPage() {
       const auth = { user: await signedInUser(db) };
       if (auth.user) {
         const since = new Date(Date.now() - 8 * 86400000).toISOString();
-        const [{ data }, theirs] = await Promise.all([
+        const [{ data }, theirs, week] = await Promise.all([
           db.from('workouts').select('source_ref,completed_at')
             .eq('status', 'completed').eq('source', 'speed').gte('completed_at', since),
           academy && !selfServe ? getTrainer().catch(() => null) : null,
+          readMyWeek().catch(() => null),
         ]);
         completions = data ?? [];
+        if (week) aside = asideDays(week, theirs?.name ?? null);
         if (academy && !selfServe) trainer = { name: theirs?.name ?? null };
       }
     } catch { /* not configured */ }
   }
 
+  // Only a trainer gets here with it off: looking before turning it on.
+  const preview = !(await speedAllowed());
+
   return (
     <div className="animate-pop">
-      <SpeedYearProvider completions={completions}>
+      <SpeedYearProvider completions={completions} aside={aside}>
         <BrandBand compact pale><SpeedNow trainer={trainer} /></BrandBand>
+        {preview && (
+          <p className="card mt-4 p-4 text-body text-on-surface-variant">
+            Your players don&rsquo;t see Speed. You can turn it on in{' '}
+            <Link href="/coach/team" className="font-semibold text-on-surface underline underline-offset-4">Settings</Link>.
+          </p>
+        )}
         <SpeedWeek />
         <SpeedPath />
 

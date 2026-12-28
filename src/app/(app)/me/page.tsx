@@ -8,6 +8,7 @@ import { serverClient } from '@/lib/supabase/server';
 import { SignIn } from '@/components/SignIn';
 import { Avatar } from '@/components/Avatar';
 import { SoccerDaysPanel } from '@/components/SoccerDays';
+import { meetDays } from '@/lib/next-meeting';
 import { getMyWeek, getPlayerState, type MyWeek, type PlayerState } from '@/lib/player-week';
 import { waitingLine } from '@/components/Waiting';
 import { WorkoutList } from '@/components/WorkoutList';
@@ -258,7 +259,7 @@ export default async function MePage({ searchParams }: { searchParams: Promise<{
       {myWeek?.schedule && (
         <section className="mt-10">
           <h2 className="h-sec mb-3">Your soccer week</h2>
-          <SoccerDaysPanel days={myWeek.schedule} />
+          <SoccerDaysPanel days={myWeek.schedule} meets={meetDays(myWeek.groups)} />
         </section>
       )}
 

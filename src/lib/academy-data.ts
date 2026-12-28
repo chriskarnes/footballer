@@ -14,7 +14,7 @@ export type Defaults = Target & {
   progress: boolean;
   /** What players may do on their own (0015): browse the library; add up to this many sessions a week. */
   playerLibrary: boolean; playerExtras: number;
-  /** Whether players get Speed & Stamina (0019). On unless the trainer turns it off. */
+  /** Whether players get Speed & Stamina (0019). Off unless the trainer turns it on (0048). */
   playerSpeed: boolean;
 };
 
@@ -116,8 +116,8 @@ export async function loadDefaults(db: any, academyId: string): Promise<Defaults
   const { data } = await withFallback((c) => db.from('academy_plan_defaults').select(c).eq('academy_id', academyId).maybeSingle(), 'sessions, minutes', ', progress, player_library, player_extras, player_speed', ', progress, player_library, player_extras', ', progress');
   return data
     ? { sessions: data.sessions, minutes: sessionMinutes(data.minutes), progress: data.progress ?? true,
-        playerLibrary: data.player_library ?? false, playerExtras: data.player_extras ?? 0, playerSpeed: data.player_speed ?? true }
-    : { ...DEFAULT_TARGET, progress: true, playerLibrary: false, playerExtras: 0, playerSpeed: true };
+        playerLibrary: data.player_library ?? false, playerExtras: data.player_extras ?? 0, playerSpeed: data.player_speed ?? false }
+    : { ...DEFAULT_TARGET, progress: true, playerLibrary: false, playerExtras: 0, playerSpeed: false };
 }
 
 /**

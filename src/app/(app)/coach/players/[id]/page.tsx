@@ -296,7 +296,7 @@ export default async function PlayerPage({ params }: {
           <div className="py-4 first:pt-3">
             <SoccerRow userId={p.user_id} first={p.first} days={soccer ? teamDays(soccer) : null} line={soccer ? soccerLabel(teamDays(soccer)) : null} />
           </div>
-          {!!tests.length && (() => {
+          {content.defaults.playerSpeed && !!tests.length && (() => {
             const last = [...tests].sort((a, b) => a.date.localeCompare(b.date)).at(-1)!;
             return (
               <div className="py-4">

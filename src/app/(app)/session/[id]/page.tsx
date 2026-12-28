@@ -12,6 +12,7 @@ import { serverClient } from '@/lib/supabase/server';
 import type { Exercise } from '@/lib/types';
 import { splitSessionName } from '@/lib/program-copy';
 import { getViewer } from '@/lib/viewer';
+import { pastOf } from '@/lib/past-session';
 
 /**
  * One route serves both a library session and a saved workout ("do it again"),
@@ -40,7 +41,8 @@ export default async function SessionPage({
   if (from === 'history') {
     const again = await fromHistory(id);
     if (again && 'off' in again) return <NotHere what={again.off} />;
-    if (again) redirect(again.go);
+    // With which one it was, so it opens as what was done.
+    if (again) redirect(`${again.go}&w=${encodeURIComponent(id)}`);
   }
 
   // The tab bar is hidden on session pages, so this needs its own way out.
@@ -50,7 +52,7 @@ export default async function SessionPage({
   if (from === 'history') {
     try {
       const db = await serverClient();
-      const { data: w } = await db.from('workouts').select('*').eq('id', id).single();
+      const { data: w } = await db.from('workouts').select('*, workout_items(done, exercise_id)').eq('id', id).single();
       if (w) {
         const byId = new Map(exercises.map((e) => [e.id, e]));
         const drills = (w.exercise_ids as string[]).map((id) => byId.get(id)).filter(Boolean) as Exercise[];
@@ -68,6 +70,7 @@ export default async function SessionPage({
         return <Runner title={w.title}
                        drills={drills} rounds={rounds}
                        note={rounds > 1 ? `Do the list ${rounds} times.` : null}
+                       past={again ? pastOf(w) : null}
                        workoutId={again ? undefined : w.id}
                        // What it was built from goes with a repeat too: Plan reads it.
                        spec={w.spec && typeof w.spec === 'object' ? w.spec : undefined}
@@ -129,7 +132,7 @@ async function fromHistory(id: string): Promise<{ go: string } | { off: 'library
     // the session, so it's said plainly instead.
     const library = !w.source || w.source === 'library' || w.source === 'coach';
     if (library && !(await libraryAllowed())) return { off: 'library' };
-    if (w.source === 'speed' && !(await speedAllowed().catch(() => true))) return { off: 'speed' };
+    if (w.source === 'speed' && !(await speedAllowed())) return { off: 'speed' };
     const ref = w.source_ref as string | null | undefined;
     if (!ref) return null;
     if (w.source === 'speed') return go(`/speed/session/${ref}?from=history`);

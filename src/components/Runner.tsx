@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Exercise } from '@/lib/types';
 import { haptic } from '@/lib/haptics';
 import { useWakeLock } from '@/lib/use-wake-lock';
+import { useNow } from '@/lib/use-now';
+import { relativeDay } from '@/lib/training-stats';
+import { pastCount, pastDrills, type PastSession } from '@/lib/past-session';
 import { PENDING_FLUSH, PENDING_SENT, pendingFinish, pendingWorkout } from '@/lib/pending';
 import { lastUser, ownerOf, whoIsHere } from '@/lib/phone-session';
 import { newId } from '@/lib/new-id';
@@ -67,7 +70,7 @@ function glide(el: () => Element | null | undefined, block: ScrollLogicalPositio
 
 export function Runner({
   title, note, drills, workoutId, sessionRef, back, doneHref, rounds = 1, source,
-  completedDay = null, completedAt, trainer, spec, owner, preview = false, onBack, week,
+  completedDay = null, completedAt, past: opened = null, trainer, spec, owner, preview = false, onBack, week,
 }: {
   /** How the player's week stood when they opened this, for the finish:
    *  what was set and done, whether this one adds to it, and what's next
@@ -103,6 +106,9 @@ export function Runner({
   /** The same for Speed: when it was finished lately. Whether that's this week
    *  is the player's own week, so it's worked out here, once on the phone. */
   completedAt?: string[];
+  /** Opened from Your training: the time it was done. It opens as that, with
+   *  the drills ticked then, and Do it again. */
+  past?: PastSession | null;
   /** The trainer, when the drills are theirs and a player is looking: their
    *  face once, under the title, and their name on the finish. */
   trainer?: Trainer;
@@ -133,11 +139,15 @@ export function Runner({
   // tick stays where it was.
   const [doneDay, setDoneDay] = useState<number | null>(completedDay);
   const [checked, setChecked] = useState(!completedAt?.length);
-  const review = doneDay !== null;
+  // The one from their training being looked at, until they go again.
+  const [old, setOld] = useState<PastSession | null>(opened);
+  const review = doneDay !== null || !!old;
+  const then = old ? pastDrills(old, drills.map((d) => d.id)) : null;
+  const now = useNow();
   // Which drill is open to show how. One at a time: the list is the
   // thing being worked through. A run starts with the first one open.
   const [howOpen, setHowOpen] = useState<string | null>(
-    () => (completedDay === null && showable(drills[0]) ? drills[0].id : null));
+    () => (completedDay === null && !opened && showable(drills[0]) ? drills[0].id : null));
   const rows = useRef(new Map<string, HTMLLIElement>());
   const finishRef = useRef<HTMLButtonElement>(null);
   // Finish and "Do it again" swap the whole screen: focus goes with it, so a
@@ -151,7 +161,7 @@ export function Runner({
   // Done this week already: it opens as done, not half-ticked. A Speed
   // session done last week (same id, next week of the block) still restores.
   const rerunRef = useRef(false);
-  const doneBefore = completedDay !== null || !!(completedAt?.length && firstThisWeek(completedAt) !== null);
+  const doneBefore = !!opened || completedDay !== null || !!(completedAt?.length && firstThisWeek(completedAt) !== null);
   useEffect(() => {
     // A trainer's look at it starts clean each time.
     if (preview) return;
@@ -164,7 +174,7 @@ export function Runner({
       // Ticks from "Do it again" open the second run where it was.
       if (doneBefore && !rerun) return;
       const keep = ids.filter((id) => drills.some((d) => d.id === id));
-      if (keep.length) { if (doneBefore) { rerunRef.current = true; setDoneDay(null); } setDone(new Set(keep)); }
+      if (keep.length) { if (doneBefore) { rerunRef.current = true; setDoneDay(null); setOld(null); } setDone(new Set(keep)); }
     } catch { /* nothing kept */ }
     // Once, on arrival.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,6 +250,7 @@ export function Runner({
   const again = () => {
     haptic('tap');
     setDoneDay(null);
+    setOld(null);
     setDone(new Set());
     setHowOpen(showable(drills[0]) ? drills[0].id : null);
     focusFirst.current = true;
@@ -248,6 +259,16 @@ export function Runner({
 
   // One finish, one body: "Try again" resends the same one (same client_id,
   // same time), so a save whose answer was lost isn't made twice.
+  // The server turned it down. Stays set while it's tried again, so the screen
+  // doesn't go back to cheering until it's kept.
+  const [failed, setFailed] = useState(false);
+  /** What became of it. Turned down, the ticks go back on the phone, so
+   *  leaving doesn't lose the session: it opens where it was, ready to finish. */
+  const settle = (s: Exclude<Save, 'saving'>) => {
+    setSave(s);
+    setFailed(s === 'error');
+    keepTicks(s === 'error' ? done : new Set());
+  };
   const attempt = useRef<{ fresh: Record<string, unknown>; patch: Record<string, unknown> | null } | null>(null);
 
   async function send(minutes: number, retry = false) {
@@ -311,17 +332,17 @@ export function Runner({
         const r = w.q.result(w.id);
         if (r?.id) setSavedId(r.id);
         queued.current = null;
-        setSave(r && !r.ok ? 'error' : 'saved');
+        settle(r && !r.ok ? 'error' : 'saved');
         return;
       }
       const uid = await whose();
       // A saved-for-later session is someone's row: with nobody to say whose,
       // marking it done could go to whoever signs in next. Not kept.
-      if (!uid && patched) { w?.q.drop(w.id); queued.current = null; setSave('error'); return; }
+      if (!uid && patched) { w?.q.drop(w.id); queued.current = null; settle('error'); return; }
       if (!w) { w = { q, id: q.stash(withFeel(), uid), body: waiting }; queued.current = w; }
       else if (uid !== (owner ?? null)) w.q.reown(w.id, uid);
       // Signed out, or the sign-in has lapsed: it waits for a sign-in, and says so.
-      setSave(lapsed || !uid ? 'signin' : 'queued');
+      settle(lapsed || !uid ? 'signin' : 'queued');
     };
     try {
       let res = await post(body, patched ? 'PATCH' : 'POST');
@@ -337,7 +358,7 @@ export function Runner({
         // Answered: saved, or turned down for good. Either way it's no longer waiting.
         w?.q.drop(w.id);
         queued.current = null;
-        setSave(res.ok ? 'saved' : 'error');
+        settle(res.ok ? 'saved' : 'error');
         if (res.ok && !patched) {
           const j = await res.json().catch(() => null);
           if (j?.id) { setSavedId(j.id); if (feelRef.current) sendFeel(j.id, feelRef.current); }
@@ -362,14 +383,16 @@ export function Runner({
       if (!w || w.q.has(w.id)) return;
       const r = w.q.result(w.id);
       // Turned down by the server: not "saved", whatever the queue did with it.
-      if (r && !r.ok) { setSave('error'); return; }
-      setSave('saved');
+      if (r && !r.ok) { settle('error'); return; }
+      settle('saved');
       // A feel picked once it had gone goes straight to the saved row.
       // And one picked while it was on its way (too late to ride along).
       if (r?.id) { setSavedId(r.id); queued.current = null; if (feelRef.current) sendFeel(r.id, feelRef.current); }
     };
     window.addEventListener(PENDING_SENT, sent);
     return () => window.removeEventListener(PENDING_SENT, sent);
+    // settle reads the ticks, which don't change once it's finished.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [save]);
 
   const pickFeel = (k: Feel) => {
@@ -412,10 +435,10 @@ export function Runner({
             the count underneath carries the difference. */}
         <div className="celebrate mt-4 brand-card px-6 py-11 text-center">
           <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full accent-badge">
-            <Tick className="h-8 w-8" draw />
+            {failed ? <span aria-hidden="true" className="loud text-[32px] leading-none">!</span> : <Tick className="h-8 w-8" draw />}
           </span>
           <h1 ref={finishedHeading} tabIndex={-1} className="loud mt-5 text-loud-xl text-on-surface-brand outline-none">
-            {allDone ? 'Nice work!' : 'Good effort!'}
+            {failed ? 'Not saved yet' : allDone ? 'Nice work!' : 'Good effort!'}
           </h1>
           <p className="mt-3 text-title font-semibold text-on-surface-brand-variant">
             {allDone ? (drills.length === 1 ? 'Drill done' : `All ${drills.length} drills done`) : `${done.size} of ${drills.length} drills done`}
@@ -445,7 +468,7 @@ export function Runner({
           {preview && <p className="mt-4 text-body font-semibold text-on-surface-brand-variant">This was a preview. Nothing was saved.</p>}
           {/* A trainer's session goes to the trainer: say so, while it's on its
               way or there. If it didn't save, the line below says that instead. */}
-          {trainer && asksFeel && (save === 'saving' || save === 'saved' || save === 'queued') && (
+          {trainer && asksFeel && !failed && (save === 'saving' || save === 'saved' || save === 'queued') && (
             <div className="mt-5 flex items-center justify-center gap-2.5">
               {face && <Avatar name={trainer.name} src={trainer.photo} className="h-9 w-9 text-body" onBrand />}
               <p className="text-title-sm font-bold text-on-surface-brand">
@@ -468,10 +491,7 @@ export function Runner({
               ) : save === 'signin' ? (
                 <><Link href="/me" className="font-bold text-on-surface-brand underline underline-offset-4">Sign in</Link> to keep this session.</>
               ) : (
-                <>Couldn&rsquo;t save.{' '}
-                  <button type="button" onClick={() => send(played, true)}
-                          className="font-bold text-on-surface-brand underline underline-offset-4">Try again</button>
-                </>
+                <>We couldn&rsquo;t save this one. Try again now, or come back to it later today: your ticks are kept on this phone.</>
               )}
             </p>
           )}
@@ -479,7 +499,7 @@ export function Runner({
         </div>
 
         {/* Asked straight away, above the button: not after the save is back. */}
-        {asksFeel && save !== 'signin' && (
+        {asksFeel && save !== 'signin' && !failed && (
           <div className="mt-7">
             <h2 className="h-sec text-center">{ask}</h2>
             <div className="mt-3 grid grid-cols-3 gap-2.5" role="group" aria-label={ask}>
@@ -495,16 +515,25 @@ export function Runner({
 
         {/* Held while it saves: leaving straight away showed Train without it,
             and the player did the session again. */}
-        {onBack ? (
+        {failed ? (
+          <>
+            <button type="button" disabled={save === 'saving'} onClick={() => send(played, true)} className="btn-primary btn-big pressable mt-7 w-full">
+              {save === 'saving' ? 'Trying…' : 'Try again'}
+            </button>
+            {save !== 'saving' && (
+              <Link href={doneHref ?? back?.href ?? '/'} className="btn-ghost pressable mt-2.5 min-h-13 w-full text-body-lg font-bold">Leave it for now</Link>
+            )}
+          </>
+        ) : onBack ? (
           <button type="button" onClick={() => { if (save !== 'saving') onBack(); }} aria-disabled={save === 'saving' || undefined}
                   className={`btn-primary btn-big pressable mt-7 w-full ${save === 'saving' ? 'opacity-60' : ''}`}>
-            {save === 'saving' ? 'Saving…' : save === 'error' ? 'Leave without saving' : 'Done'}
+            {save === 'saving' ? 'Saving…' : 'Done'}
           </button>
         ) : (
         <Link href={doneHref ?? back?.href ?? '/'} aria-disabled={save === 'saving' || undefined}
               onClick={(e) => { if (save === 'saving') e.preventDefault(); }}
               className={`btn-primary btn-big pressable mt-7 w-full ${save === 'saving' ? 'opacity-60' : ''}`}>
-          {save === 'saving' ? 'Saving…' : save === 'error' ? 'Leave without saving' : !doneHref && back?.label ? `Back to ${back.label}` : 'Done'}
+          {save === 'saving' ? 'Saving…' : !doneHref && back?.label ? `Back to ${back.label}` : 'Done'}
         </Link>
         )}
       </div>
@@ -563,8 +592,9 @@ export function Runner({
           <>
             <p className="mt-5 flex items-center gap-3 text-title font-semibold">
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full accent-badge"><Tick className="h-4.5 w-4.5" /></span>
-              Completed {DAYS[doneDay!]}
+              Completed {old ? now && relativeDay(old.at, now).replace(/^(Today|Yesterday)$/, (d) => d.toLowerCase()) : DAYS[doneDay!]}
             </p>
+            {old && pastCount(old) && <p className="mt-2 text-title-sm font-medium text-on-surface-brand-variant">{pastCount(old)}</p>}
             <button type="button" onClick={again} className="btn-primary btn-on-brand btn-big pressable mt-5 w-full">
               Do it again
             </button>
@@ -588,10 +618,10 @@ export function Runner({
         </div>
       )}
 
-      {checked && (
+      {checked && (!then || then.shown.size > 0) && (
         <ol className="card mt-5 divide-y divide-hairline overflow-hidden">
-          {drills.map((d) => {
-            const on = review || done.has(d.id);
+          {(then ? drills.filter((d) => then.shown.has(d.id)) : drills).map((d) => {
+            const on = then ? then.done.has(d.id) : review || done.has(d.id);
             // Ticked in this run: faded back. Done last time: shown at full strength.
             const dim = on && !review;
             const open = howOpen === d.id;
@@ -601,8 +631,8 @@ export function Runner({
             const yt = youtubeId(d.video_url);
             const more = steps || !!yt;
             const away = !!d.video_url && !yt;
-            // Ticked in this run, a drill is done with: it doesn't open.
-            const opens = more && !dim;
+            // Ticked or not: the steps are there to check again.
+            const opens = more;
             const shown = open && opens;
             const amount = d.amount ?? amountLabel(d.sets, d.reps_time);
             // "rest 1 min", but just "walk back": a rest that's an
@@ -615,17 +645,17 @@ export function Runner({
               <>
                 <span className={`block leading-snug ${shown ? 'text-[20px] font-bold' : 'text-title font-semibold'} ${dim ? 'text-on-surface-variant' : 'text-on-surface'}`}>{d.name}</span>
                 {/* The open drill's amount is read from the grass, so it's big.
-                    Ticked, only the name is left. */}
+                    Ticked, one that opens is only its name until it's opened. */}
                 {shown ? (
                   <>
                     <span className="loud mt-1.5 block text-[28px] text-on-surface">{amount}</span>
                     {rest && <span className="mt-1 block text-title-sm font-medium text-on-surface-variant">{rest}</span>}
                   </>
-                ) : !dim && (
+                ) : (!dim || !more) && (
                   <span className="mt-0.5 block text-title-sm font-medium text-on-surface-variant">{[amount, rest].filter(Boolean).join(' · ')}</span>
                 )}
                 {/* The one thing to think about at speed. */}
-                {d.cue && !dim && <span className="mt-1.5 block text-body-lg font-semibold leading-snug text-on-surface">&ldquo;{d.cue}&rdquo;</span>}
+                {d.cue && (!dim || shown) && <span className="mt-1.5 block text-body-lg font-semibold leading-snug text-on-surface">&ldquo;{d.cue}&rdquo;</span>}
               </>
             );
             return (

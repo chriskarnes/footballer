@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ago, getLatestNote, getUnread } from '@/lib/notes';
 import { getViewer } from '@/lib/viewer';
 import { getTrainer } from '@/lib/player-week';
+import { isRecent } from '@/lib/train-day';
 import { Avatar } from './Avatar';
 
 /**
@@ -11,19 +12,22 @@ import { Avatar } from './Avatar';
  * beside their words. Renders nothing when there's nothing unread, or for
  * anyone who isn't a player here.
  *
+ * On Train, one over a week old has had its turn; it's still here on Me.
+ *
  * `latest`, on Me: with nothing unread, the newest note they've had stays as
  * a quiet row, so one read on Train can be found again.
  */
 export async function NoteBanner({ latest = false }: { latest?: boolean }) {
-  const unread = await getUnread();
+  const all = await getUnread();
+  const unread = latest || all.some((x) => isRecent(x.at)) ? all : [];
   const n = unread[0] ?? (latest ? await getLatestNote() : null);
   if (!n) return null;
   const trainer = await getTrainer().catch(() => null);
   // A note from another trainer here gets that trainer's initial, not the owner's photo.
   // By account where it's known (0042); two trainers can share a first name.
   const theirs = trainer?.id ? n.authorId === trainer.id : !!trainer?.name && n.author.split(' ')[0] === trainer.name;
+  const { academy } = await getViewer();
   if (!unread.length) {
-    const { academy } = await getViewer();
     return (
       <Link href="/me/notes" className="card pressable flex items-center gap-3.5 p-4">
         <Avatar name={n.author} src={theirs ? trainer?.photo ?? null : null} className="h-11 w-11 text-body-lg" />
@@ -40,7 +44,7 @@ export async function NoteBanner({ latest = false }: { latest?: boolean }) {
     <Link href="/me/notes" className="pressable mb-6 mt-1 flex items-start gap-3.5 brand-card p-5 shadow-level2">
       <Avatar name={n.author} src={theirs ? trainer?.photo ?? null : null} className="h-11 w-11 text-body-lg" onBrand />
       <span className="min-w-0 flex-1">
-        <span className="block text-body font-bold text-brand-accent">{n.author} says</span>
+        <span className="block text-body font-bold text-brand-accent">{n.author} · {ago(n.at, academy?.timeZone)}</span>
         <span className="mt-1 line-clamp-3 block text-title font-semibold leading-snug">{n.body}</span>
         {unread.length > 1 && (
           <span className="mt-3 block text-body font-semibold text-on-surface-brand-variant">+{unread.length - 1} more</span>

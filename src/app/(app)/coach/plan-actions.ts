@@ -117,10 +117,10 @@ export async function savePlayerOptions(library: boolean, extras: number, speed:
       player_library: !!library, player_extras: clamp(extras, 0, 3) ?? 0, updated_at: new Date().toISOString(),
     };
     let { error } = await v.db.from('academy_plan_defaults').upsert({ ...row, player_speed: !!speed });
-    // Before 0019 there's no Speed setting, and Speed is on: fine, unless
-    // they're turning it off.
+    // Before 0019 there's no Speed setting, and Speed is off: fine, unless
+    // they're turning it on.
     if (error && /player_speed/.test(error.message)) {
-      if (!speed) return { ok: false, error: notReady(error, '0019') };
+      if (speed) return { ok: false, error: notReady(error, '0019') };
       ({ error } = await v.db.from('academy_plan_defaults').upsert(row));
     }
     if (error && /player_/.test(error.message)) return { ok: false, error: notReady(error, '0015') };

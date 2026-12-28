@@ -360,7 +360,7 @@ async function main() {
   const missing = (['player', 'trainer'] as const).filter((r) => !invites?.some((i) => i.role === r));
   if (missing.length) await must(db.from('academy_invites').insert(missing.map((role) => ({ code: code(), academy_id: academyId, role }))), 'invites');
   await must(db.from('academy_plan_defaults').upsert({
-    academy_id: academyId, sessions: 3, minutes: 30, progress: true, player_library: true, player_extras: 2, player_speed: true,
+    academy_id: academyId, sessions: 3, minutes: 30, progress: true, player_library: true, player_extras: 2, player_speed: false,
   }), 'defaults');
 
   // -------------------------------------------------------------- people ---

@@ -4,7 +4,7 @@ import { Avatar } from './Avatar';
 import { AddSession } from './AddSession';
 import { BandTag, BandTitle, BrandBand } from './BrandBand';
 import { NoteBanner } from './NoteBanner';
-import { nextMeeting } from '@/lib/next-meeting';
+import { meetDays, nextMeeting } from '@/lib/next-meeting';
 import { SoccerDaysPanel } from './SoccerDays';
 
 type Wait = Extract<PlayerState, { kind: 'new' | 'waiting' }>;
@@ -54,12 +54,12 @@ export function Waiting({ state }: { state: Wait }) {
           </p>
         )}
         <div className="mt-4">
-          <SoccerDaysPanel days={week.schedule} />
+          <SoccerDaysPanel days={week.schedule} meets={meetDays(week.groups)} />
         </div>
       </section>
 
       {/* Their trainer lets them add their own: worth offering while they wait. */}
-      {week.more && !week.more.why && <AddSession why={null} />}
+      {week.more && !week.more.why && <AddSession why={null} left={week.more.left} />}
     </div>
   );
 }

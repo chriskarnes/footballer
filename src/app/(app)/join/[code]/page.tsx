@@ -37,7 +37,11 @@ export default async function JoinPage({ params, searchParams }: {
         <p className="mt-2 text-body-lg leading-relaxed text-on-surface-variant">
           It may have been replaced with a new one. {v.academy?.selfServe ? 'Ask whoever sent it for the current one.' : 'Ask your trainer to send it again.'}
         </p>
-        <Link href="/" className="btn-ghost pressable mt-6 min-h-13 w-full">Go to Train</Link>
+        {/* Not in yet, and the link was the way in: asking is the other one. */}
+        {v.academy && !v.academy.selfServe && !v.role && (
+          <Link href="/request" className="btn-primary pressable mt-6 min-h-13 w-full">Ask to join</Link>
+        )}
+        <Link href="/" className={`btn-ghost pressable min-h-13 w-full ${v.academy && !v.academy.selfServe && !v.role ? 'mt-2.5' : 'mt-6'}`}>Go to Train</Link>
       </Shell>
     );
   }
@@ -70,7 +74,7 @@ export default async function JoinPage({ params, searchParams }: {
         <p className="mt-4 text-title-sm leading-relaxed text-on-surface-brand-variant">
           {role === 'trainer' ? 'See every player’s week, and send them notes.'
             // The self-serve space (0030): no trainer, the player runs it.
-            : v.academy?.selfServe ? 'Train on your own: build sessions, plan your week, track your speed.'
+            : v.academy?.selfServe ? 'Train on your own: build sessions and plan your week.'
             : 'Your trainer’s sessions, done at home.'}
         </p>
       </BrandBand>

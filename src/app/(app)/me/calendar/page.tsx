@@ -19,7 +19,7 @@ export default async function CalendarPage() {
     db.from('calendar_feeds').select('token, include_plan, include_speed, start_time, time_zone')
       .eq('user_id', user.id).maybeSingle(),
     libraryAllowed().catch(() => false),
-    speedAllowed().catch(() => true),
+    speedAllowed(),
   ]);
   // The table isn't there yet (migration 0003): Me has no row for it either.
   if (error) redirect('/me');

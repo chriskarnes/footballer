@@ -16,8 +16,7 @@ import { StartOnYourOwn } from './StartOnYourOwn';
  * What Train, Library and Plan show in an academy that doesn't have the drill
  * library — every academy but the demo. With a week from their trainer,
  * that's the page, and its band has the way on once the week is done; without
- * one, a placeholder. Speed & Stamina is the platform's own and works
- * everywhere, so it's the way forward from there, when their trainer offers it.
+ * one, a placeholder, with Speed as the way on if their trainer has it on.
  *
  * Someone signed out, or signed in but not in this academy, has no trainer
  * yet: they're told how in, not that a trainer hasn't set anything.
@@ -33,7 +32,7 @@ export async function LibraryLocked({ next = '/' }: { next?: string }) {
         <BrandBand>
           <BandTitle tagged={false}>Train on your own</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
-            No trainer needed. Build your own sessions, plan your week around your games, and track your speed.
+            No trainer needed. Build your own sessions and plan your week around your games.
           </p>
         </BrandBand>
         {!v.user ? (
@@ -117,17 +116,16 @@ export async function LibraryLocked({ next = '/' }: { next?: string }) {
     );
   }
   // A member of a self-serve space with no library in it yet (0030): no
-  // trainer to wait on. Speed is the platform's own, so it's there now.
+  // trainer to wait on.
   if (v?.academy?.selfServe) {
     return (
       <div className="animate-pop">
         <BrandBand>
           <BandTitle tagged={false}>Coming soon</BandTitle>
           <p className="mt-3 text-title-sm font-semibold text-on-surface-brand-variant">
-            Sessions to build your week from are on their way. Speed is ready now.
+            Sessions to build your week from are on their way.
           </p>
         </BrandBand>
-        <Link href="/speed" className="btn-primary pressable mt-6 w-full">Go to Speed</Link>
       </div>
     );
   }
@@ -137,7 +135,7 @@ export async function LibraryLocked({ next = '/' }: { next?: string }) {
   // What their trainer has set them is the page, when there's anything.
   const week = await getMyWeek().catch(() => null);
   if (week) return <div className="animate-pop"><TrainerWeek week={week} /></div>;
-  const [speed, trainer] = await Promise.all([speedAllowed().catch(() => true), getTrainer().catch(() => null)]);
+  const [speed, trainer] = await Promise.all([speedAllowed(), getTrainer().catch(() => null)]);
   return (
     <div className="animate-pop">
       <BrandBand>

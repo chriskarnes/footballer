@@ -62,8 +62,8 @@ export function PhoneScreen({ primary, accent, session, drills, done, missed = [
             </li>
           ))}
         </ul>
-        <div className="mt-4 flex justify-between rounded-full p-1 text-[10px] font-semibold" style={{ background: block, color: on }}>
-          {['Train', 'Library', 'Speed', 'Me'].map((p, i) => (
+        <div className="mt-4 flex justify-around rounded-full p-1 text-[10px] font-semibold" style={{ background: block, color: on }}>
+          {['Train', 'Library', 'Me'].map((p, i) => (
             <span key={p} className="flex h-8 items-center rounded-full px-2.5" style={i === 0 ? { background: on, color: block } : undefined}>{p}</span>
           ))}
         </div>

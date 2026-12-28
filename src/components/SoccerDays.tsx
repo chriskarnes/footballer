@@ -76,9 +76,13 @@ const LOOK: Record<Kind, string> = {
  * which one day is the game). One game a week didn't fit the kids who play
  * two, and tapping a day until it says what's on was quicker.
  *
+ * `meets` are the days their group meets, which the app knows already: one
+ * shows as Trainer where it would say Free, and tapping goes on from there.
+ * It's shown, not saved, so it follows the group if its day changes.
+ *
  * `userId` saves for one of a trainer's players instead of the viewer.
  */
-export function SoccerDays({ days, userId }: { days: TeamDays | null; userId?: string }) {
+export function SoccerDays({ days, userId, meets = [] }: { days: TeamDays | null; userId?: string; meets?: number[] }) {
   const [saved, setSaved] = useState<Kind[]>(() => toWeek(days));
   const [week, setWeek] = useState<Kind[]>(saved);
   const [error, setError] = useState<string | null>(null);
@@ -93,9 +97,11 @@ export function SoccerDays({ days, userId }: { days: TeamDays | null; userId?: s
   const changed = week.some((k, i) => k !== saved[i]);
   const asking = !days;
 
+  const shown = (k: Kind, i: number): Kind => (k === 'off' && meets.includes(i) ? 'trainer' : k);
+
   const tap = (i: number) => {
     setError(null);
-    setWeek((w) => w.map((k, j) => (j === i ? KINDS[(KINDS.indexOf(k) + 1) % KINDS.length] : k)));
+    setWeek((w) => w.map((k, j) => (j === i ? KINDS[(KINDS.indexOf(shown(k, i)) + 1) % KINDS.length] : k)));
   };
 
   const save = () => start(async () => {
@@ -112,7 +118,7 @@ export function SoccerDays({ days, userId }: { days: TeamDays | null; userId?: s
       <p className="text-body font-medium text-on-surface-variant">Tap a day to change it.</p>
       <div className="mt-2.5 grid grid-cols-7 gap-1.5" role="group" aria-label="Soccer week">
         {DAYS.map((label, i) => {
-          const k = week[i];
+          const k = shown(week[i], i);
           const Mark = MARK[k];
           return (
             <button key={label} type="button" onClick={() => tap(i)} disabled={pending}
@@ -164,11 +170,11 @@ export function SoccerDays({ days, userId }: { days: TeamDays | null; userId?: s
 /**
  * The same, in a card, for the player's own pages. Unanswered, it asks first.
  */
-export function SoccerDaysPanel({ days }: { days: TeamDays | null }) {
+export function SoccerDaysPanel({ days, meets }: { days: TeamDays | null; meets?: number[] }) {
   return (
     <div className="card p-4">
       {!days && <p className="mb-2 text-title-sm font-bold leading-snug text-on-surface">When do you have soccer?</p>}
-      <SoccerDays days={days} />
+      <SoccerDays days={days} meets={meets} />
     </div>
   );
 }

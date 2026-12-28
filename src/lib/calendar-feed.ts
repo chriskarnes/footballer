@@ -33,10 +33,14 @@ const addDays = (iso: string, n: number) => {
  * a new title — a tick, a changed plan — replaces the event instead of adding
  * a second one.
  *
+ * Speed steps aside on `busy` dates, as it does in the app: a session shows
+ * there only once it's been done.
+ *
  * Dates are calendar dates in the player's zone, worked with as server-local
  * midnights; nothing here depends on the server's own zone.
  */
-export function feedEvents(data: FeedData, sessions: SessionRow[], origin: string, now = new Date()): IcsEvent[] {
+export function feedEvents(data: FeedData, sessions: SessionRow[], origin: string, now = new Date(),
+  busy: ReadonlySet<string> = new Set()): IcsEvent[] {
   const tz = validZone(data.time_zone) ? data.time_zone : 'UTC';
   const today = todayIn(tz, now);
   const from = addDays(today, -PAST_DAYS), to = addDays(today, FUTURE_DAYS);
@@ -109,13 +113,13 @@ export function feedEvents(data: FeedData, sessions: SessionRow[], origin: strin
           const minutes = Math.round(sessionSeconds(day.session) / 60);
           const tick = finished(`speed:${day.session.id}`, date);
           const url = `${origin}/speed/session/${day.session.id}?from=speed`;
-          events.push({
+          if (tick || !busy.has(date)) events.push({
             uid: `speed-${date}@train.futbol`, date,
             summary: summary(tick, day.session.name, minutes),
             description: `${tick ? 'Done. ' : ''}Speed · ${KIND_LABELS[day.session.kind]} · ${pos.phase.name}, week ${pos.weekOfYear + 1} of ${pos.totalWeeks}.\n${url}`,
             url, timed: timed(minutes, offset),
           });
-        } else if (day.type === 'test') {
+        } else if (day.type === 'test' && !busy.has(date)) {
           events.push({
             uid: `speed-${date}@train.futbol`, date,
             summary: 'Speed test day',
