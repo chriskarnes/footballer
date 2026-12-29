@@ -178,7 +178,7 @@ export function SessionEditor({ target, session, drills: given, lastNote, head }
             <p className="h-card">Add drills</p>
             {!writing && !!drills.length && <p className="mt-0.5 text-body-sm text-on-surface-variant">Tap a drill to put it in the session.</p>}
           </div>
-          {!writing && <button type="button" onClick={() => setWriting(true)} className="shrink-0 text-body font-semibold text-on-surface underline underline-offset-4">New drill</button>}
+          {!writing && <button type="button" onClick={() => setWriting(true)} className="text-tap -my-2.5 shrink-0 text-body font-semibold text-on-surface underline underline-offset-4">New drill</button>}
         </div>
         {writing ? (
           <div className="card p-5 xl:min-h-0 xl:overflow-y-auto">

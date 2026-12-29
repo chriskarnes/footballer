@@ -50,7 +50,7 @@ export default async function GroupPage({ params, searchParams }: {
   // One round: loadPlayers is handed the content's promise (on its own it
   // loaded a second copy), and this week's group pushes are read alongside.
   const thisMonday = mondayOf(localDate(new Date(), academy.timeZone));
-  const contentP = loadContent(db, academy.id);
+  const contentP = loadContent(db, academy);
   // What was added for the whole group this week (0045), one entry for each
   // time it was added: one insert, so one created_at. Before 0045, none.
   const [c, { players, error }, { marks }, { data: pushedRaw }, nudged] = await Promise.all([
@@ -86,12 +86,14 @@ export default async function GroupPage({ params, searchParams }: {
   const onCustom = new Set(c.custom.filter((x) => x.week_of === monday && isBuilt(x) && onBuilt(x.user_id)).map((x) => x.user_id));
   const CUSTOM_NOTE = 'On built weeks, so this group’s sessions aren’t in their week';
   // Its program in its last week, or over with players still on it.
-  const ending = programEnds({ today, groups: [g], memberships: c.memberships, programs: c.programs, playerPrograms: [],
+  const ending = programEnds({ today, groups: [g], memberships: c.memberships, programs: c.programs, playerPrograms: [], canLineUp: c.canLineUp,
     follows: (uid) => !off(uid) && !onBuilt(uid) })[0];
   const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...o }).format(new Date(Date.parse(d)));
   const sunday = addDays(monday, 6);
   const range = `${fmt(monday, { month: 'short', day: 'numeric' })} – ${fmt(sunday, monday.slice(5, 7) === sunday.slice(5, 7) ? { day: 'numeric' } : { month: 'short', day: 'numeric' })}`;
   const startsLater = !!g.starts_on && g.starts_on > today;
+  // What's lined up for after, and when it starts (0049).
+  const next = g.next_program_id && g.next_starts_on ? c.programs.find((p) => p.id === g.next_program_id) : undefined;
   // Nothing to follow: no program, or one that's over.
   const needsProgram = !g.archived && !n && !startsLater;
   const PICK = 'font-semibold text-on-surface underline underline-offset-4';
@@ -150,8 +152,8 @@ export default async function GroupPage({ params, searchParams }: {
           !g.archived && !!training.length && `${onTrack} of ${training.length} on track`].filter(Boolean).join(' · ')}
         {ending && (
           <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span role="status"><b className="font-semibold text-on-surface">{ending.short}.</b>{!ending.ended && ` ${PICK_LATER}`}</span>
-            {ending.ended && <PickProgram className="btn-primary btn-sm pressable">Pick what&rsquo;s next</PickProgram>}
+            <span role="status"><b className="font-semibold text-on-surface">{ending.short}.</b>{!ending.ended && !ending.href && ` ${PICK_LATER}`}</span>
+            {ending.href && <PickProgram className={`${ending.ended ? 'btn-primary' : 'btn-ghost'} btn-sm pressable`}>Pick what&rsquo;s next</PickProgram>}
           </span>
         )}
       </PageHead>
@@ -211,7 +213,7 @@ export default async function GroupPage({ params, searchParams }: {
         <p className="mt-0.5 text-body-sm leading-snug text-on-surface-variant">
           {g.archived ? 'Finished, so no one gets its sessions.'
             : !program ? <>{pushed.length ? 'No program yet.' : 'No program yet, so players get nothing at home.'} <PickProgram className={PICK}>Choose one</PickProgram></>
-            : n ? `${program.name} · Week ${n} of ${program.weeks}`
+            : n ? `${program.name} · Week ${n} of ${program.weeks}${next && n === program.weeks ? `. Then ${next.name}, from ${shortDate(g.next_starts_on!)}` : ''}`
             : startsLater ? `${program.name} starts ${shortDate(g.starts_on!)}`
             : <>{program.name} has ended.{!ending && <> <PickProgram className={PICK}>Choose another</PickProgram></>}</>}
         </p>
@@ -237,14 +239,15 @@ export default async function GroupPage({ params, searchParams }: {
       </section>
 
       <div className="order-4 mt-3 xl:order-none xl:mt-0">
-        <GroupDetails key={[g.name, g.program_id, g.meets_weekday, g.meets_time, g.starts_on, g.archived].join('|')}
-          group={g} programs={c.programs} today={today} pick={pick && needsProgram}
+        <GroupDetails key={[g.name, g.program_id, g.meets_weekday, g.meets_time, g.starts_on, g.next_program_id, g.next_starts_on, g.archived].join('|')}
+          group={g} programs={c.programs} today={today} canLineUp={c.canLineUp} pick={pick && (needsProgram || !!ending?.href)}
           // Only what the page doesn't say above: the program is in At home
           // this week unless it's finished, and the day is in the header line.
           lines={[
             ...(!program || g.archived || !dates ? [{ label: 'Program', value: program ? program.name : 'None yet' }] : []),
             ...(when ? [] : [{ label: 'Meets', value: 'No set day' }]),
             ...(dates ? [{ label: 'Dates', value: dates }] : []),
+            ...(next && !g.archived ? [{ label: 'Then', value: `${next.name}, from ${shortDate(g.next_starts_on!)}` }] : []),
           ]} />
       </div>
      </aside>

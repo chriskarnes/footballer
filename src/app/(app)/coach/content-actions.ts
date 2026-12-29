@@ -7,6 +7,8 @@ import { FOCUS_LABELS } from '@/lib/types';
 import { programWeek, type DrillRow } from '@/lib/academy-week';
 import { plain, notReady, Said } from '@/lib/plain-error';
 import { setMode } from './plan-actions';
+import { loadGroups } from '@/lib/academy-data';
+import { nextStart } from '@/lib/group-program';
 
 /**
  * Writes for the trainer's own content (drills, programs, sessions), groups,
@@ -155,9 +157,9 @@ export async function saveProgram(_: unknown, f: FormData): Promise<Result> {
       }
       // Nor shorter than the week someone is on now: the program would end
       // under them, without a word, and their homework with it.
-      const [{ data: was }, { data: gs }, { data: pps }] = await Promise.all([
+      const [{ data: was }, { groups: gs }, { data: pps }] = await Promise.all([
         v.db.from('academy_programs').select('weeks').eq('id', id).eq('academy_id', v.academy.id).maybeSingle(),
-        v.db.from('groups').select('name, starts_on, archived').eq('academy_id', v.academy.id).eq('program_id', id),
+        loadGroups(v.db, v.academy),
         v.db.from('player_programs').select('starts_on').eq('academy_id', v.academy.id).eq('program_id', id),
       ]);
       const before = (was as { weeks: number } | null)?.weeks ?? 0;
@@ -165,7 +167,7 @@ export async function saveProgram(_: unknown, f: FormData): Promise<Result> {
         const today = localDate(new Date(), v.academy.timeZone);
         const past = (startsOn: string | null) => { const n = startsOn ? programWeek(startsOn, before, today) : null; return n !== null && n > row.weeks ? n : null; };
         const on = [
-          ...((gs ?? []) as { name: string; starts_on: string | null; archived?: boolean }[]).filter((g) => !g.archived && past(g.starts_on)).map((g) => `${g.name} is on week ${past(g.starts_on)}`),
+          ...gs.filter((g) => g.program_id === id && !g.archived && past(g.starts_on)).map((g) => `${g.name} is on week ${past(g.starts_on)}`),
           ...(() => { const k = ((pps ?? []) as { starts_on: string }[]).filter((x) => past(x.starts_on)).length; return k ? [`${k} ${k === 1 ? 'player is' : 'players are'} past week ${row.weeks}`] : []; })(),
         ];
         if (on.length) return { ok: false, error: `${on.join(', ')}. Shortening it would end the program for them now. Keep it longer, or move them first.` };
@@ -176,6 +178,18 @@ export async function saveProgram(_: unknown, f: FormData): Promise<Result> {
       : v.db.from('academy_programs').insert(row).select('id').single();
     const { data, error } = await q;
     if (error) return { ok: false, error: plain(error) };
+    // A new length moves the Monday a group's next program starts (0049).
+    if (id) {
+      const today = localDate(new Date(), v.academy.timeZone);
+      const { groups } = await loadGroups(v.db, v.academy);
+      for (const g of groups) {
+        if (g.program_id !== id || !g.starts_on || !g.next_program_id) continue;
+        const start = nextStart(g.starts_on, row.weeks, today);
+        if (start === g.next_starts_on) continue;
+        const { error: ge } = await v.db.from('groups').update({ next_starts_on: start }).eq('id', g.id).eq('academy_id', v.academy.id);
+        if (ge) return { ok: false, error: `The program is saved, but ${g.name}’s next one still starts on its old date. Save again to move it.` };
+      }
+    }
     done();
     redirect(withSaved(`/coach/programs/${data.id}`));
   } catch (e) { if (isRedirect(e)) throw e; return fail(e); }
@@ -473,7 +487,10 @@ export async function saveGroup(_: unknown, f: FormData): Promise<Result> {
     const id = str(f, 'id', 40);
     const day = str(f, 'meets_weekday', 2);
     const time = str(f, 'meets_time', 5);
-    const row = {
+    const row: {
+      academy_id: string; name: string; meets_weekday: number | null; meets_time: string | null;
+      program_id?: string | null; starts_on?: string | null; next_program_id?: string | null; next_starts_on?: string | null;
+    } = {
       academy_id: v.academy.id,
       name: str(f, 'name', 40),
       meets_weekday: day === '' ? null : Number(day),
@@ -486,10 +503,30 @@ export async function saveGroup(_: unknown, f: FormData): Promise<Result> {
     if (row.program_id && !row.starts_on) row.starts_on = localDate(new Date(), v.academy.timeZone);
     // A new program starts at week 1, today, unless the start date was changed
     // with it: the old program's date would put them weeks in, or past the end.
-    if (id && row.program_id) {
-      const { data: had } = await v.db.from('groups').select('program_id, starts_on').eq('id', id).eq('academy_id', v.academy.id).maybeSingle();
-      const h = had as { program_id: string | null; starts_on: string | null } | null;
-      if (h && h.program_id !== row.program_id && row.starts_on === h.starts_on) row.starts_on = localDate(new Date(), v.academy.timeZone);
+    const today = localDate(new Date(), v.academy.timeZone);
+    if (id) {
+      const { groups, error: ge } = await loadGroups(v.db, v.academy);
+      if (ge) return { ok: false, error: plain(ge) };
+      const h = groups.find((g) => g.id === id);
+      if (h && row.program_id && h.program_id !== row.program_id && row.starts_on === h.starts_on) row.starts_on = today;
+      // What it does after (0049). `next` is only sent when the form asked,
+      // so before that migration none of its columns are written.
+      const next = str(f, 'next_program_id', 40);
+      if (next) {
+        const { data: p, error: pe } = row.program_id
+          ? await v.db.from('academy_programs').select('weeks').eq('id', row.program_id).eq('academy_id', v.academy.id).maybeSingle() : { data: null, error: null };
+        if (pe) return { ok: false, error: plain(pe) };
+        if (!p || !row.starts_on) return { ok: false, error: 'Pick the program they’re on now first.' };
+        await ownProgram(v, next);
+        row.next_program_id = next;
+        row.next_starts_on = nextStart(row.starts_on, (p as { weeks: number }).weeks, today);
+      } else if (h && 'next_program_id' in h) {
+        if (h.was && h.program_id === row.program_id && h.starts_on === row.starts_on) {
+          // The next one took over lately and nothing about it changed: the
+          // row keeps both, so last week's sessions can still be read.
+          delete row.program_id; delete row.starts_on;
+        } else { row.next_program_id = null; row.next_starts_on = null; }
+      }
     }
     const q = id
       ? v.db.from('groups').update(row).eq('id', id).eq('academy_id', v.academy.id).select('id').single()

@@ -21,7 +21,7 @@ export default async function DrillPage({ params, searchParams }: {
   const gate = await staffOnly(`/coach/drills/${id}`);
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   const drill = c.drills.find((d) => d.id === id) as DrillRow | undefined;
   if (!drill) notFound();
 

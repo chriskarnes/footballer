@@ -20,7 +20,7 @@ export default async function SetupPage() {
   if (v.role !== 'owner') redirect('/coach');
 
   const [content, s, { data: profile }, { data: invite }, { count: players }] = await Promise.all([
-    loadContent(v.db, v.academy.id),
+    loadContent(v.db, v.academy),
     readSetup(v.db, v.academy.id),
     v.db.from('profiles').select('display_name, avatar_updated_at').eq('id', v.user.id).maybeSingle(),
     v.db.from('academy_invites').select('code').eq('academy_id', v.academy.id).eq('role', 'player').maybeSingle(),

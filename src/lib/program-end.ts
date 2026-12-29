@@ -20,13 +20,13 @@ export type ProgramEnd = {
   text: string;
   /** The same without the name, where the name is already said: "Finishes its program Sunday". */
   short: string;
-  /** Where to pick what's next: the group's program field, or the player.
-   *  Null for a group in its last week: it holds one program, so picking the
-   *  next one now would take the rest of this week away (PICK_LATER instead). */
+  /** Where to pick what's next: the group's details, or the player. Null for
+   *  a group in its last week before 0049 has run: it holds one program, so
+   *  picking now would take the rest of this week away (PICK_LATER instead). */
   href: string | null;
 };
 
-/** Said in place of a button while a group's last week is still running. */
+/** Said in place of a button in a group's last week, while a next program can't be lined up. */
 export const PICK_LATER = 'Pick the next one from Monday.';
 
 /** When a program in its last week finishes, said on `today`. */
@@ -50,6 +50,8 @@ export function programEnds(input: {
   follows?: (userId: string) => boolean;
   /** Players' names, for programs of their own. Without a name, left out. */
   names?: Map<string, string>;
+  /** Groups can hold a next program (0049): one in its last week can pick it now. */
+  canLineUp?: boolean;
 }): ProgramEnd[] {
   const { today } = input;
   const follows = input.follows ?? (() => true);
@@ -67,10 +69,12 @@ export function programEnds(input: {
     if (g.archived || !g.program_id || !g.starts_on) continue;
     const at = stage(g.starts_on, g.program_id);
     if (!at) continue;
+    // What's next is lined up already: nothing for the trainer to do.
+    if (at === 'last' && g.next_program_id && g.next_starts_on) continue;
     if (!input.memberships.some((m) => m.group_id === g.id && follows(m.user_id))) continue;
     out.push(at === 'ended'
       ? { kind: 'group', id: g.id, ended: true, text: `${possessive(g.name)} program has ended`, short: 'Its program has ended', href: `/coach/groups/${g.id}?next=1` }
-      : { kind: 'group', id: g.id, ended: false, text: `${g.name} finishes its program ${when}`, short: `Finishes its program ${when}`, href: null });
+      : { kind: 'group', id: g.id, ended: false, text: `${g.name} finishes its program ${when}`, short: `Finishes its program ${when}`, href: input.canLineUp ? `/coach/groups/${g.id}?next=1` : null });
   }
 
   const seen = new Set<string>();

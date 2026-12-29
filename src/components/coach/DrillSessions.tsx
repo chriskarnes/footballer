@@ -88,7 +88,7 @@ export function DrillSessions({ drillId, library = [], programs, fresh }: {
       <div className="mt-5 flex flex-wrap gap-2.5">
         {/* Just made, nothing ticked is what Skip is for, so the button waits for a tick. */}
         <button type="button" onClick={save} disabled={pending || (fresh ? !on.size : !changed)} className="btn-primary btn-sm pressable">
-          {pending ? 'Saving…' : fresh ? (on.size ? `Add to ${on.size} ${on.size === 1 ? 'session' : 'sessions'}` : 'Add to sessions') : 'Save'}
+          {pending ? 'Saving…' : fresh ? (on.size ? `Add to ${on.size} ${on.size === 1 ? 'session' : 'sessions'}` : 'Add to sessions') : 'Save sessions'}
         </button>
         {fresh && <Link href="/coach/drills" className="btn-ghost btn-sm pressable">Skip</Link>}
       </div>

@@ -48,7 +48,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const { db, academy } = gate.viewer;
   const { group } = await searchParams;
   // One round: the players are handed the content's promise.
-  const contentP = loadContent(db, academy.id);
+  const contentP = loadContent(db, academy);
   const [content, { players: all, error }, { marks }, { data: invite }, nudged] = await Promise.all([
     contentP, loadPlayers(db, academy, { content: contentP }), rosterMarks(db, academy.id),
     db.from('academy_invites').select('code').eq('academy_id', academy.id).eq('role', 'player').maybeSingle(),
@@ -96,7 +96,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
         <b className="font-semibold text-on-surface">{weekRange(monday)}.</b>
         {!!training.length && <> {trained} of {training.length} trained {when === 'this week' ? 'so far' : when}.</>}
         {behind.length > 1 && <> <NudgeAll people={behind.map((p) => ({ id: p.user_id, name: p.name, body: nudgeDraft(p.first, p.progress, p.next), nudged: nudged.lines.get(p.user_id), fresh: nudged.fresh.has(p.user_id) }))}
-          className="font-semibold text-on-surface underline underline-offset-4" /></>}
+          className="text-tap -my-3 font-semibold text-on-surface underline underline-offset-4" /></>}
       </PlayersHead>
 
       {/* The same filter as the list, a select past five groups. No search here. */}
@@ -134,7 +134,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
           );
           return (
             <li key={p.user_id} className="card p-4">
-              <Link href={`/coach/players/${p.user_id}`} className="flex items-baseline justify-between gap-3">
+              <Link href={`/coach/players/${p.user_id}`} className="-my-2.5 flex min-h-11 items-center justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2 text-body-lg font-bold text-on-surface">
                   <StatusDot status={dot(p)} /><span className="truncate">{p.name}</span>
                 </span>

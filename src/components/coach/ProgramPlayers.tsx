@@ -81,7 +81,7 @@ export function ProgramPlayers({ programId, programName, groups, players, candid
                 </Link>
                 {/* Quiet text, as the weeks' actions are: a pill on every row was a column of them. */}
                 <button type="button" disabled={busy} onClick={() => { setErr(''); setRemoving(p); }}
-                        className="shrink-0 text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
+                        className="text-tap -my-1.5 shrink-0 text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
                         aria-label={`Take ${first(p.name)} off ${programName}`}>Take off</button>
               </li>
             ))}
@@ -93,8 +93,8 @@ export function ProgramPlayers({ programId, programName, groups, players, candid
           </p>
         )}
         {!all && players.length > SHOWN && (
-          <div className="border-t border-outline-variant px-4 py-2.5">
-            <button type="button" onClick={() => setAll(true)} className="text-body-sm font-semibold text-on-surface underline underline-offset-4">
+          <div className="border-t border-outline-variant px-4">
+            <button type="button" onClick={() => setAll(true)} className="text-tap text-body-sm font-semibold text-on-surface underline underline-offset-4">
               Show all {players.length}
             </button>
           </div>
@@ -178,9 +178,12 @@ function Picker({ programId, programName, candidates, onClose }: {
         <p className="mt-3 text-body text-on-surface-variant">No one called &ldquo;{q.trim()}&rdquo; who isn&rsquo;t on it already.</p>
       )}
       {!words && !all && found.length > LIMIT && (
-        <button type="button" onClick={() => setAll(true)} className="mt-2.5 text-body-sm font-semibold text-on-surface underline underline-offset-4">
-          Show all {found.length}
-        </button>
+        // On a line of its own: beside Add players it was one tap from the other.
+        <div>
+          <button type="button" onClick={() => setAll(true)} className="text-tap text-body-sm font-semibold text-on-surface underline underline-offset-4">
+            Show all {found.length}
+          </button>
+        </div>
       )}
       {!!built.length && (
         <p className="mt-3 text-body-sm leading-snug text-on-surface">

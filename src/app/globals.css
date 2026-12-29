@@ -1293,6 +1293,10 @@ dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
   .confirm-sheet { margin: auto !important; padding: 24px; }
 }
 
+/* A word that's a button: the text looks as it did, with 44px to hit. The
+   space over and under it is the tap area, so what's around it needs less. */
+.text-tap { display: inline-flex; min-height: 44px; align-items: center; }
+
 /* The note dialog — <NoteProvider />. The same native <dialog>, but it holds
    a form: on a phone it is a sheet that slides up from the bottom edge and
    scrolls inside itself; from 640px it is a dialog in the middle of the

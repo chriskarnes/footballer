@@ -23,7 +23,7 @@ function ActionButton({ run, label, busyLabel, className }: { run: () => Promise
  *  Quiet text beside the program's title: it's rarely what the page is for. */
 export function DuplicateProgram({ id }: { id: string }) {
   return <ActionButton run={() => duplicateProgram(id)} label="Duplicate" busyLabel="Copying…"
-                       className="text-body font-semibold text-on-surface-variant underline underline-offset-4" />;
+                       className="text-tap text-body font-semibold text-on-surface-variant underline underline-offset-4" />;
 }
 
 /** Six plain drills and two sessions made of them, to edit or delete: something to start from. */

@@ -25,7 +25,7 @@ export default async function SessionEditPage({ params, searchParams }: {
   const gate = await staffOnly(`/coach/programs/${id}/session${back.size ? `?${back}` : ''}`);
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   const p = c.programs.find((x) => x.id === id);
   if (!p) notFound();
   const session = q.id ? c.sessions.find((s) => s.id === q.id && s.program_id === p.id) : undefined;

@@ -207,7 +207,7 @@ export function AddedThisWeek({ groupId, groupName, items }: {
 
 const PICK = 'forge:pick-program';
 
-/** Opens Group details at its Program field, from anywhere else on the page. */
+/** Opens Group details where its next program is picked, from anywhere else on the page. */
 export function PickProgram({ className, children }: { className: string; children: React.ReactNode }) {
   return <button type="button" className={className} onClick={() => window.dispatchEvent(new Event(PICK))}>{children}</button>;
 }
@@ -217,13 +217,15 @@ export function PickProgram({ className, children }: { className: string; childr
  * in the program. Edit opens the form in place, with Finish this group at its foot.
  * Keyed by the page on what's saved, so a save that changes anything shuts it.
  */
-export function GroupDetails({ group, programs, today, lines, pick = false }: {
+export function GroupDetails({ group, programs, today, lines, pick = false, canLineUp = false }: {
   group: GroupRow;
   programs: { id: string; name: string; weeks: number }[];
   today: string;
   lines: { label: string; value: string }[];
-  /** Here to pick a program: open, in view, with the Program field focused. */
+  /** Here to pick a program: open, in view, at Then while one is running, at Program when none is. */
   pick?: boolean;
+  /** Groups can hold a next program (0049). */
+  canLineUp?: boolean;
 }) {
   const [editing, setEditing] = useState(pick);
   // Counted, not on or off: asked again while it's open still goes to the field.
@@ -237,7 +239,8 @@ export function GroupDetails({ group, programs, today, lines, pick = false }: {
   useEffect(() => {
     if (!picks) return;
     box.current?.scrollIntoView({ block: 'start' });
-    box.current?.querySelector<HTMLSelectElement>('select[name="program_id"]')?.focus({ preventScroll: true });
+    const field = (n: string) => box.current?.querySelector<HTMLSelectElement>(`select[name="${n}"]`);
+    (field('next_program_id') ?? field('program_id'))?.focus({ preventScroll: true });
   }, [picks]);
   return (
     <section ref={box} id="details" className="card scroll-mt-6 p-5">
@@ -251,7 +254,7 @@ export function GroupDetails({ group, programs, today, lines, pick = false }: {
       </div>
       {editing ? (
         <div className="mt-4">
-          <GroupForm group={group} programs={programs} today={today} />
+          <GroupForm group={group} programs={programs} today={today} canLineUp={canLineUp} />
           <ArchiveGroup id={group.id} name={group.name} archived={false} />
         </div>
       ) : (

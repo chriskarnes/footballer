@@ -52,7 +52,7 @@ export default async function PlayerPage({ params }: {
 
   // One round for everything: the player is handed the content's promise,
   // and the roster marks no longer wait until the rest is in.
-  const contentP = loadContent(db, academy.id);
+  const contentP = loadContent(db, academy);
   const [content, { players, error }, { data: notes }, { data: runsRaw }, { data: speedRaw }, { terms, marks }, nudged] = await Promise.all([
     contentP,
     loadPlayers(db, academy, { player: id, days: READ_DAYS, content: contentP }),
@@ -163,7 +163,9 @@ export default async function PlayerPage({ params }: {
         };
         const progs = [
           ...content.groups.filter((g) => !g.archived && content.memberships.some((m) => m.group_id === g.id && m.user_id === p.user_id))
-            .map((g) => ({ program: live(g.program_id, g.starts_on), via: g.name })),
+            .flatMap((g) => [{ program: live(g.program_id, g.starts_on), via: g.name },
+              // Lined up for after it (0049): "starts Jan 4".
+              { program: live(g.next_program_id ?? null, g.next_starts_on ?? null), via: g.name }]),
           ...content.playerPrograms.filter((x) => x.user_id === p.user_id)
             .map((x) => ({ program: live(x.program_id, x.starts_on), via: null })),
         ].flatMap((x) => (x.program ? [{ ...x.program, via: x.via }] : []));

@@ -19,7 +19,7 @@ export default async function ProgramsPage() {
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
   const [c, { data: members }] = await Promise.all([
-    loadContent(db, academy.id),
+    loadContent(db, academy),
     db.from('academy_members').select('user_id').eq('academy_id', academy.id).eq('role', 'player'),
   ]);
   // Current players only: someone removed from the academy no longer has it.
@@ -28,7 +28,7 @@ export default async function ProgramsPage() {
   const programs = c.programs.map((p) => {
     const own = c.sessions.filter((s) => s.program_id === p.id);
     const built = new Set(own.map((s) => s.week)).size;
-    const groups = c.groups.filter((g) => g.program_id === p.id && !g.archived).length;
+    const groups = c.groups.filter((g) => (g.program_id === p.id || g.next_program_id === p.id) && !g.archived).length;
     // Players given it on their own, as the program's page counts them.
     const solo = c.playerPrograms.filter((x) => x.program_id === p.id && (!members || current.has(x.user_id))).length;
     return {

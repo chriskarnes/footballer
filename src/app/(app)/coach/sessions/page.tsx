@@ -17,7 +17,7 @@ export default async function SessionsPage() {
   const gate = await staffOnly('/coach/sessions');
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   const drills = new Map(c.drills.map((d) => [d.id, d]));
   const rows = c.library.map((s) => {
     const n = s.drill_ids.filter((d) => drills.has(d)).length;

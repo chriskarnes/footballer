@@ -9,7 +9,7 @@ import { billingOn, playerSubscriptions, stopSubscriptions } from '@/lib/billing
 import { buildPlayerWeekFor } from '@/lib/build-week';
 import { rosterMarks } from '@/lib/membership-server';
 import { waitingForAgreement } from '@/lib/consent-server';
-import { loadContent } from '@/lib/academy-data';
+import { loadContent, noColumn } from '@/lib/academy-data';
 import { isBuilt, NOT_BUILT, programsGive } from '@/lib/academy-week';
 import { localDate, mondayOf } from '@/lib/progress';
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -37,6 +37,8 @@ const WEEKS_BUDGET_MS = 35_000;
  *   5. Built weeks build themselves (builtWeeks).
  *   6. A player given nothing this week gets a week from their trainer's
  *      drills (fallbackWeeks).
+ *   7. A group's next program that took over three weeks ago is written in
+ *      as its program (settlePrograms).
  * Never a trainer's or an admin's account, never one still paying, never a
  * sample account. Anything it can't read, it holds back rather than guess:
  * a deleted account can't come back. Vercel calls it with CRON_SECRET;
@@ -66,8 +68,28 @@ export async function GET(req: Request) {
   await step('weeks', () => builtWeeks(db, done, started));
   await step('fallback weeks', () => fallbackWeeks(db, done, started));
 
+  await step('next programs', () => settlePrograms(db));
+
   console.log('cron daily', JSON.stringify(done));
   return NextResponse.json(done, { status: done.errors.length ? 500 : 200 });
+}
+
+/**
+ * A group's next program is read as its program from the Monday it starts
+ * (0049, groupNow). Once no screen or calendar looks back past that Monday
+ * (two weeks, the calendar), the row says so too.
+ */
+async function settlePrograms(db: SupabaseClient) {
+  const { data, error } = await db.from('groups').select('id, next_program_id, next_starts_on')
+    .not('next_program_id', 'is', null).lte('next_starts_on', new Date(Date.now() - 22 * DAY).toISOString().slice(0, 10)).limit(500);
+  if (error) { if (noColumn(error)) return; throw error; }
+  for (const g of (data ?? []) as { id: string; next_program_id: string; next_starts_on: string }[]) {
+    const { error: e } = await db.from('groups')
+      .update({ program_id: g.next_program_id, starts_on: g.next_starts_on, next_program_id: null, next_starts_on: null })
+      // Only if it's still the one read: a trainer may have changed it since.
+      .eq('id', g.id).eq('next_program_id', g.next_program_id).eq('next_starts_on', g.next_starts_on);
+    if (e) throw e;
+  }
 }
 
 type Done = { confirmed: number; counting: number; unagreedDeleted: number; inactiveDeleted: number; weeksBuilt: number; fallbackBuilt: number; held: string[]; errors: string[] };
@@ -273,7 +295,7 @@ async function fallbackWeeks(db: SupabaseClient, done: Done, started: number) {
     const timeZone = a.time_zone || 'UTC';
     const today = localDate(new Date(), timeZone);
     const monday = mondayOf(today);
-    const c = await loadContent(db, a.id, { addonsSince: monday });
+    const c = await loadContent(db, { id: a.id, timeZone }, { addonsSince: monday });
     if (!c.ready) continue;
     if (!c.drills.length) { console.log(`cron daily: fallback weeks: ${a.id} has no drills, skipped`); continue; }
     const { marks } = await rosterMarks(db, a.id);

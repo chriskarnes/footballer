@@ -17,7 +17,7 @@ import { PageHead } from '@/components/coach/PageHead';
 export const metadata = { title: 'Program', robots: { index: false } };
 
 /** A week's quiet actions. CopyWeek spells out the same. */
-const TEXT_ACTION = 'text-body font-semibold text-on-surface underline underline-offset-4';
+const TEXT_ACTION = 'text-tap text-body font-semibold text-on-surface underline underline-offset-4';
 
 /**
  * A program, week by week. Built weeks list their sessions; an unbuilt week
@@ -35,7 +35,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
   const [c, roster, { marks }] = await Promise.all([
-    loadContent(db, academy.id),
+    loadContent(db, academy),
     // Names for the Players list. Since now: what they've done isn't needed here.
     db.rpc('academy_players', { p_academy: academy.id, p_since: new Date().toISOString(), p_player: null }),
     rosterMarks(db, academy.id),
@@ -78,7 +78,10 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
       line: [x.place.line, x.place.state !== 'finished' && onBuilt(x.userId) && 'On built weeks, so it isn’t in their week', inactive(x.userId) && 'Inactive']
         .filter(Boolean).join(' · '),
     }));
-  const groupRows = groups.map((g) => {
+  // Groups with this one lined up for after what they're on (0049).
+  const lined = c.groups.filter((g) => !g.archived && g.next_program_id === p.id && g.program_id !== p.id)
+    .map((g) => ({ ...g, starts_on: g.next_starts_on ?? null }));
+  const groupRows = [...groups, ...lined].map((g) => {
     const k = c.memberships.filter((m) => m.group_id === g.id && (!members || current.has(m.user_id))).length;
     return { id: g.id, name: g.name, line: [g.starts_on ? programPlace(g.starts_on, p.weeks, today).line : null, `${k} ${k === 1 ? 'player' : 'players'}`].filter(Boolean).join(' · ') };
   });
@@ -155,11 +158,11 @@ export default async function ProgramPage({ params }: { params: Promise<{ id: st
               )}
               {/* Text, not pills: six weeks of buttons was a column of them.
                   An empty program's week 1 keeps a button: it's where to start. */}
-              <div className="mt-auto flex flex-wrap items-center gap-x-6 gap-y-2 px-5 pb-5 pt-3">
+              <div className="mt-auto flex flex-wrap items-center gap-x-6 px-5 pb-2.5 pt-1">
                 {repeats
                   ? <CopyWeek programId={p.id} from={repeats} to={n} label={`Change week ${n}`} onNow={onWeek(n)} />
                   : <Link href={`/coach/programs/${p.id}/session?week=${n}`} className={!built.size && n === 1 ? 'btn-ghost btn-sm pressable' : TEXT_ACTION}>
-                      {own ? <><span aria-hidden="true" className="mr-1 inline-block">+</span>Add a session</> : 'Build this week'}
+                      {own ? <span><span aria-hidden="true" className="mr-1 inline-block">+</span>Add a session</span> : 'Build this week'}
                     </Link>}
                 {own && n < p.weeks && !built.has(n + 1) && <CopyWeek programId={p.id} from={n} to={n + 1} onNow={onWeek(n + 1)} />}
               </div>

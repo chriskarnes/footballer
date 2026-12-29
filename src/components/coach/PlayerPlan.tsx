@@ -452,7 +452,7 @@ export function PlayerPlan({ userId, first, mode, planLine = null, programSetup,
     };
     const close = () => { setAdding(null); setAddPick(''); if (errAt === `add:${which}`) setErr(''); };
     if (adding !== which) return (
-      <button type="button" onClick={open} className="flex items-center gap-1.5 text-body font-bold text-on-surface">
+      <button type="button" onClick={open} className="text-tap -my-2.5 gap-1.5 text-body font-bold text-on-surface">
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
         Add a session to {which === 'this' ? 'this' : 'next'} week
       </button>

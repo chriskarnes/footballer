@@ -26,7 +26,7 @@ export async function addMySession(): Promise<{ ok: false; error: string }> {
 
     const today = localDate(new Date(), v.academy.timeZone);
     const monday = mondayOf(today);
-    const c = await loadContent(v.db, v.academy.id, { addonsSince: addDays(monday, -14), player: v.user.id });
+    const c = await loadContent(v.db, v.academy, { addonsSince: addDays(monday, -14), player: v.user.id });
     const t = targetFor(c, v.user.id);
     const mine = c.custom.filter((x) => x.user_id === v.user!.id);
     // This week's drills (set and extra), then last week's: fresh ones first.

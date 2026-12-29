@@ -17,7 +17,7 @@ export default async function SessionPreview({ params }: { params: Promise<{ id:
   const gate = await staffOnly(`/coach/sessions/${id}/preview`);
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   const s = c.library.find((x) => x.id === id);
   if (!s) notFound();
   const byId = new Map(c.drills.map((d) => [d.id, d]));

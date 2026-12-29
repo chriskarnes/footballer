@@ -10,7 +10,7 @@ export default async function NewGroupPage() {
   const gate = await staffOnly('/coach/groups/new');
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   return (
     <div className="animate-pop">
       <PageHead back={{ href: '/coach/groups', label: 'Groups' }} title="Add a group" />

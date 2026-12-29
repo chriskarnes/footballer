@@ -33,6 +33,8 @@ a soft launch with trainers you know until the legal review (§3) is back.
       players aren't.
 - [x] Run migration `0048_speed_off.sql` after the app is deployed. It turns
       Speed off for every academy; trainers can turn it on in Settings.
+- [ ] Run migration `0049_next_program.sql` after the app is deployed. Until it
+      runs, a group's next program can't be lined up ahead of time.
 - [ ] Stripe: once §1b passes, switch to live with `supabase/stripe-go-live.sql`
       (the steps are at the top of that file).
 - [ ] Turn on Stripe's emails for failing webhooks. Nothing else alerts on

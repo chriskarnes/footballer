@@ -2,6 +2,7 @@
 import { Avatar } from '@/components/Avatar';
 import { SearchBox } from '@/components/SearchBox';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type { Progress, Status } from '@/lib/progress';
 import { StatusDot, WeekDots, WeekLetters } from './WeekDots';
@@ -47,7 +48,15 @@ export function Roster({ rows, showGroups, filter }: {
   /** <GroupFilter>, on the search box's row. */
   filter?: React.ReactNode;
 }) {
-  const [q, setQ] = useState('');
+  const params = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
+  // Kept in the address, as the Library's lists do: the way back from a player finds the same list.
+  const find = (next: string) => {
+    setQ(next);
+    const p = new URLSearchParams(window.location.search);
+    if (next.trim()) p.set('q', next); else p.delete('q');
+    window.history.replaceState(null, '', p.size ? `?${p}` : window.location.pathname);
+  };
   const shown = useMemo(() => {
     const word = q.trim().toLowerCase();
     const out = rows.filter((r) => (!word || r.name.toLowerCase().includes(word) || r.groups.some((g) => g.toLowerCase().includes(word))));
@@ -66,7 +75,7 @@ export function Roster({ rows, showGroups, filter }: {
       {(search || filter) && (
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
           {search && (
-            <SearchBox value={q} onChange={setQ} label="Search players by name or group" placeholder="Search players" className="lg:min-w-64 lg:flex-1" />
+            <SearchBox value={q} onChange={find} label="Search players by name or group" placeholder="Search players" className="lg:min-w-64 lg:flex-1" />
           )}
           {filter}
         </div>
@@ -76,28 +85,29 @@ export function Roster({ rows, showGroups, filter }: {
       {!shown.length && !!rows.length && <p role="status" className="mt-6 text-body text-on-surface-variant">No one matches.</p>}
 
       {/* Phone: cards. */}
-      <ul className="mt-4 space-y-2.5 lg:hidden">
+      <ul className="mt-4 space-y-2 lg:hidden">
         {shown.map((p) => (
-          <li key={p.id} className={`card flex items-center gap-3 py-4 pl-4 pr-3 ${active(p) ? '' : 'opacity-60'}`}>
-            <Link href={`/coach/players/${p.id}`} tabIndex={-1} aria-hidden="true" className="self-start">
-              <Avatar name={p.name} soft className="size-10 text-body-lg" />
-            </Link>
-            <Link href={`/coach/players/${p.id}`} className="min-w-0 flex-1">
+          // The name's link covers the card; Nudge sits over it. How they're
+          // doing has the full width under both, or "No training in 17 days"
+          // broke over two lines beside the button.
+          <li key={p.id} className={`card relative grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 py-3 pl-4 pr-3 ${active(p) ? '' : 'opacity-60'}`}>
+            <Avatar name={p.name} soft className="size-10 text-body-lg" />
+            <span className="min-w-0">
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="truncate text-body-lg font-bold text-on-surface">{p.name}</span>
+                <Link href={`/coach/players/${p.id}`} className="truncate text-body-lg font-bold text-on-surface after:absolute after:inset-0 after:rounded-[inherit]">{p.name}</Link>
                 <PayTag pay={p.pay} />
               </span>
               {showGroups && !!p.groups.length && (
                 <span className="block truncate text-caption font-semibold text-on-surface-variant">{p.groups.join(' · ')}</span>
               )}
-              {active(p) && <span className="mt-1.5 block text-body text-on-surface-variant"><Standing p={p} stacked /></span>}
-            </Link>
-            {nudgeable(p) && (
-              <NoteButton to={p.id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton>
-            )}
-            <Link href={`/coach/players/${p.id}`} aria-label={`Open ${p.name}`} className="pressable -mr-1 flex size-9 shrink-0 items-center justify-center text-on-surface-variant">
-              <Chevron />
-            </Link>
+            </span>
+            <span className="-my-1 flex items-center">
+              {nudgeable(p) && (
+                <span className="relative z-10"><NoteButton to={p.id} kind="nudge" className={NUDGE}>Nudge<span className="sr-only"> {p.name}</span></NoteButton></span>
+              )}
+              <span className="flex size-7 items-center justify-center text-on-surface-variant"><Chevron /></span>
+            </span>
+            {active(p) && <div className="col-span-2 col-start-2 mt-1 text-body text-on-surface-variant"><Standing p={p} stacked /></div>}
           </li>
         ))}
       </ul>
@@ -146,7 +156,8 @@ export function Roster({ rows, showGroups, filter }: {
 
 /**
  * Where their week stands: a coloured dot and the words. On a phone card
- * (`stacked`) the count is a line under them; on a laptop it has a column.
+ * (`stacked`) the count and the last nudge follow on the same line while
+ * they fit; on a laptop the count has a column.
  */
 function Standing({ p, stacked }: { p: RosterRow; stacked?: boolean }) {
   const detail = stacked || !p.count ? p.detail : null;
@@ -154,10 +165,12 @@ function Standing({ p, stacked }: { p: RosterRow; stacked?: boolean }) {
     <>
       <span className="flex items-baseline gap-2">
         <StatusDot status={p.nothingSet ? 'none' : p.status} />
-        <span className="font-medium text-on-surface">{p.reason}{detail && !stacked && <span className="font-normal text-on-surface-variant"> · {detail}</span>}</span>
+        <span className="font-medium text-on-surface">{p.reason}
+          {detail && <span className="font-normal text-on-surface-variant"> · {detail}</span>}
+          {stacked && p.nudged && <span className="font-normal text-on-surface-variant"> · {p.nudged}</span>}
+        </span>
       </span>
-      {detail && stacked && <span className="mt-0.5 block pl-[18px] text-body-sm">{detail}</span>}
-      {p.nudged && <span className="mt-0.5 block pl-[18px] text-body-sm text-on-surface-variant">{p.nudged}</span>}
+      {p.nudged && !stacked && <span className="mt-0.5 block pl-[18px] text-body-sm text-on-surface-variant">{p.nudged}</span>}
     </>
   );
 }

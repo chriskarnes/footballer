@@ -74,7 +74,7 @@ export async function finishSetup(listed = true): Promise<Result> {
   const v = await getViewer();
   if (!v.user || !v.academy || v.role !== 'owner') return { ok: false, error: 'Only the owner sets this up.' };
   // The steps before this one, checked here too: the disabled button is only the page's say.
-  const [setup, content] = await Promise.all([readSetup(v.db, v.academy.id), loadContent(v.db, v.academy.id)]);
+  const [setup, content] = await Promise.all([readSetup(v.db, v.academy.id), loadContent(v.db, v.academy)]);
   if (setupSteps(setup, content).slice(0, STEPS_BEFORE_FINISH).some((x) => !x)) {
     return { ok: false, error: 'Finish steps 1 and 2 first.' };
   }

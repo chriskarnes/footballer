@@ -15,7 +15,7 @@ export default async function LibrarySessionPage({ params, searchParams }: { par
   const gate = await staffOnly(`/coach/sessions/${id}`);
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   const s = c.library.find((x) => x.id === id);
   if (!s) notFound();
   return (

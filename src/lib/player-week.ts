@@ -42,7 +42,7 @@ export const readMyWeek = cache(async (): Promise<MyWeek | null> => {
   if (!v.academy || !v.user || !v.role) return null;
   // Their rows only, and what they've done, both at once.
   const [c, { data: done }] = await Promise.all([
-    loadMyContent(v.db, v.academy.id, v.user.id),
+    loadMyContent(v.db, v.academy, v.user.id),
     v.db.from('workouts').select('source, source_ref, completed_at')
       .eq('user_id', v.user.id).eq('status', 'completed').in('source', ['academy', 'addon'])
       .gte('completed_at', new Date(Date.now() - 8 * 86400000).toISOString())

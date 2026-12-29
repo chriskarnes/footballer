@@ -58,15 +58,15 @@ export function InviteLink({ path, role, canRotate = true, showCode = false }: {
         </button>
         <span role="status" className="sr-only">{copied ? 'Copied' : ''}</span>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1">
+      <div className="mt-0.5 flex flex-wrap gap-x-5">
         {role === 'player' && (
-          <button type="button" aria-expanded={showQr} className="text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
+          <button type="button" aria-expanded={showQr} className="text-tap text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
                   onClick={() => setShowQr((v) => !v)}>
             {showQr ? 'Hide the code' : 'Show a code to scan'}
           </button>
         )}
         {canRotate && (
-          <button type="button" className="text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
+          <button type="button" className="text-tap text-body-sm font-semibold text-on-surface-variant underline underline-offset-4"
                   onClick={() => setConfirm(true)}>
             Replace this link
           </button>

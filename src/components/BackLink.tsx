@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BackToList } from './coach/ListPlace';
 
 /**
  * The one back control, shared by every screen you can reach from somewhere.
@@ -50,17 +51,18 @@ export function BackButton({
   );
 }
 
-/** The way back on a trainer's page: "Players / Caleb M.", the way the site's own pages say it. */
+/** The way back on a trainer's page: "Players / Caleb M.", the way the site's own pages say it.
+ *  To a list, it goes back to it as it was left: still filtered, still searched. */
 export function Trail({ href, label, here }: { href: string; label: string; here?: string }) {
   return (
     <nav aria-label="Breadcrumb" className="-mt-2 mb-1">
       <ol className="flex items-center gap-2 text-body font-semibold text-on-pale">
         <li className="min-w-0 shrink-0">
-          <Link href={href} className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline">
+          <BackToList href={href} className="inline-flex min-h-11 items-center gap-1.5 underline-offset-4 hover:underline">
             <svg viewBox="0 0 24 24" className="-ml-1 h-4 w-4 shrink-0" fill="none" stroke="currentColor"
                  strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
             {label}
-          </Link>
+          </BackToList>
         </li>
         {here && <>
           <li aria-hidden="true" className="hidden text-on-pale-variant lg:block">/</li>

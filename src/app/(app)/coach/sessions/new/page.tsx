@@ -11,7 +11,7 @@ export default async function NewSessionPage({ searchParams }: { searchParams: P
   const gate = await staffOnly('/coach/sessions/new');
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   if (!c.libraryReady) redirect('/coach/sessions');
   // From the setup checklist: saving goes back to it.
   const setup = (await searchParams).back === '/coach/setup';

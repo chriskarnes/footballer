@@ -162,7 +162,7 @@ export function DeleteDrill({ id, back }: { id: string; back: string }) {
   const toast = useToast();
   return (
     <div className="text-center">
-      <button type="button" className="text-body font-semibold text-on-surface-variant underline underline-offset-4"
+      <button type="button" className="text-tap text-body font-semibold text-on-surface-variant underline underline-offset-4"
               onClick={() => setConfirm(true)}>Delete this drill</button>
       <ConfirmSheet open={confirm} busy={deleting} title="Delete this drill?" confirmLabel="Delete"
         body="It comes out of every session that uses it. What players have already done stays in their history."

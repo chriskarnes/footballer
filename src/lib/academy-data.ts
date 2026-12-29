@@ -1,6 +1,8 @@
 import 'server-only';
 import { cache } from 'react';
 import type { AddonRow, CustomRow, DrillRow, GroupRow, LibrarySession, MoveRow, PlayerProgramRow, ProgramRow, ScheduleRow, SessionRow } from './academy-week';
+import { groupNow } from './group-program';
+import { localDate } from './progress';
 import { DEFAULT_TARGET, sessionMinutes, type Target } from './week-builder';
 
 /** A player's targets and focus, as the trainer set them (0010). */
@@ -26,7 +28,10 @@ export type AcademyContent = {
   /** False until migration 0017 has run. */
   libraryReady: boolean;
   drills: DrillRow[];
+  /** As they stand today: a next program that has started is the group's program (groupNow). */
   groups: GroupRow[];
+  /** False until migration 0049 has run: a next program can't be lined up. */
+  canLineUp: boolean;
   memberships: { group_id: string; user_id: string; added_at?: string | null }[];
   playerPrograms: PlayerProgramRow[];
   addons: AddonRow[];
@@ -47,19 +52,20 @@ export type AcademyContent = {
  * add-ons (and the content, which every member reads).
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function loadContent(db: any, academyId: string, opts: { addonsSince?: string;
+export async function loadContent(db: any, academy: { id: string; timeZone: string }, opts: { addonsSince?: string;
   /** For one player: only their groups, programs, plan, days, weeks, moves
    *  and add-ons are read. Their week needs nothing of anyone else's, and
    *  the database doesn't comb the whole academy for it (or crowd their rows
    *  out past the row limit). The content itself is read whole. */
   player?: string } = {}): Promise<AcademyContent> {
+  const academyId = academy.id;
   const only = <Q extends { eq: (c: string, v: string) => Q }>(q: Q): Q => (opts.player ? q.eq('user_id', opts.player) : q);
   const since = opts.addonsSince ?? new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
   const [programs, sessions, drills, groups, memberships, playerPrograms, addons, schedules, moves, custom, plans, defaults, library] = await Promise.all([
     db.from('academy_programs').select('id, name, description, weeks').eq('academy_id', academyId).order('created_at'),
     withFallback((c) => db.from('academy_sessions').select(c).eq('academy_id', academyId), 'id, program_id, week, position, name, drill_ids', ', library_id'),
     drillsQuery(db, academyId),
-    db.from('groups').select('id, name, meets_weekday, meets_time, program_id, starts_on, archived').eq('academy_id', academyId).order('name'),
+    withFallback((c) => db.from('groups').select(c).eq('academy_id', academyId).order('name'), GROUP_COLS, NEXT_COLS),
     only(db.from('group_members').select('group_id, user_id, added_at').eq('academy_id', academyId)),
     only(db.from('player_programs').select('user_id, program_id, starts_on').eq('academy_id', academyId)),
     only(db.from('addons').select('id, user_id, drill_id, note, week_of, created_at').eq('academy_id', academyId).gte('week_of', since)),
@@ -71,9 +77,11 @@ export async function loadContent(db: any, academyId: string, opts: { addonsSinc
     loadDefaultsOnce(db, academyId),
     db.from('library_sessions').select('id, name, drill_ids').eq('academy_id', academyId).order('name'),
   ]);
+  const today = localDate(new Date(), academy.timeZone);
+  const rows = (groups.data ?? []) as GroupRow[];
   return {
     programs: programs.data ?? [], sessions: sessions.data ?? [], drills: drills.data ?? [],
-    groups: groups.data ?? [], memberships: memberships.data ?? [],
+    groups: rows.map((g) => groupNow(g, today)), canLineUp: !rows.length || 'next_program_id' in rows[0], memberships: memberships.data ?? [],
     playerPrograms: playerPrograms.data ?? [], addons: addons.data ?? [],
     schedules: schedules.data ?? [], moves: moves.data ?? [],
     custom: custom.data ?? [], plans: plans.data ?? [],
@@ -90,7 +98,19 @@ export async function loadContent(db: any, academyId: string, opts: { addonsSinc
  * shares it.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const loadMyContent = cache((db: any, academyId: string, userId: string) => loadContent(db, academyId, { player: userId }));
+export const loadMyContent = cache((db: any, academy: { id: string; timeZone: string }, userId: string) => loadContent(db, academy, { player: userId }));
+
+const GROUP_COLS = 'id, name, meets_weekday, meets_time, program_id, starts_on, archived';
+/** What a group does after its program (0049). */
+const NEXT_COLS = ', next_program_id, next_starts_on';
+
+/** The academy's groups as they stand today, for an action. Before 0049, without a next program. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function loadGroups(db: any, academy: { id: string; timeZone: string }) {
+  const { data, error } = await withFallback((c) => db.from('groups').select(c).eq('academy_id', academy.id), GROUP_COLS, NEXT_COLS);
+  const today = localDate(new Date(), academy.timeZone);
+  return { groups: ((data ?? []) as GroupRow[]).map((g) => groupNow(g, today)), error };
+}
 
 /** Tries the newest columns, then without them (before their migration). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

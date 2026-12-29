@@ -34,7 +34,7 @@ export async function loadPlayers(db: any, academy: Academy, opts: { player?: st
   // hand over the promise, so the two don't wait on each other either.
   const [{ data, error }, content, all] = await Promise.all([
     db.rpc('academy_players', { p_academy: academy.id, p_since: since, p_player: opts.player ?? null }),
-    opts.content ?? loadContent(db, academy.id),
+    opts.content ?? loadContent(db, academy),
     // What each player finished from their trainer's week, to tick its
     // items: this week and last, both counted for what was missed.
     loadCompletions(db, academy.id, new Date(Date.now() - 15 * 86400000).toISOString(), opts.player)

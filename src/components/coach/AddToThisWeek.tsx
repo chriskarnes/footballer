@@ -48,7 +48,7 @@ export function AddToThisWeek({ to, library, drills, today, day, games = [], tak
     </p>
   );
   if (!open) return (
-    <button type="button" onClick={() => { setOn(day); setOpen(true); }} className="flex items-center gap-1.5 text-body font-bold text-on-surface">
+    <button type="button" onClick={() => { setOn(day); setOpen(true); }} className="text-tap -my-2.5 gap-1.5 text-body font-bold text-on-surface">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="h-4 w-4"><path d="M12 5v14M5 12h14" /></svg>
       Add to this week
     </button>

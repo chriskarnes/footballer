@@ -8,7 +8,7 @@ December 28, 2026, against commit `dedb2cf`, on the local dev server with the Ke
 
 Each item is marked **Seen** (on screen) or **Read** (in code).
 
-**Update, same day:** Runs A and B are built (items 1, 2, 3, 4, 7 and 8). C and D are still to do.
+**Update, same day:** All four runs are built. Run D needs migration `0049_next_program.sql`; until it runs, a group's next program is picked from the Monday, as before.
 
 ## Problems, most important first
 
@@ -73,8 +73,8 @@ Under Change plan, the group chips look like the choices beside them, which wait
 |---|---|---|---|---|
 | **A. Nothing lost, nothing by accident** (built) | Ask before leaving, let in with a second look, group chips | 1, 4, 8 | M | No |
 | **B. Nudges that fit the day** (built) | Right day, no double nudges, a fairer Monday | 2, 3, 7 | M | No |
-| **C. Quicker to work through** | Keep the filter, tap targets, shorter list, small fixes | 6, 9, 10, 11, 12 | M | No |
-| **D. Line up the next program** | Pick it during the last week | 5 | M to L | **Yes** |
+| **C. Quicker to work through** (built) | Keep the filter, tap targets, shorter list, small fixes | 6, 9, 10, 11, 12 | M | No |
+| **D. Line up the next program** (built) | Pick it during the last week | 5 | M to L | **Yes** |
 
 A and B before launch. C can follow. D matters once the first groups reach the end of a program.
 

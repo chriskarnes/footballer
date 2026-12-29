@@ -39,7 +39,7 @@ export async function AcademyLibrary() {
   const v = await getViewer();
   if (!v.academy || !v.user || !v.role) return null;
   // The same read as their week, so the page asks once.
-  const c = await loadMyContent(v.db, v.academy.id, v.user.id);
+  const c = await loadMyContent(v.db, v.academy, v.user.id);
   if (!c.defaults.playerLibrary) return null;
   if (!c.programs.length && !c.drills.length) return null;
 

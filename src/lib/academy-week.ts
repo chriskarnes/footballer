@@ -9,6 +9,7 @@
  * sessions repeats the last week before it that has some.
  */
 import { addDays, localDate, mondayOf, weekdayOf } from './progress';
+import { runIn } from './group-program';
 
 export type ProgramRow = { id: string; name: string; weeks: number };
 export type SessionRow = { id: string; program_id: string; week: number; position: number; name: string; drill_ids: string[];
@@ -23,7 +24,11 @@ export type DrillRow = { id: string; name: string; amount: string | null; minute
 /** Everything a drill works on: its tags, or its one focus from before tags. */
 export const drillTags = (d: Pick<DrillRow, 'focus' | 'focus_areas'>): string[] =>
   d.focus_areas?.length ? d.focus_areas : d.focus ? [d.focus] : [];
-export type GroupRow = { id: string; name: string; meets_weekday: number | null; meets_time: string | null; program_id: string | null; starts_on: string | null; archived?: boolean };
+export type GroupRow = { id: string; name: string; meets_weekday: number | null; meets_time: string | null; program_id: string | null; starts_on: string | null; archived?: boolean;
+  /** What it does after its program, and the Monday that starts (0049): still to come. */
+  next_program_id?: string | null; next_starts_on?: string | null;
+  /** What it was on before, when the next one took over (groupNow). Not a column. */
+  was?: { program_id: string | null; starts_on: string | null } };
 export type PlayerProgramRow = { user_id: string; program_id: string; starts_on: string };
 export type AddonRow = { id: string; user_id: string; drill_id: string; note: string | null; week_of: string; created_at?: string };
 export type CompletionRow = { source: string; source_ref: string | null; completed_at: string | null };
@@ -276,10 +281,13 @@ export function buildWeek(input: {
   };
   /** A group's program for this player: from the later of its start and the day they were added. */
   const addGroups = () => {
-    for (const g of myGroups) if (g.program_id && g.starts_on) {
+    for (const g of myGroups) {
+      // The one it's on this week: the next, once that has started (0049).
+      const { program_id: program, starts_on: starts } = runIn(g, today);
+      if (!program || !starts) continue;
       const at = input.memberships.find((m) => m.group_id === g.id && m.user_id === userId)?.added_at;
-      const added = at ? localDate(at, input.tz ?? 'UTC') : g.starts_on;
-      addProgram(g.program_id, g.starts_on, g.name, added > g.starts_on ? added : g.starts_on);
+      const added = at ? localDate(at, input.tz ?? 'UTC') : starts;
+      addProgram(program, starts, g.name, added > starts ? added : starts);
     }
   };
 

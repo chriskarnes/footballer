@@ -51,7 +51,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   // answer. It used to be seven rounds to the database, one after another.
   // The players are built from the content, so they're handed its promise.
   const today = localDate(new Date(), academy.timeZone);
-  const contentP = loadContent(db, academy.id);
+  const contentP = loadContent(db, academy);
   const [content, setup, { terms, marks }, billingRow, { players: all, error }, { data: invite }, { data: asking }, { data: me }, nudged] = await Promise.all([
     contentP,
     readSetup(db, academy.id),
@@ -130,6 +130,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
   const ends = programEnds({
     today, groups: inGroup ? [inGroup] : groups, memberships: content.memberships, programs: content.programs,
     playerPrograms: content.playerPrograms.filter((x) => here.has(x.user_id)),
+    canLineUp: content.canLineUp,
     follows: (id) => here.has(id) && isActive(id) && !onBuilt(id),
     names: new Map(players.map((p) => [p.user_id, p.name])),
   });
@@ -164,7 +165,7 @@ export default async function CoachPage({ searchParams }: { searchParams: Promis
     if (n < 3) return at.map(endRow);
     return [{
       key: `groups:${ended}`, kind: 'ending' as const,
-      text: ended ? `${n} groups have finished their programs` : `${n} groups finish their programs ${finishDay(today)}. Pick the next ones from Monday.`,
+      text: ended ? `${n} groups have finished their programs` : `${n} groups finish their programs ${finishDay(today)}.${content.canLineUp ? '' : ' Pick the next ones from Monday.'}`,
       action: <Link href="/coach/groups" className={act}>See groups</Link>,
     }, ...at.filter((e) => e.kind === 'player').map(endRow)];
   });

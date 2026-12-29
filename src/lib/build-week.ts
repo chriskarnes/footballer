@@ -53,7 +53,7 @@ export async function buildPlayerWeekFor(by: Builder, userId: string, which: 'th
   try {
     const today = localDate(new Date(), by.timeZone);
     // Five weeks back: enough to see a block of three before either week.
-    const c = await loadContent(by.db, by.academyId, { addonsSince: addDays(today, -35), player: userId });
+    const c = await loadContent(by.db, { id: by.academyId, timeZone: by.timeZone }, { addonsSince: addDays(today, -35), player: userId });
     if (!c.drills.length) return { ok: false, error: 'Add some drills first. Weeks are built from your own drills.' };
     const thisMonday = mondayOf(today);
     const week_of = which === 'next' ? addDays(thisMonday, 7) : thisMonday;

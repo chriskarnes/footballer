@@ -39,7 +39,7 @@ export async function suggestAddon(userId: string): Promise<Suggestion> {
 async function suggest(userId: string): Promise<Suggestion> {
   const v = await getViewer();
   if (!v.academy || !v.staff) return { ok: false, error: 'Only trainers can do that.' };
-  const content = await loadContent(v.db, v.academy.id);
+  const content = await loadContent(v.db, v.academy);
   if (!content.drills.length) return { ok: false, error: 'Add some drills first. Suggestions come from your own drills.' };
   const { players } = await loadPlayers(v.db, v.academy, { player: userId, days: 28, content });
   const p = players[0];

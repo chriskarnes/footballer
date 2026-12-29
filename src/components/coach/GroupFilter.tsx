@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTransition } from 'react';
 import { CheckIcon } from '@/components/Chip';
 
@@ -21,9 +21,12 @@ export function GroupFilter({ path, groups, on }: {
   on?: string;
 }) {
   const router = useRouter();
+  // What's typed in the search over the list stays, in the address as well.
+  const typed = useSearchParams().get('q');
+  const q = path === '/coach' ? typed : null;
   const [going, start] = useTransition();
   if (!groups.length) return null;
-  const href = (id?: string) => (id ? `${path}?group=${id}` : path);
+  const href = (id?: string) => { const s = [id && `group=${id}`, q && `q=${encodeURIComponent(q)}`].filter(Boolean).join('&'); return s ? `${path}?${s}` : path; };
 
   if (groups.length > MAX_CHIPS) return (
     <label className={`relative block lg:w-64 lg:shrink-0 ${going ? 'opacity-60' : ''}`}>

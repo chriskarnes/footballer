@@ -19,7 +19,7 @@ export default async function DrillsPage() {
   const gate = await staffOnly('/coach/drills');
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const c = await loadContent(db, academy.id);
+  const c = await loadContent(db, academy);
   // Sessions as the trainer knows them, the way the drill's own page lists
   // them: each library session once (however many weeks it's placed in),
   // plus program sessions that stand on their own.

@@ -31,7 +31,7 @@ export default async function GroupsPage() {
   const gate = await staffOnly('/coach/groups');
   if ('page' in gate) return gate.page;
   const { db, academy } = gate.viewer;
-  const [c, { players, error }, { marks }] = await Promise.all([loadContent(db, academy.id), loadPlayers(db, academy), rosterMarks(db, academy.id)]);
+  const [c, { players, error }, { marks }] = await Promise.all([loadContent(db, academy), loadPlayers(db, academy), rosterMarks(db, academy.id)]);
   if (error) return <LoadFailed title="Groups" path="/coach/groups" />;
   const today = localDate(new Date(), academy.timeZone);
   const weekday = weekdayOf(today);
@@ -46,7 +46,7 @@ export default async function GroupsPage() {
   // Programs in their last week, or over with players still on them: the
   // same lines the Players page and each group's page show.
   const onBuilt = (uid: string) => ['custom', 'auto'].includes(c.plans.find((x) => x.user_id === uid)?.mode ?? '');
-  const ends = programEnds({ today, groups: c.groups, memberships: c.memberships, programs: c.programs, playerPrograms: [],
+  const ends = programEnds({ today, groups: c.groups, memberships: c.memberships, programs: c.programs, playerPrograms: [], canLineUp: c.canLineUp,
     follows: (uid) => canTrain(uid) && !onBuilt(uid) });
 
   return (
@@ -75,7 +75,7 @@ export default async function GroupsPage() {
             // One line of what needs the trainer. A program ending comes
             // first: it's theirs to fix, and who's behind is on the group's page.
             const need = !members.length ? null
-              : ending ? (ending.ended ? `${ending.short}. Pick what’s next.` : ending.short)
+              : ending ? (ending.href ? `${ending.short}. Pick what’s next.` : ending.short)
               : behind.length ? `${names(behind.map((p) => p.first))} ${behind.length === 1 ? 'needs' : 'need'} a nudge`
               : unset ? `${unset} with nothing set this week`
               : 'Everyone’s on track';
